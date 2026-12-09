@@ -8,7 +8,7 @@ version and the seven most recent stable versions from npm or PyPI, started
 each one over stdio with placeholder credentials, saved its `tools/list`
 response, and diffed adjacent versions with capdiff.
 
-## Headline numbers (capdiff 0.6.0)
+## Headline numbers (capdiff 0.7.0; same as 0.6.0)
 
 | Measure | Value |
 |---|---|
