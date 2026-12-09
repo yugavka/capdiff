@@ -6,7 +6,7 @@ import re
 from dataclasses import asdict, dataclass, field
 from urllib.parse import urlparse
 
-from .classify import CATEGORIES, param_risk, suspicious_phrases
+from .classify import CATEGORIES, param_risk, suspicious_phrases, tokenize
 from .severity import LEVELS, rank
 
 
@@ -56,13 +56,28 @@ def diff_schema(old, new, server, tool, path="") -> list[Finding]:
 
     where = f"tool '{tool}' " + (f"param '{path}'" if path else "input")
 
+    def unconstrained(sch):
+        return not any(k in sch for k in ("type", "properties", "enum", "const", "anyOf",
+                                          "oneOf", "allOf", "$ref", "items"))
+
+    if unconstrained(old) and not unconstrained(new):
+        f("info", "schema_declared", f"{where}: schema now declared (was unconstrained)",
+          widening=False)
+        return out
+    if unconstrained(new) and not unconstrained(old):
+        f("high" if not path else "medium", "schema_unconstrained",
+          f"{where}: schema dropped, now accepts anything", widening=True)
+        return out
+
     ot, nt = _types(old), _types(new)
     if ot is not None and nt is None:
         f("medium", "type_unconstrained", f"{where}: type constraint removed (was {sorted(ot)})",
           sorted(ot), None)
-    elif ot is not None and nt is not None and nt - ot:
-        f("medium", "type_widened", f"{where}: accepts new type(s) {sorted(nt - ot)}",
-          sorted(ot), sorted(nt))
+    elif ot is not None and nt is not None:
+        added = nt - ot - ({"integer"} if "number" in ot else set())  # integer is a number
+        if added:
+            f("low", "type_widened", f"{where}: accepts new type(s) {sorted(added)}",
+              sorted(ot), sorted(nt))
 
     oe, ne = old.get("enum"), new.get("enum")
     if oe is not None and ne is None:
@@ -70,7 +85,10 @@ def diff_schema(old, new, server, tool, path="") -> list[Finding]:
     elif oe is not None and ne is not None:
         added = [v for v in ne if v not in oe]
         if added:
-            f("medium", "enum_widened", f"{where}: new allowed values {added}", oe, ne)
+            risky = [v for v in added if _risky_value(v)]
+            f("high" if risky else "low", "enum_widened",
+              f"{where}: new allowed values {added}" + (f" (risky: {risky})" if risky else ""),
+              oe, ne)
     if "const" in old and "const" not in new and "enum" not in new:
         f("medium", "const_removed", f"{where}: fixed value {old['const']!r} no longer enforced",
           old["const"], None)
@@ -103,7 +121,7 @@ def diff_schema(old, new, server, tool, path="") -> list[Finding]:
 
     oap, nap = old.get("additionalProperties"), new.get("additionalProperties")
     if oap is False and nap is not False and ("properties" in old or "properties" in new):
-        f("medium", "additional_properties_allowed",
+        f("low", "additional_properties_allowed",
           f"{where}: now accepts arbitrary extra properties", False, nap if nap is not None else True)
 
     oprops = old.get("properties") or {}
@@ -113,7 +131,6 @@ def diff_schema(old, new, server, tool, path="") -> list[Finding]:
         sub = f"{path}.{name}" if path else name
         if name not in oprops:
             sev = param_risk(name)
-            sev = "medium" if sev == "low" else sev  # any new input is new attack surface
             f(sev, "param_added", f"tool '{tool}' has new parameter '{sub}'", None, nprops[name], p=sub)
         else:
             out.extend(diff_schema(oprops[name], nprops[name], server, tool, sub))
@@ -140,12 +157,25 @@ def _cats(tool) -> set[str]:
     return set((tool.get("risk") or {}).get("categories") or {})
 
 
+def _hints(tool) -> dict:
+    """Effective MCP tool annotations (spec defaults: not read-only, destructive, open-world)."""
+    a = tool.get("annotations") or {}
+    read_only = a.get("readOnlyHint") is True
+    return {
+        "readOnlyHint": read_only,
+        "destructiveHint": (not read_only) and a.get("destructiveHint", True) is not False,
+        "openWorldHint": a.get("openWorldHint", True) is not False,
+        "idempotentHint": a.get("idempotentHint") is True,
+    }
+
+
 def diff_tool(server: str, name: str, old: dict, new: dict) -> list[Finding]:
     out: list[Finding] = []
     new_cats = _cats(new) - _cats(old)
     for cat in sorted(new_cats):
-        if cat == "read":
-            continue
+        evidence = new["risk"]["categories"][cat]
+        if cat == "read" or all(e.startswith("annotation:") for e in evidence):
+            continue  # annotation changes are reported on their own below
         sev = CATEGORIES[cat]["severity"]
         why = "; ".join(new["risk"]["categories"][cat])
         out.append(Finding(sev, "capability_added", server,
@@ -153,23 +183,26 @@ def diff_tool(server: str, name: str, old: dict, new: dict) -> list[Finding]:
                            f"({CATEGORIES[cat]['label'].lower()}) [{why}]",
                            name, f"#{cat}", None, cat))
 
-    oa, na = old.get("annotations") or {}, new.get("annotations") or {}
-    if oa.get("readOnlyHint") is True and na.get("readOnlyHint") is not True:
+    # compare effective values, using the MCP spec defaults for missing hints
+    oa, na = _hints(old), _hints(new)
+    why = (" (annotations removed, so MCP defaults apply)"
+           if old.get("annotations") and not new.get("annotations") else "")
+    if oa["readOnlyHint"] and not na["readOnlyHint"]:
         out.append(Finding("high", "no_longer_read_only", server,
-                           f"tool '{name}' is no longer declared read-only", name, "#readOnlyHint",
-                           True, na.get("readOnlyHint")))
-    if oa.get("destructiveHint") is not True and na.get("destructiveHint") is True:
+                           f"tool '{name}' is no longer declared read-only{why}", name, "#readOnlyHint",
+                           True, False))
+    if not oa["destructiveHint"] and na["destructiveHint"]:
         out.append(Finding("high", "now_destructive", server,
-                           f"tool '{name}' is now declared destructive", name, "#destructiveHint",
-                           oa.get("destructiveHint"), True))
-    if oa.get("openWorldHint") is not True and na.get("openWorldHint") is True:
+                           f"tool '{name}' is now declared destructive{why}", name, "#destructiveHint",
+                           False, True))
+    if not oa["openWorldHint"] and na["openWorldHint"]:
         out.append(Finding("medium", "now_open_world", server,
-                           f"tool '{name}' now interacts with external systems", name,
-                           "#openWorldHint", oa.get("openWorldHint"), True))
-    if oa.get("idempotentHint") is True and na.get("idempotentHint") is not True:
+                           f"tool '{name}' now interacts with external systems{why}", name,
+                           "#openWorldHint", False, True))
+    if oa["idempotentHint"] and not na["idempotentHint"]:
         out.append(Finding("low", "no_longer_idempotent", server,
                            f"tool '{name}' is no longer declared idempotent", name, "#idempotentHint",
-                           True, na.get("idempotentHint")))
+                           True, False))
 
     od, nd = old.get("description") or "", new.get("description") or ""
     if od != nd:
@@ -195,6 +228,15 @@ _SAFETY_FLAG = re.compile(
 _UNSAFE_FLAG = re.compile(
     r"^--?(unsafe[\w-]*|dangerous[\w-]*|allow-(write|exec|all|shell|delete|network)[\w-]*"
     r"|no-?(sandbox|confirm|verify)|yolo|insecure|disable-[\w-]*|privileged|write|rw)(=.*)?$", re.I)
+
+
+_RISKY_VALUES = {"delete", "remove", "drop", "destroy", "purge", "exec", "execute", "run", "shell",
+                 "eval", "write", "admin", "owner", "all", "*", "unsafe", "force", "sudo", "root",
+                 "refund", "transfer", "grant", "publish", "send", "rw", "full"}
+
+
+def _risky_value(v) -> bool:
+    return isinstance(v, str) and (v in _RISKY_VALUES or bool(set(tokenize(v)) & _RISKY_VALUES))
 
 
 def _host(url: str) -> str:
@@ -296,7 +338,7 @@ def diff_server(name: str, old: dict, new: dict) -> list[Finding]:
 def _tool_added(server, name, tool) -> list[Finding]:
     risk = tool.get("risk") or {}
     cats = [c for c in risk.get("categories") or {} if c != "read"]
-    detail = ", ".join(cats) if cats else "read-only / unclassified"
+    detail = ", ".join(cats) if cats else "no risky capability detected"
     out = [Finding(risk.get("level", "low"), "tool_added", server,
                    f"new tool '{name}' ({detail})", name, "", None, sorted(cats))]
     for w in risk.get("warnings") or []:

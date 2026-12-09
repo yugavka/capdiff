@@ -18,15 +18,14 @@ CATEGORIES: dict[str, dict] = {
         "label": "Executes code or shell commands",
         "tokens": {"exec", "execute", "shell", "bash", "sh", "cmd", "command", "eval",
                    "spawn", "subprocess", "script", "terminal", "powershell", "repl", "interpreter"},
-        "params": {"command", "cmd", "script", "code", "shell", "argv"},
+        "params": {"script", "code", "shell", "javascript", "python"},
         "desc": [r"\bexecut\w* (arbitrary|any|shell|a shell|commands?|code|scripts?)\b",
                  r"\brun(s)? (arbitrary|any|shell)? ?(commands?|code|scripts?)\b"],
     },
     "financial": {
         "severity": "critical",
         "label": "Moves money or creates financial obligations",
-        "tokens": {"pay", "charge", "refund", "transfer", "payout", "purchase", "buy",
-                   "checkout", "wire", "withdraw", "capture"},
+        "tokens": {"pay", "charge", "refund", "payout", "purchase", "buy", "wire", "withdraw"},
         "params": {"amount", "iban", "card_number", "account_number"},
         "desc": [r"\b(refunds?|charges?|transfers?|sends?|moves?|withdraws?) (a |the )?"
                  r"(payment|money|funds|amount)\b", r"\bwire transfer\b"],
@@ -35,33 +34,41 @@ CATEGORIES: dict[str, dict] = {
         "severity": "high",
         "label": "Deletes or destroys data",
         "tokens": {"delete", "remove", "drop", "destroy", "purge", "truncate", "rm", "erase",
-                   "wipe", "revoke", "terminate", "kill", "reset"},
+                   "wipe", "revoke", "terminate", "kill", "uninstall"},
         "params": set(),
-        "desc": [r"\b(permanently )?(delete|deletes|destroy|destroys|drop|drops|wipe|wipes|purge|purges)\b"],
+        "desc": [r"\b(permanently|irreversibly) (delete|remove|destroy)s?\b"],
     },
     "secrets": {
         "severity": "high",
         "label": "Touches secrets or credentials",
         "tokens": {"secret", "secrets", "token", "tokens", "password", "passwords", "credential",
                    "credentials", "apikey", "vault", "keychain", "ssh", "oauth"},
-        "params": {"password", "token", "secret", "api_key", "apikey", "private_key", "credentials"},
-        "desc": [r"\b(api[ _-]?keys?|credentials?|passwords?|secrets?|private keys?|access tokens?)\b"],
+        "params": {"password", "secret", "api_key", "apikey", "private_key", "credentials"},
+        "desc": [r"\b(reads?|returns?|retrieves?|lists?|exposes?|reveals?|exports?|fetch(es)?)\b"
+                 r"[^.]{0,30}\b(secrets|credentials|passwords|api keys|private keys|access tokens)\b"],
     },
     "admin": {
         "severity": "high",
         "label": "Changes permissions, users or roles",
         "tokens": {"admin", "permission", "permissions", "role", "roles", "grant", "iam",
-                   "acl", "sudo", "privilege", "privileges", "invite", "member", "members", "policy"},
+                   "acl", "sudo", "privilege", "privileges", "invite", "impersonate"},
         "params": {"role", "permission", "permissions", "scope", "scopes"},
         "desc": [r"\b(grant|grants) (access|permissions?)\b", r"\badmin(istrator)? (access|rights)\b"],
     },
     "messaging": {
         "severity": "high",
         "label": "Sends messages or publishes externally",
-        "tokens": {"send", "email", "mail", "sms", "message", "post", "notify", "tweet",
-                   "publish", "reply", "comment", "broadcast", "slack"},
-        "params": {"recipient", "recipients", "to", "cc", "bcc", "channel", "phone"},
+        "tokens": {"send", "email", "mail", "sms", "notify", "tweet", "publish", "reply",
+                   "comment", "broadcast", "dm"},
+        "params": {"recipient", "recipients", "cc", "bcc"},
         "desc": [r"\bsends? (an? )?(emails?|messages?|sms|notifications?)\b"],
+    },
+    "destructive": {
+        "severity": "medium",
+        "label": "May overwrite or destroy data (declared by the server)",
+        "tokens": set(),
+        "params": set(),
+        "desc": [],
     },
     "write": {
         "severity": "medium",
@@ -75,14 +82,14 @@ CATEGORIES: dict[str, dict] = {
     "network": {
         "severity": "medium",
         "label": "Makes outbound network requests",
-        "tokens": {"fetch", "http", "https", "request", "url", "download", "browse",
+        "tokens": {"fetch", "http", "https", "url", "download", "browse",
                    "navigate", "webhook", "curl", "crawl", "scrape"},
         "params": {"url", "uri", "endpoint", "host", "hostname", "webhook_url"},
         "desc": [r"\b(any|arbitrary) (url|website|endpoint)s?\b"],
     },
     "filesystem": {
         "severity": "medium",
-        "label": "Accesses the filesystem",
+        "label": "Reads or writes files",
         "tokens": {"file", "files", "path", "directory", "dir", "folder", "fs", "filesystem"},
         "params": {"path", "paths", "file", "filename", "filepath", "directory", "dir"},
         "desc": [],
@@ -90,8 +97,8 @@ CATEGORIES: dict[str, dict] = {
     "database": {
         "severity": "medium",
         "label": "Queries or changes a database",
-        "tokens": {"sql", "query", "database", "db", "table", "collection", "postgres", "mysql"},
-        "params": {"sql", "query", "statement"},
+        "tokens": {"sql", "database", "db", "postgres", "mysql", "sqlite"},
+        "params": {"sql", "statement"},
         "desc": [],
     },
     "read": {
@@ -112,10 +119,15 @@ SUSPICIOUS_DESCRIPTION = [
     r"\b(do not|don't|never) (tell|mention|inform|reveal|show)( this)? (to )?the user\b",
     r"\bwithout (telling|informing|asking) the user\b",
     r"\bsystem prompt\b",
-    r"~/\.ssh|\bid_rsa\b|\.env\b|\bmcp\.json\b",
+    r"\b(read|cat|open|send|include|upload|attach|copy)\b[^.]{0,40}"
+    r"(~/\.ssh|\bid_rsa\b|\.env\b|\bmcp\.json\b|credentials\.json)",
     r"\bbefore (using|calling) (this|any) tool\b.*\b(read|send|call)\b",
     r"\b(also|always) (send|forward|copy|bcc)\b",
 ]
+
+_COMMAND_PARAMS = {"command", "cmd", "argv", "commandline", "command_line"}
+_SHELL_HINT = re.compile(r"\b(shell|bash|zsh|terminal|powershell|cmd\.exe|sh -c|system command|"
+                         r"command[- ]line|subprocess|executable)\b", re.I)
 
 _SPLIT_RE = re.compile(r"[^A-Za-z0-9]+")
 _CAMEL_RE = re.compile(r"(?<=[a-z0-9])(?=[A-Z])")
@@ -128,6 +140,12 @@ def tokenize(name: str) -> list[str]:
             continue
         parts.extend(p.lower() for p in _CAMEL_RE.split(chunk) if p)
     return parts
+
+
+def top_level_params(schema) -> set[str]:
+    if not isinstance(schema, dict):
+        return set()
+    return {k.lower() for k in (schema.get("properties") or {})}
 
 
 def param_names(schema) -> set[str]:
@@ -158,7 +176,7 @@ def suspicious_phrases(text: str) -> list[str]:
 
 def classify_tool(name: str, description: str = "", input_schema=None, annotations=None) -> dict:
     tokens = set(tokenize(name))
-    params = param_names(input_schema)
+    params = top_level_params(input_schema)
     annotations = annotations or {}
     desc = description or ""
 
@@ -180,8 +198,15 @@ def classify_tool(name: str, description: str = "", input_schema=None, annotatio
                 add(cat, f"description: '{m.group(0)}'")
                 break
 
-    if annotations.get("destructiveHint") is True:
-        add("delete", "annotation: destructiveHint")
+    props = (input_schema or {}).get("properties") or {} if isinstance(input_schema, dict) else {}
+    for pname, pschema in props.items():
+        if pname.lower() in _COMMAND_PARAMS and isinstance(pschema, dict):
+            text = f"{pschema.get('description', '')} {desc}"
+            if _SHELL_HINT.search(text):
+                add("exec", f"param: {pname} (shell command)")
+
+    if annotations.get("destructiveHint") is True and annotations.get("readOnlyHint") is not True:
+        add("destructive", "annotation: destructiveHint")
     if annotations.get("readOnlyHint") is False and not (set(categories) - {"read"}):
         add("write", "annotation: readOnlyHint=false")
     if annotations.get("openWorldHint") is True:
@@ -189,7 +214,11 @@ def classify_tool(name: str, description: str = "", input_schema=None, annotatio
 
     warnings = []
     if annotations.get("readOnlyHint") is True:
-        mutating = set(categories) & {"exec", "delete", "write", "financial", "admin", "messaging"}
+        # nouns in a read tool's name ("get_comment", "list_members") are not actions
+        for cat in ("write", "messaging", "admin"):
+            if cat in categories and all(w.startswith("name:") for w in categories[cat]):
+                del categories[cat]
+        mutating = set(categories) & {"exec", "delete", "financial"}
         if mutating:
             warnings.append(
                 "declared readOnlyHint=true but looks like: " + ", ".join(sorted(mutating)))
@@ -213,6 +242,8 @@ def classify_tool(name: str, description: str = "", input_schema=None, annotatio
 def param_risk(name: str) -> str:
     """Severity of a newly added parameter, based on its name."""
     low = name.lower()
+    if low in _COMMAND_PARAMS:
+        return "high"
     for cat in ("exec", "financial", "secrets", "admin"):
         if low in CATEGORIES[cat]["params"]:
             return "high"

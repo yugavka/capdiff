@@ -9,7 +9,8 @@ a removed `--read-only` flag, an `enum` that disappeared from a parameter, an
 unpinned server package, a tool description that starts giving the model
 orders) becomes a finding with a severity. The exit code makes it a CI gate.
 
-Zero dependencies, Python 3.11+.
+Zero dependencies, Python 3.11+. Heuristics are tuned against the release
+history of 42 popular public MCP servers (about 290 versions, 760 tools).
 
 ```
 $ capdiff diff examples/v1 examples/v2 --min-severity high
@@ -133,7 +134,7 @@ jobs:
         with: { fetch-depth: 0 }
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - uses: OWNER/capdiff@v0.1.0      # or: pip install capdiff && capdiff diff ...
+      - uses: OWNER/capdiff@v0.2.0      # or: pip install capdiff && capdiff diff ...
         with:
           path: agent/
           fail-on: high
@@ -157,7 +158,11 @@ too, and the Markdown report is written to be handed to a security reviewer.
 * Classification is heuristic (names, params, annotations, description
   patterns). It is tuned to over-report rather than miss; use the policy file
   to accept what you have reviewed.
-* `--live` supports stdio servers only. For remote (HTTP) servers, commit a
+* MCP annotations are compared with their spec defaults: a tool with no
+  annotations counts as destructive and open-world, so dropping annotations
+  is reported, and adding the default ones is not.
+* `--live` starts each configured server (and kills its whole process group
+  afterwards) and shows the tail of its stderr when it fails. It supports stdio servers only. For remote (HTTP) servers, commit a
   `tools/list` snapshot instead.
 * It reads what the agent is *configured* to do, not what it does at runtime.
 
