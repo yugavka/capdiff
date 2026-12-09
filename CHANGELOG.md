@@ -2,7 +2,7 @@
 
 ## 0.2.0
 
-Tuned against the release history of 42 public MCP servers.
+Tuned against the release history of 44 public MCP servers (309 versions).
 
 - MCP annotations are compared using the spec defaults, so adding
   `destructiveHint: true` to a tool that had no annotations is no longer
@@ -10,7 +10,8 @@ Tuned against the release history of 42 public MCP servers.
 - An input schema that goes from unconstrained to declared is reported as
   `schema_declared` (info); the reverse is `schema_unconstrained` (high).
 - Exec detection: a `command` parameter counts only when its description
-  points to a shell; `checkout`, `query`, `to`, `phone`, `token`, `message`
+  points to a shell, and `code`/`script` parameters only when the parameter,
+  the tool name or the description says the code is run; `checkout`, `query`, `to`, `phone`, `token`, `message`
   no longer trigger categories on their own. Only top-level parameters drive
   classification.
 - `destructiveHint` maps to a new `destructive` category (medium) instead of

@@ -10,7 +10,7 @@ unpinned server package, a tool description that starts giving the model
 orders) becomes a finding with a severity. The exit code makes it a CI gate.
 
 Zero dependencies, Python 3.11+. Heuristics are tuned against the release
-history of 42 popular public MCP servers (about 290 versions, 760 tools).
+history of 44 popular public MCP servers (309 versions, 854 tools).
 
 ```
 $ capdiff diff examples/v1 examples/v2 --min-severity high

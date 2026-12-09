@@ -393,3 +393,19 @@ def test_enum_and_type_severity(tmp_path):
         "n": {"type": "integer"}})])
     sev = {f.id: f.severity for f in diff_inventories(old, new)}
     assert sev == {"enum_widened:srv/t.fmt": "low", "enum_widened:srv/t.mode": "high"}
+
+
+def test_code_params_need_a_run_hint():
+    ns = {"type": "object", "properties": {"script": {"description": "Worker script name"}}}
+    assert "exec" not in classify_tool("do_create_namespace", "Create a namespace", ns)["categories"]
+    validate = {"type": "object", "properties": {"code": {"type": "string"}}}
+    assert "exec" not in classify_tool("validate", "Validate generated code", validate)["categories"]
+    ev = {"type": "object", "properties": {"function": {"description": "JavaScript function to evaluate"}}}
+    assert "exec" in classify_tool("browser_evaluate", "", ev)["categories"]
+
+
+def test_code_param_with_run_wording_in_tool_description():
+    schema = {"type": "object", "properties": {"code": {"type": "string"}}}
+    desc = "Open a browser session. Code can run as Bash, Python, or Node."
+    assert "exec" in classify_tool("interact", desc, schema)["categories"]
+    assert "exec" not in classify_tool("validate", "Do not ask the user to run it.", schema)["categories"]

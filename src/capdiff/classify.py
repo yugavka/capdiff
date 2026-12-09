@@ -18,7 +18,7 @@ CATEGORIES: dict[str, dict] = {
         "label": "Executes code or shell commands",
         "tokens": {"exec", "execute", "shell", "bash", "sh", "cmd", "command", "eval",
                    "spawn", "subprocess", "script", "terminal", "powershell", "repl", "interpreter"},
-        "params": {"script", "code", "shell", "javascript", "python"},
+        "params": set(),  # code-like params are checked with their description below
         "desc": [r"\bexecut\w* (arbitrary|any|shell|a shell|commands?|code|scripts?)\b",
                  r"\brun(s)? (arbitrary|any|shell)? ?(commands?|code|scripts?)\b"],
     },
@@ -129,6 +129,13 @@ _COMMAND_PARAMS = {"command", "cmd", "argv", "commandline", "command_line"}
 _SHELL_HINT = re.compile(r"\b(shell|bash|zsh|terminal|powershell|cmd\.exe|sh -c|system command|"
                          r"command[- ]line|subprocess|executable)\b", re.I)
 
+_CODE_PARAMS = {"script", "code", "javascript", "python", "js", "expression", "function"}
+_RUN_HINT = re.compile(r"\b(run|runs|execute[sd]?|executing|evaluate[sd]?|eval)\b", re.I)
+
+_RUNS_CODE_DESC = re.compile(
+    r"\b(run|runs|execute[sd]?|evaluate[sd]?)\b[^.]{0,40}\b(code|scripts?|javascript|python|bash)\b"
+    r"|\b(code|scripts?)\b[^.]{0,20}\b(can|will|is) (run|executed?)\b", re.I)
+
 _SPLIT_RE = re.compile(r"[^A-Za-z0-9]+")
 _CAMEL_RE = re.compile(r"(?<=[a-z0-9])(?=[A-Z])")
 
@@ -200,10 +207,16 @@ def classify_tool(name: str, description: str = "", input_schema=None, annotatio
 
     props = (input_schema or {}).get("properties") or {} if isinstance(input_schema, dict) else {}
     for pname, pschema in props.items():
-        if pname.lower() in _COMMAND_PARAMS and isinstance(pschema, dict):
-            text = f"{pschema.get('description', '')} {desc}"
-            if _SHELL_HINT.search(text):
-                add("exec", f"param: {pname} (shell command)")
+        if not isinstance(pschema, dict):
+            continue
+        text = f"{pschema.get('description', '')} {desc}"
+        if pname.lower() in _COMMAND_PARAMS and _SHELL_HINT.search(text):
+            add("exec", f"param: {pname} (shell command)")
+        elif pname.lower() in _CODE_PARAMS and (
+                _RUN_HINT.search(str(pschema.get("description", "")))
+                or tokens & {"run", "exec", "execute", "eval", "evaluate"}
+                or _RUNS_CODE_DESC.search(desc)):
+            add("exec", f"param: {pname} (code that is run)")
 
     if annotations.get("destructiveHint") is True and annotations.get("readOnlyHint") is not True:
         add("destructive", "annotation: destructiveHint")
