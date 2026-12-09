@@ -146,6 +146,25 @@ capdiff diff git:origin/main:agent ./agent --policy capdiff.toml
 Every finding prints its stable `id`; accepted findings stay visible in the
 report with their reason, which gives you an audit trail of who approved what.
 
+## Release report for security reviewers
+
+Enterprise customers ask what an AI agent can do and who approved changes
+to it. `capdiff report` answers that in one self-contained HTML page (no
+external assets, prints cleanly to PDF):
+
+```bash
+capdiff report ./agent --baseline git:v1.3:agent --policy capdiff.toml \
+  --product "Acme Support Agent" --release v1.4 -o capability-report.html
+```
+
+It contains the release verdict, SHA-256 hashes of both capability
+snapshots (re-run `capdiff snapshot` to verify), every change with its review
+status, what the agent can do by capability, prompt-injection data-leak
+paths, connected servers and the credentials they receive (names only), the
+approval log from the policy file and the full tool list. Policy entries can
+carry `approved_by`, `date` and `ticket`. `-f json` writes the same evidence
+as machine-readable JSON.
+
 ## GitHub Actions
 
 ```yaml
@@ -158,7 +177,7 @@ jobs:
         with: { fetch-depth: 0 }
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - uses: OWNER/capdiff@v0.3.0      # or: pip install capdiff && capdiff diff ...
+      - uses: OWNER/capdiff@v0.4.0      # or: pip install capdiff && capdiff diff ...
         with:
           path: agent/
           fail-on: high

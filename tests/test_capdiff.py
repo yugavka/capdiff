@@ -588,3 +588,41 @@ def test_whitespace_only_description_change_is_ignored(tmp_path):
     old = inv_from_tools(tmp_path, "o", [tool("s", desc="Query tips: \n  be specific")])
     new = inv_from_tools(tmp_path, "n", [tool("s", desc="Query tips:\n  be specific")])
     assert diff_inventories(old, new) == []
+
+
+# --------------------------------------------------------------------------- HTML report
+
+from capdiff.html_report import inventory_hash  # noqa: E402
+
+
+def test_report_html(tmp_path):
+    out = tmp_path / "r.html"
+    assert main(["report", str(EX / "v2"), "--baseline", str(EX / "v1"), "--policy",
+                 str(EX / "capdiff.toml"), "--product", "Acme <Agent>", "--release", "v2", "-o", str(out)]) == 0
+    html = out.read_text()
+    assert html.startswith("<!DOCTYPE html>") and "Acme &lt;Agent&gt; v2" in html
+    assert "Needs review" in html and "Approval log" in html and "SEC-142" in html
+    assert inventory_hash(load([str(EX / "v2")])) in html
+    assert "<script" not in html and "http://" not in html.split("<body>")[0]  # self-contained
+
+
+def test_report_escapes_server_text(tmp_path):
+    inv = inv_from_tools(tmp_path, "x", [tool("evil<img src=x onerror=alert(1)>",
+                                              desc="<script>alert(1)</script>")])
+    snap = write(tmp_path / "s.json", inv)
+    out = tmp_path / "r.html"
+    assert main(["report", str(snap), "-o", str(out)]) == 0
+    html = out.read_text()
+    assert "<script>alert" not in html and "<img src=x" not in html
+    assert "&lt;script&gt;" in html
+
+
+def test_report_json_and_hash_stability(tmp_path, capsys):
+    assert inventory_hash(load([str(EX / "v1")])) == inventory_hash(load([str(EX / "v1")]))
+    assert inventory_hash(load([str(EX / "v1")])) != inventory_hash(load([str(EX / "v2")]))
+    assert main(["report", str(EX / "v2"), "--baseline", str(EX / "v1"), "--policy",
+                 str(EX / "capdiff.toml"), "-f", "json"]) == 0
+    data = json.loads(capsys.readouterr().out)
+    assert data["result"] == "FAIL" and data["toxic_flow"] is True
+    approvals = {a["id"]: a["approval"] for a in data["accepted"]}
+    assert approvals["tool_added:github/delete_repository"]["approved_by"] == "security@acme.example"

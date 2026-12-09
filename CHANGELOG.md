@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.0
+
+- `capdiff report`: self-contained HTML (or JSON) release report for a
+  customer's security reviewer: verdict, snapshot SHA-256 hashes, changes
+  with review status, capabilities, data-leak paths, servers and credential
+  names, approval log, full tool list. All server-provided text is escaped.
+- Policy `[[accept]]` entries may carry `approved_by`, `date` and `ticket`;
+  they appear in text, Markdown, JSON and HTML output.
+
 ## 0.3.0
 
 - Toxic-flow analysis: every tool gets roles (untrusted input, private data,

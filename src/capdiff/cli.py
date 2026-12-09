@@ -117,6 +117,41 @@ def cmd_diff(args) -> int:
     return EXIT_OK
 
 
+def cmd_report(args) -> int:
+    from .html_report import inventory_hash, render
+    policy = load_policy(args.policy)
+    fail_on = args.fail_on or policy.get("fail_on") or "high"
+    cur_paths = [p.strip() for p in args.current.split(",")]
+    current = load(cur_paths)
+    if args.live:
+        _add_live(current, cur_paths, args.timeout, sys.stderr)
+    baseline, base_paths, active, accepted = None, [], [], []
+    if args.baseline:
+        base_paths = [p.strip() for p in args.baseline.split(",")]
+        baseline = load(base_paths)
+        active, accepted = apply_policy(diff_inventories(baseline, current), policy)
+    if args.format == "json":
+        from .flows import analyze
+        from .report import _verdict, _why
+        status, reason = _verdict(active, fail_on) if baseline is not None else ("n/a", "no baseline")
+        text = json.dumps({
+            "tool": "capdiff", "version": __version__, "product": args.product, "release": args.release,
+            "snapshot_sha256": inventory_hash(current),
+            "baseline_sha256": inventory_hash(baseline) if baseline is not None else None,
+            "result": status, "reason": reason, "fail_on": fail_on,
+            "toxic_flow": analyze(current)["toxic_flow"],
+            "findings": [f.to_dict() for f in active],
+            "accepted": [dict(f.to_dict(), approval={k: str(v) for k, v in e.items()},
+                              accept_reason=_why(e)) for f, e in accepted],
+        }, indent=2, ensure_ascii=False, default=str) + "\n"
+    else:
+        text = render(current, baseline=baseline, active=active, accepted=accepted, fail_on=fail_on,
+                      product=args.product, release=args.release,
+                      current_src=cur_paths, baseline_src=base_paths)
+    _write(text, args.output)
+    return EXIT_OK
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="capdiff",
@@ -158,6 +193,19 @@ def build_parser() -> argparse.ArgumentParser:
     d.add_argument("--markdown-summary", metavar="FILE",
                    help="also append a Markdown report to FILE (e.g. $GITHUB_STEP_SUMMARY)")
     d.set_defaults(func=cmd_diff)
+
+    r = sub.add_parser("report", help="HTML report for a security reviewer (capabilities, changes, "
+                                      "approvals, snapshot hashes)")
+    r.add_argument("current", help="this release: file, directory, snapshot or git:REF:PATH")
+    r.add_argument("--baseline", help="previous release to compare with")
+    r.add_argument("--policy", help="policy file whose [[accept]] entries form the approval log")
+    r.add_argument("--fail-on", choices=LEVELS + ["none"])
+    r.add_argument("--product", default="", help="product name shown in the title")
+    r.add_argument("--release", default="", help="release/version label shown in the title")
+    r.add_argument("-f", "--format", choices=["html", "json"], default="html")
+    r.add_argument("-o", "--output")
+    live_opts(r)
+    r.set_defaults(func=cmd_report)
     return p
 
 

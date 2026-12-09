@@ -6,6 +6,9 @@
     [[accept]]                        # reviewed and approved changes
     id = "tool_added:github/create_issue"   # fnmatch patterns allowed
     reason = "approved in SEC-142"
+    approved_by = "jane@acme.com"     # optional, shown in the audit trail
+    date = 2026-12-01                 # optional
+    ticket = "SEC-142"                # optional
 """
 
 from __future__ import annotations
@@ -51,7 +54,7 @@ def apply_policy(findings, policy) -> tuple[list, list]:
         match = next((a for a in policy.get("accept", [])
                       if fnmatch.fnmatchcase(f.id, a["id"])), None)
         if match:
-            accepted.append((f, match.get("reason", "")))
+            accepted.append((f, match))
         else:
             active.append(f)
     return active, accepted
