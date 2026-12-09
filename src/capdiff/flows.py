@@ -60,6 +60,8 @@ def tool_roles(name: str, tool: dict, server: dict) -> dict[str, str]:
     authenticated = bool(server.get("secret_env_keys") or server.get("secret_header_keys")
                          or server.get("scopes"))
     reads = "read" in cats or bool(tokens & _READ_VERBS)
+    url_params = {p for p in params if p.lower().endswith(("url", "uri")) or p.lower() == "href"}
+    reads_local = bool(cats & {"filesystem", "database"})
     roles: dict[str, str] = {}
 
     if "exec" in cats:
@@ -79,8 +81,12 @@ def tool_roles(name: str, tool: dict, server: dict) -> dict[str, str]:
 
     if "messaging" in cats:
         roles.setdefault("exfil_sink", "sends messages")
-    elif params & _SINK_PARAMS and real_network:
-        roles.setdefault("exfil_sink", "takes a destination: " + ", ".join(sorted(params & _SINK_PARAMS)))
+    elif (params & _SINK_PARAMS or url_params) and real_network:
+        roles.setdefault("exfil_sink", "takes a destination: "
+                         + ", ".join(sorted((params & _SINK_PARAMS) | url_params)))
+    elif url_params and not reads_local:
+        # any request to an attacker-chosen URL leaks data in the URL itself (image/markdown exfil)
+        roles.setdefault("exfil_sink", "requests a caller-chosen URL: " + ", ".join(sorted(url_params)))
     elif "write" in cats and tokens & _PUBLIC_WRITE_NOUNS:
         roles.setdefault("exfil_sink", "publishes " + ", ".join(sorted(tokens & _PUBLIC_WRITE_NOUNS)))
     return roles

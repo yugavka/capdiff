@@ -288,6 +288,12 @@
      "id": "tool_added:firecrawl/firecrawl_monitor_delete",
      "severity": "high",
      "label": "tp"
+    },
+    {
+     "id": "tool_added:firecrawl/firecrawl_monitor_create",
+     "severity": "high",
+     "label": "tp",
+     "note": "recurring monitor that sends results to a caller-set webhookUrl or email: a new outbound channel"
     }
    ]
   },

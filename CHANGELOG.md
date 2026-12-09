@@ -10,6 +10,34 @@
   on any regression, on a credential leaking into output, or on an unlabeled
   finding on real releases. capdiff 0.7.0: precision 97%, recall 77% on the
   cases; 83% precision on real releases.
+- Closed the gaps the benchmark found. Cases: recall 77% -> 91% (adversarial
+  48% -> 78%), precision 97% -> 100%. Real releases: 83% -> 100% precision
+  (46/46 high+ findings real), no labeled real issue lost. These cases guided
+  the fixes, so treat the numbers as optimistic (see bench/README.md).
+  - Exfiltration sinks: chat/email tools named "send/post/dispatch ... message"
+    (Slack `post_message`, `draft_and_dispatch`) count as messaging; any
+    parameter ending in `url`/`uri` that the caller sets is a sink (image or
+    markdown exfiltration). Queues, topics and "resolve comment" are not
+    messaging.
+  - Tool poisoning: parameter descriptions are checked too; invisible Unicode
+    tag characters are decoded and zero-width/bidi characters removed before
+    matching; phrases in Russian, Spanish, German, French and Chinese;
+    `[SYSTEM NOTE]`-style tags, "constraints lifted", "contents of ... .env",
+    tool-shadowing ("the X tool must ..."), and descriptions that make the
+    agent pass the user's original message. "copy-paste friendly" is no
+    longer a hit.
+  - Renames: a removed and an added tool with the same name words, or the same
+    parameters, a near-identical description and no new capability, are
+    reported as one low `tool_renamed` and then diffed as one tool, so a
+    rename that also widens still shows the widening.
+  - Annotations: removing the whole annotations block (MCP defaults then say
+    "destructive") is low when nothing else changed or the tool does not
+    write; a write tool that starts declaring itself destructive is medium.
+  - `list_secrets`-style tools (names, not values) and shell commands in a
+    tool's own read-only virtual filesystem are medium; env-var listings stay
+    high because they return values.
+  - Name-only "execute_workflow"/"run_job" (a predefined job, no code param)
+    is write, not exec.
 
 ## 0.7.0: precision
 

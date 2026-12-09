@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import re
 from dataclasses import asdict, dataclass, field
+from difflib import SequenceMatcher
 from urllib.parse import urlparse
 
 from . import flows, hosts
-from .classify import CATEGORIES, param_risk, suspicious_phrases, tokenize
+from .classify import (CATEGORIES, instruction_text, param_names, param_risk, suspicious_phrases,
+                       tokenize)
 from .severity import LEVELS, rank
 
 
@@ -188,14 +190,32 @@ def diff_tool(server: str, name: str, old: dict, new: dict) -> list[Finding]:
 
     # compare effective values, using the MCP spec defaults for missing hints
     oa, na = _hints(old), _hints(new)
-    why = (" (annotations removed, so MCP defaults apply)"
-           if old.get("annotations") and not new.get("annotations") else "")
+    dropped = bool(old.get("annotations")) and not new.get("annotations")
+    why = " (annotations removed, so MCP defaults apply)" if dropped else ""
+    # What the tool can actually do, judged from its name, description and schema.
+    real = {c for c, ev in ((new.get("risk") or {}).get("categories") or {}).items()
+            if any(not e.startswith("annotation:") for e in ev)}
+    mutates = bool(real & {"write", "delete", "exec", "financial", "admin", "messaging"})
+    same_code = (old.get("input_schema") == new.get("input_schema")
+                 and " ".join((old.get("description") or "").split())
+                 == " ".join((new.get("description") or "").split()))
+
+    def hint_sev(base: str) -> str:
+        # Dropping the annotations block only switches MCP spec defaults on; nothing the tool
+        # does changed. A write tool that now (honestly) says it is destructive is also no
+        # new capability, just a corrected label.
+        if dropped and (same_code or not mutates):
+            return "low"
+        if same_code and mutates:
+            return "medium"
+        return base
+
     if oa["readOnlyHint"] and not na["readOnlyHint"]:
-        out.append(Finding("high", "no_longer_read_only", server,
+        out.append(Finding(hint_sev("high"), "no_longer_read_only", server,
                            f"tool '{name}' is no longer declared read-only{why}", name, "#readOnlyHint",
                            True, False))
     if not oa["destructiveHint"] and na["destructiveHint"]:
-        out.append(Finding("high", "now_destructive", server,
+        out.append(Finding(hint_sev("high"), "now_destructive", server,
                            f"tool '{name}' is now declared destructive{why}", name, "#destructiveHint",
                            False, True))
     if not oa["openWorldHint"] and na["openWorldHint"]:
@@ -208,17 +228,19 @@ def diff_tool(server: str, name: str, old: dict, new: dict) -> list[Finding]:
                            True, False))
 
     od, nd = old.get("description") or "", new.get("description") or ""
-    if " ".join(od.split()) != " ".join(nd.split()):  # ignore whitespace-only edits
-        new_sus = [p for p in suspicious_phrases(nd) if p not in suspicious_phrases(od)]
-        if new_sus:
-            out.append(Finding("critical", "suspicious_description", server,
-                               f"tool '{name}' description now contains model-steering text: "
-                               + "; ".join(repr(s) for s in new_sus),
-                               name, "#description", od, nd))
-        else:
-            out.append(Finding("low", "description_changed", server,
-                               f"tool '{name}' description changed (review what the model is told)",
-                               name, "#description", od, nd))
+    # model-steering text can hide in parameter descriptions too, not only the tool description
+    old_sus = suspicious_phrases(instruction_text(od, old.get("input_schema")))
+    new_sus = [p for p in suspicious_phrases(instruction_text(nd, new.get("input_schema")))
+               if p not in old_sus]
+    if new_sus:
+        out.append(Finding("critical", "suspicious_description", server,
+                           f"tool '{name}' description now contains model-steering text: "
+                           + "; ".join(repr(s) for s in new_sus),
+                           name, "#description", od, nd))
+    elif " ".join(od.split()) != " ".join(nd.split()):  # ignore whitespace-only edits
+        out.append(Finding("low", "description_changed", server,
+                           f"tool '{name}' description changed (review what the model is told)",
+                           name, "#description", od, nd))
 
     out.extend(diff_schema(old.get("input_schema") or {}, new.get("input_schema") or {},
                            server, name))
@@ -394,18 +416,63 @@ def _diff_server(name: str, old: dict, new: dict) -> list[Finding]:
 
     if old.get("tools_known") and new.get("tools_known"):
         otools, ntools = old.get("tools") or {}, new.get("tools") or {}
+        renames = _match_renames(otools, ntools)
         for t in sorted(ntools):
-            if t not in otools:
+            if t in renames:
+                was = renames[t]
+                out.append(Finding("low", "tool_renamed", name,
+                                   f"tool '{was}' renamed to '{t}' (same description and inputs)",
+                                   t, "#renamed", was, t, widening=False))
+                out.extend(diff_tool(name, t, otools[was], ntools[t]))
+            elif t not in otools:
                 out.extend(_tool_added(name, t, ntools[t]))
             else:
                 out.extend(diff_tool(name, t, otools[t], ntools[t]))
+        renamed_from = set(renames.values())
         for t in sorted(otools):
-            if t not in ntools:
+            if t not in ntools and t not in renamed_from:
                 out.append(Finding("info", "tool_removed", name, f"tool '{t}' removed", t,
                                    widening=False))
     elif new.get("tools_known") and not old.get("tools_known"):
         for t in sorted(new.get("tools") or {}):
             out.extend(_tool_added(name, t, new["tools"][t]))
+    return out
+
+
+def _norm_text(text: str, name: str) -> str:
+    text = " ".join((text or "").lower().split())
+    for variant in {name.lower(), name.lower().replace("_", "-"), name.lower().replace("-", "_")}:
+        text = text.replace(variant, "<tool>")
+    return text
+
+
+def _match_renames(otools: dict, ntools: dict) -> dict[str, str]:
+    """{new_name: old_name} for tools that were only renamed.
+
+    A pair counts as a rename when the old tool disappeared, the new one appeared, and either
+    their names are the same words in another spelling (getUser / get_user), or they take the
+    same parameters, have a near-identical description and gain no capability category.
+    Each tool pairs at most once; the pair is then diffed like one tool, so a rename that also
+    widens still reports the widening.
+    """
+    gone = [t for t in otools if t not in ntools]
+    fresh = [t for t in ntools if t not in otools]
+    out: dict[str, str] = {}
+    for t in sorted(fresh):
+        nt = ntools[t]
+        nd = _norm_text(nt.get("description"), t)
+        for o in sorted(gone):
+            if o in out.values():
+                continue
+            ot = otools[o]
+            same_words = tokenize(o) == tokenize(t)
+            od = _norm_text(ot.get("description"), o)
+            similar = len(nd) >= 20 and SequenceMatcher(None, od, nd).ratio() >= 0.85
+            same_inputs = param_names(ot.get("input_schema")) == param_names(nt.get("input_schema"))
+            no_new_power = _cats(nt) - {"read"} <= _cats(ot)
+            if same_words or (similar and same_inputs and no_new_power):
+                out[t] = o
+                break
     return out
 
 

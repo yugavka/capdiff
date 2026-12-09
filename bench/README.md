@@ -91,6 +91,9 @@ what capdiff currently reports.
   debatable ones (e.g. Cloudflare's `secret_list` returns names only).
 - Real-release data measures precision well but recall only against what capdiff
   already found. Recall comes from the cases.
+- The fixes in the release after 0.7.0 were written while looking at these cases, so
+  their scores on this set are optimistic. New cases written after a fix (or by someone
+  else) are the honest measure; add them before quoting the numbers.
 
 ## Publishing
 
