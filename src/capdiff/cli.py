@@ -40,15 +40,19 @@ def _raw_configs(paths):
 
 
 def _add_live(inv, paths, timeout, err):
-    from .live import LiveError, list_tools_stdio
+    from .live import LiveError, list_tools_http, list_tools_stdio
     for name, cfg in _raw_configs(paths).items():
-        if cfg.get("disabled") or not cfg.get("command"):
-            if cfg.get("url"):
-                err.write(f"capdiff: skipping '{name}': remote (HTTP) servers not yet supported "
-                          "by --live; add a tools/list snapshot instead\n")
+        if cfg.get("disabled"):
             continue
+        url = cfg.get("url") or cfg.get("serverUrl")
         try:
-            tools = list_tools_stdio(cfg["command"], cfg.get("args") or [], cfg.get("env"), timeout)
+            if cfg.get("command"):
+                tools = list_tools_stdio(cfg["command"], cfg.get("args") or [], cfg.get("env"), timeout)
+            elif url:
+                tools = list_tools_http(url, cfg.get("headers"),
+                                        str(cfg.get("type") or cfg.get("transport") or ""), timeout)
+            else:
+                continue
         except LiveError as exc:
             err.write(f"capdiff: '{name}': {exc}\n")
             continue

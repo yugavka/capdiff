@@ -122,3 +122,205 @@ def _stop(proc):
                 return
             continue
         return
+
+
+# ---------------------------------------------------------------------------
+# remote servers: Streamable HTTP, with a fallback to the legacy HTTP+SSE transport
+
+
+def _http_headers(headers: dict | None) -> dict:
+    return {k: _expand(str(v)) for k, v in (headers or {}).items()}
+
+
+def _read_sse_messages(resp):
+    """Yield JSON-RPC messages from a text/event-stream response."""
+    event, data = "message", []
+    for raw in resp:
+        line = raw.decode("utf-8", "replace").rstrip("\r\n")
+        if not line:
+            if data:
+                yield event, "\n".join(data)
+            event, data = "message", []
+            continue
+        if line.startswith(":"):
+            continue
+        field, _, value = line.partition(":")
+        value = value[1:] if value.startswith(" ") else value
+        if field == "event":
+            event = value
+        elif field == "data":
+            data.append(value)
+    if data:
+        yield event, "\n".join(data)
+
+
+def _streamable_request(url, msg, headers, timeout):
+    import urllib.error
+    import urllib.request
+    body = json.dumps(msg).encode()
+    req = urllib.request.Request(url, data=body, method="POST", headers={
+        "Content-Type": "application/json",
+        "Accept": "application/json, text/event-stream",
+        **headers})
+    try:
+        resp = urllib.request.urlopen(req, timeout=timeout)
+    except urllib.error.HTTPError as exc:
+        detail = exc.read()[:200].decode("utf-8", "replace")
+        raise _HTTPStatus(exc.code, f"HTTP {exc.code} from {url}: {detail}") from exc
+    except (urllib.error.URLError, OSError) as exc:
+        raise LiveError(f"cannot reach {url}: {exc}") from exc
+    with resp:
+        session = resp.headers.get("Mcp-Session-Id")
+        if "id" not in msg:  # notification: 202 Accepted, no body
+            return None, session
+        ctype = resp.headers.get("Content-Type", "")
+        if "text/event-stream" in ctype:
+            for _, data in _read_sse_messages(resp):
+                try:
+                    reply = json.loads(data)
+                except json.JSONDecodeError:
+                    continue
+                if isinstance(reply, dict) and reply.get("id") == msg["id"]:
+                    return reply, session
+            raise LiveError(f"{url}: stream ended without a response to {msg['method']}")
+        return json.loads(resp.read() or b"{}"), session
+
+
+class _HTTPStatus(LiveError):
+    def __init__(self, status, message):
+        super().__init__(message)
+        self.status = status
+
+
+def _result(reply, url):
+    if "error" in reply:
+        raise LiveError(f"{url}: {reply['error'].get('message')}")
+    return reply.get("result") or {}
+
+
+def _list_tools_streamable(url, headers, timeout):
+    init = {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
+        "protocolVersion": PROTOCOL_VERSION, "capabilities": {},
+        "clientInfo": {"name": "capdiff", "version": __version__}}}
+    reply, session = _streamable_request(url, init, headers, timeout)
+    info = _result(reply, url)
+    hdrs = dict(headers)
+    if session:
+        hdrs["Mcp-Session-Id"] = session
+    hdrs["MCP-Protocol-Version"] = info.get("protocolVersion", PROTOCOL_VERSION)
+    _streamable_request(url, {"jsonrpc": "2.0", "method": "notifications/initialized"}, hdrs, timeout)
+    tools, cursor, next_id = [], None, 2
+    while True:
+        params = {"cursor": cursor} if cursor else {}
+        reply, _ = _streamable_request(url, {"jsonrpc": "2.0", "id": next_id,
+                                             "method": "tools/list", "params": params}, hdrs, timeout)
+        result = _result(reply, url)
+        tools.extend(result.get("tools") or [])
+        cursor, next_id = result.get("nextCursor"), next_id + 1
+        if not cursor:
+            break
+    if session:  # polite session close; servers may not support it
+        import urllib.request
+        try:
+            urllib.request.urlopen(urllib.request.Request(url, method="DELETE", headers=hdrs),
+                                   timeout=5).close()
+        except Exception:  # noqa: BLE001
+            pass
+    return tools
+
+
+def _list_tools_sse(url, headers, timeout):
+    """Legacy transport: GET an event stream, POST requests to the announced endpoint."""
+    import urllib.error
+    import urllib.parse
+    import urllib.request
+    try:
+        stream = urllib.request.urlopen(urllib.request.Request(
+            url, headers={"Accept": "text/event-stream", **headers}), timeout=timeout)
+    except (urllib.error.URLError, OSError) as exc:
+        raise LiveError(f"cannot open SSE stream at {url}: {exc}") from exc
+    messages: queue.Queue = queue.Queue()
+
+    def pump():
+        try:
+            for event, data in _read_sse_messages(stream):
+                messages.put((event, data))
+        except Exception:  # noqa: BLE001
+            pass
+        messages.put(None)
+
+    threading.Thread(target=pump, daemon=True).start()
+
+    def next_message():
+        try:
+            item = messages.get(timeout=timeout)
+        except queue.Empty as exc:
+            raise LiveError(f"timeout waiting for {url}") from exc
+        if item is None:
+            raise LiveError(f"{url}: SSE stream closed")
+        return item
+
+    event, data = next_message()
+    while event != "endpoint":
+        event, data = next_message()
+    endpoint = urllib.parse.urljoin(url, data.strip())
+
+    def call(msg):
+        req = urllib.request.Request(endpoint, data=json.dumps(msg).encode(), method="POST",
+                                     headers={"Content-Type": "application/json", **headers})
+        try:
+            urllib.request.urlopen(req, timeout=timeout).close()
+        except (urllib.error.URLError, OSError) as exc:
+            raise LiveError(f"POST {endpoint} failed: {exc}") from exc
+        if "id" not in msg:
+            return None
+        while True:
+            _, payload = next_message()
+            try:
+                reply = json.loads(payload)
+            except json.JSONDecodeError:
+                continue
+            if isinstance(reply, dict) and reply.get("id") == msg["id"]:
+                return _result(reply, url)
+
+    try:
+        call({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
+            "protocolVersion": "2024-11-05", "capabilities": {},
+            "clientInfo": {"name": "capdiff", "version": __version__}}})
+        call({"jsonrpc": "2.0", "method": "notifications/initialized"})
+        tools, cursor, next_id = [], None, 2
+        while True:
+            params = {"cursor": cursor} if cursor else {}
+            result = call({"jsonrpc": "2.0", "id": next_id, "method": "tools/list", "params": params})
+            tools.extend(result.get("tools") or [])
+            cursor, next_id = result.get("nextCursor"), next_id + 1
+            if not cursor:
+                return tools
+    finally:
+        _abort_stream(stream)
+
+
+def _abort_stream(resp):
+    """Close an HTTP response another thread is blocked reading from, without waiting."""
+    import socket
+    try:
+        sock = resp.fp.raw._sock  # type: ignore[attr-defined]
+        sock.shutdown(socket.SHUT_RDWR)
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def list_tools_http(url: str, headers: dict | None = None, transport: str = "",
+                    timeout: float = 30.0) -> list[dict]:
+    """Fetch tools from a remote MCP server. transport: "sse" forces the legacy transport."""
+    hdrs = _http_headers(headers)
+    if transport == "sse":
+        return _list_tools_sse(url, hdrs, timeout)
+    try:
+        return _list_tools_streamable(url, hdrs, timeout)
+    except _HTTPStatus as exc:
+        if exc.status in (400, 404, 405) and transport != "http" and transport != "streamable-http":
+            return _list_tools_sse(url, hdrs, timeout)  # pre-2025 servers
+        if exc.status in (401, 403):
+            raise LiveError(f"{exc} (add an Authorization header to the server's config)") from exc
+        raise
