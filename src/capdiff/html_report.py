@@ -84,8 +84,9 @@ def render(current: dict, *, baseline: dict | None = None, active=None, accepted
     servers = current.get("servers") or {}
     fa = flows.analyze(current)
 
+    gated = baseline is not None or bool(active or accepted)
     # ---- verdict
-    if baseline is not None:
+    if gated:
         status, reason = _verdict(active, fail_on)
         widening = [f for f in active if f.widening and rank(f.severity) >= rank("medium")]
         cls = "fail" if status == "FAIL" else ("warn" if widening else "pass")
@@ -107,10 +108,11 @@ def render(current: dict, *, baseline: dict | None = None, active=None, accepted
           f"<td>{'<br>'.join(_e(s) for s in baseline_src)}</td></tr>")
     w("</table>")
 
-    # ---- changes
-    if baseline is not None:
+    # ---- changes (and policy rule violations)
+    if gated:
         counts = summarize(active)
-        w("<h2>Changes in this release</h2><div class='grid'>")
+        w("<h2>Changes in this release</h2><div class='grid'>" if baseline is not None
+          else "<h2>Policy check</h2><div class='grid'>")
         for lvl in reversed(LEVELS):
             w(f"<div class='tile'><b style='color:{COLORS[lvl]}'>{counts[lvl]}</b>{_e(lvl)}</div>")
         w("</div>")
@@ -130,7 +132,8 @@ def render(current: dict, *, baseline: dict | None = None, active=None, accepted
                   f"<br><code class='muted'>{_e(f.id)}</code></td><td>{review}</td></tr>")
             w("</table>")
         else:
-            w("<p>No capability changes since the baseline.</p>")
+            w("<p>No capability changes since the baseline.</p>" if baseline is not None
+              else "<p>No policy violations.</p>")
 
     # ---- what it can do
     w("<h2>What the agent can do</h2><table><tr><th>Capability</th><th>Risk</th><th>Tools</th></tr>")

@@ -1,0 +1,31 @@
+# Example production rules: `capdiff check examples/v2 --policy examples/rules.toml`
+fail_on = "high"
+
+[[rule]]
+name = "No code execution in production"
+severity = "critical"
+deny_capabilities = ["exec"]
+
+[[rule]]
+name = "Only approved servers"
+allow_servers = ["github", "billing", "docs"]
+
+[[rule]]
+name = "Pinned packages"
+severity = "medium"
+require_pinned = true
+
+[[rule]]
+name = "No prompt-injection data-leak paths"
+deny_toxic_flow = true
+
+[[rule]]
+name = "No destructive tools"
+deny_tools = ["*delete*", "*drop*"]
+
+[[accept]]
+id = "policy_violation:github/delete_repository#rule:No destructive tools"
+reason = "Only enabled for the internal ops agent"
+approved_by = "security@acme.example"
+date = 2026-12-01
+ticket = "SEC-142"

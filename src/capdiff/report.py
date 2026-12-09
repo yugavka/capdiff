@@ -53,13 +53,14 @@ def diff_json(active, accepted, fail_on, old_src, new_src) -> str:
     }, indent=2, ensure_ascii=False, default=str)
 
 
-def diff_text(active, accepted, fail_on, old_src, new_src, color=False) -> str:
+def diff_text(active, accepted, fail_on, old_src, new_src, color=False, header=None,
+              empty="No capability changes.") -> str:
     def c(code, s):
         return f"\033[{code}m{s}\033[0m" if color else s
     colors = {"critical": "1;31", "high": "31", "medium": "33", "low": "36", "info": "2"}
-    lines = [f"capdiff: {', '.join(old_src)}  ->  {', '.join(new_src)}", ""]
+    lines = [header or f"capdiff: {', '.join(old_src)}  ->  {', '.join(new_src)}", ""]
     if not active and not accepted:
-        lines.append("No capability changes.")
+        lines.append(empty)
     for f in active:
         tag = c(colors[f.severity], f"[{f.severity.upper():8}]")
         lines.append(f"{tag} {f.server}: {f.message}")
@@ -93,13 +94,14 @@ def text_diff(old: str, new: str) -> str:
     return "\n".join(lines) or "  (whitespace only)"
 
 
-def diff_markdown(active, accepted, fail_on, old_src, new_src) -> str:
+def diff_markdown(active, accepted, fail_on, old_src, new_src, title="Agent capability change report",
+                  scope=None) -> str:
     status, reason = _verdict(active, fail_on)
     counts = summarize(active)
-    out = ["## Agent capability change report", ""]
+    out = [f"## {title}", ""]
     out.append(f"**Result: {'❌ ' if status == 'FAIL' else '✅ '}{status}** ({reason})")
     out.append("")
-    out.append(f"Compared `{', '.join(old_src)}` → `{', '.join(new_src)}`.")
+    out.append(scope or f"Compared `{', '.join(old_src)}` → `{', '.join(new_src)}`.")
     out.append("")
     out.append("| Severity | Changes |")
     out.append("|---|---|")

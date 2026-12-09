@@ -14,6 +14,7 @@ from .loader import LoadError, _iter_files, _read_structured, is_hidden, load, n
 from .policy import PolicyError, apply_policy, load_policy
 from .report import (diff_json, diff_markdown, diff_text, inventory_markdown, inventory_text)
 from .severity import LEVELS
+from .usage import UsageError
 
 EXIT_OK, EXIT_GATE, EXIT_ERROR = 0, 1, 2
 
@@ -97,7 +98,7 @@ def cmd_diff(args) -> int:
     old_paths = [p.strip() for p in args.old.split(",")]
     new_paths = [p.strip() for p in args.new.split(",")]
     old, new = load(old_paths), load(new_paths)
-    findings = diff_inventories(old, new)
+    findings = diff_inventories(old, new, policy.get("rule"))
     if args.min_severity:
         findings = [f for f in findings if LEVELS.index(f.severity) >= LEVELS.index(args.min_severity)]
     active, accepted = apply_policy(findings, policy)
@@ -129,11 +130,16 @@ def cmd_report(args) -> int:
     if args.baseline:
         base_paths = [p.strip() for p in args.baseline.split(",")]
         baseline = load(base_paths)
-        active, accepted = apply_policy(diff_inventories(baseline, current), policy)
+        active, accepted = apply_policy(diff_inventories(baseline, current, policy.get("rule")), policy)
+    else:
+        from .diff import Finding
+        from .rules import check
+        active, accepted = apply_policy(check(current, policy.get("rule") or [], Finding), policy)
     if args.format == "json":
         from .flows import analyze
         from .report import _verdict, _why
-        status, reason = _verdict(active, fail_on) if baseline is not None else ("n/a", "no baseline")
+        status, reason = _verdict(active, fail_on) if (baseline is not None or policy.get("rule")) \
+            else ("n/a", "no baseline")
         text = json.dumps({
             "tool": "capdiff", "version": __version__, "product": args.product, "release": args.release,
             "snapshot_sha256": inventory_hash(current),
@@ -150,6 +156,60 @@ def cmd_report(args) -> int:
                       current_src=cur_paths, baseline_src=base_paths)
     _write(text, args.output)
     return EXIT_OK
+
+
+def cmd_check(args) -> int:
+    from .diff import Finding
+    from .rules import check
+    policy = load_policy(args.policy)
+    rules = policy.get("rule") or []
+    if not rules:
+        raise PolicyError(f"{args.policy}: no [[rule]] entries to check")
+    fail_on = args.fail_on or policy.get("fail_on") or "high"
+    inv = load(args.paths)
+    if args.live:
+        _add_live(inv, args.paths, args.timeout, sys.stderr)
+    active, accepted = apply_policy(check(inv, rules, Finding), policy)
+    src = list(args.paths)
+    scope = f"Checked `{', '.join(src)}` against {len(rules)} rule(s) in `{args.policy}`."
+    if args.format == "json":
+        text = diff_json(active, accepted, fail_on, [args.policy], src)
+    elif args.format == "md":
+        text = diff_markdown(active, accepted, fail_on, [args.policy], src,
+                             title="Agent policy check", scope=scope)
+    else:
+        color = args.output is None and sys.stdout.isatty() and "NO_COLOR" not in os.environ
+        text = diff_text(active, accepted, fail_on, [args.policy], src, color=color,
+                         header=f"capdiff check: {', '.join(src)}  ({len(rules)} rule(s) from {args.policy})",
+                         empty="No policy violations.")
+    _write(text, args.output)
+    if args.markdown_summary:
+        with Path(args.markdown_summary).open("a", encoding="utf-8") as fh:
+            fh.write(diff_markdown(active, accepted, fail_on, [args.policy], src,
+                                   title="Agent policy check", scope=scope))
+    if fail_on != "none" and any(LEVELS.index(f.severity) >= LEVELS.index(fail_on) for f in active):
+        return EXIT_GATE
+    return EXIT_OK
+
+
+def cmd_usage(args) -> int:
+    from .usage import analyze, gate, read_spans, render_markdown, render_text, tool_calls
+    inv = load(args.paths)
+    if args.live:
+        _add_live(inv, args.paths, args.timeout, sys.stderr)
+    res = analyze(inv, tool_calls(read_spans(args.traces)))
+    if args.format == "json":
+        text = json.dumps(dict(res, tool="capdiff", version=__version__, traces=args.traces),
+                          indent=2, ensure_ascii=False) + "\n"
+    elif args.format == "md":
+        text = render_markdown(res, args.traces)
+    else:
+        text = render_text(res, args.traces)
+    _write(text, args.output)
+    if args.markdown_summary:
+        with Path(args.markdown_summary).open("a", encoding="utf-8") as fh:
+            fh.write(render_markdown(res, args.traces))
+    return EXIT_GATE if gate(res, args.fail_on_unused) else EXIT_OK
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -194,6 +254,30 @@ def build_parser() -> argparse.ArgumentParser:
                    help="also append a Markdown report to FILE (e.g. $GITHUB_STEP_SUMMARY)")
     d.set_defaults(func=cmd_diff)
 
+    c = sub.add_parser("check", help="check one version against [[rule]] entries in a policy file "
+                                     "(e.g. no exec tools in production)")
+    c.add_argument("paths", nargs="+", help="MCP configs, tool lists, snapshots or directories")
+    c.add_argument("--policy", required=True, help="policy file with [[rule]] (and optional [[accept]])")
+    c.add_argument("-f", "--format", choices=["text", "md", "json"], default="text")
+    c.add_argument("-o", "--output")
+    c.add_argument("--fail-on", choices=LEVELS + ["none"])
+    c.add_argument("--markdown-summary", metavar="FILE")
+    live_opts(c)
+    c.set_defaults(func=cmd_check)
+
+    u = sub.add_parser("usage", help="compare granted tools with tool calls in OpenTelemetry traces "
+                                     "and suggest least-privilege config")
+    u.add_argument("paths", nargs="+", help="MCP configs, tool lists, snapshots or directories")
+    u.add_argument("--traces", action="append", required=True, metavar="FILE",
+                   help="OTLP JSON / JSON Lines trace export (file or directory); repeatable")
+    u.add_argument("-f", "--format", choices=["text", "md", "json"], default="text")
+    u.add_argument("-o", "--output")
+    u.add_argument("--fail-on-unused", choices=LEVELS + ["none"],
+                   help="exit 1 if a granted tool at or above this level was never called")
+    u.add_argument("--markdown-summary", metavar="FILE")
+    live_opts(u)
+    u.set_defaults(func=cmd_usage)
+
     r = sub.add_parser("report", help="HTML report for a security reviewer (capabilities, changes, "
                                       "approvals, snapshot hashes)")
     r.add_argument("current", help="this release: file, directory, snapshot or git:REF:PATH")
@@ -213,7 +297,7 @@ def main(argv=None) -> int:
     args = build_parser().parse_args(argv)
     try:
         return args.func(args)
-    except (LoadError, PolicyError) as exc:
+    except (LoadError, PolicyError, UsageError) as exc:
         sys.stderr.write(f"capdiff: error: {exc}\n")
         return EXIT_ERROR
 

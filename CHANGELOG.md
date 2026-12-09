@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.5.0
+
+- Policy rules: `[[rule]]` entries (`deny_capabilities`, `deny_tools`,
+  `allow_servers`, `max_tool_risk`, `deny_toxic_flow`, `require_pinned`,
+  `deny_permissions`, `max_sandbox`, `require_approvals`). New `capdiff check`
+  command; `diff --policy` reports only violations a change introduces;
+  `report --policy` shows them, with or without a baseline. Violations can be
+  accepted like any finding.
+- `capdiff usage`: compares granted tools with tool calls in OpenTelemetry
+  traces (MCP/GenAI semantic conventions and Claude Code telemetry), lists
+  unused tools by risk and calls to unknown tools, and suggests Codex
+  `enabled_tools` and Claude Code `permissions.deny` entries.
+  `--fail-on-unused LEVEL` turns it into a CI gate.
+
 ## 0.4.0
 
 - `capdiff report`: self-contained HTML (or JSON) release report for a

@@ -60,6 +60,12 @@ capdiff snapshot .cursor/mcp.json --live -o agent.capdiff.json   # starts stdio 
 # Compare two versions (files, directories, snapshots or git revisions)
 capdiff diff agent.capdiff.json ./agent
 capdiff diff git:origin/main:agent ./agent --fail-on high -f md
+
+# Check one version against your rules ("no exec tools in production")
+capdiff check ./agent --policy rules.toml
+
+# Which granted tools did the agent actually use? (OpenTelemetry traces)
+capdiff usage ./agent --traces otel-export.jsonl --fail-on-unused high
 ```
 
 `diff` exits with **0** when nothing at or above `--fail-on` (default `high`)
@@ -145,6 +151,67 @@ capdiff diff git:origin/main:agent ./agent --policy capdiff.toml
 
 Every finding prints its stable `id`; accepted findings stay visible in the
 report with their reason, which gives you an audit trail of who approved what.
+
+## Policy rules: "no exec in production"
+
+`[[rule]]` entries in the same policy file state what a version may never
+contain. `capdiff check` tests one version against them; `diff` with the same
+`--policy` reports only the violations a change introduces, so an old,
+already-accepted exception does not fail every pull request.
+
+```toml
+[[rule]]
+name = "No code execution in production"
+severity = "critical"                  # default "high"
+deny_capabilities = ["exec", "financial"]
+
+[[rule]]
+name = "Approved servers only"
+allow_servers = ["github", "billing"]
+require_pinned = true                  # no @latest / unpinned packages
+deny_tools = ["*delete*"]              # glob on "server/tool" or tool name
+max_tool_risk = "high"
+deny_toxic_flow = true                 # no prompt-injection data-leak path
+
+[[rule]]
+name = "Host hardening"
+deny_permissions = ["Bash", "WebFetch"]   # Claude Code permissions.allow
+max_sandbox = "workspace-write"           # Codex sandbox_mode
+require_approvals = true                  # no approval_policy=never / bypassPermissions
+
+[[accept]]   # a reviewed exception to a rule
+id = "policy_violation:github/delete_repository#rule:Approved servers only"
+reason = "Ops agent only"
+```
+
+See [examples/rules.toml](examples/rules.toml). `capdiff report --policy`
+shows rule violations even without a baseline.
+
+## Least privilege from real usage
+
+Agents are usually granted far more tools than they call. `capdiff usage`
+reads tool-call telemetry and lists tools that were granted but never used,
+ordered by risk, plus calls to tools the inventory does not know about, and
+prints ready-to-paste Codex `enabled_tools` and Claude Code `permissions.deny`
+entries that remove the unused ones.
+
+```bash
+capdiff usage ./agent --traces ./otel-export/ -f md
+```
+
+It reads OTLP JSON or JSON Lines (the OpenTelemetry Collector `file`
+exporter), or a plain list of spans:
+
+- MCP / GenAI semantic conventions: spans with `mcp.method.name = tools/call`
+  or `gen_ai.operation.name = execute_tool`, tool in `gen_ai.tool.name`;
+  the server is matched by `server.address`, a `mcp__server__tool` name, or
+  the only server that has that tool.
+- Claude Code telemetry: `claude_code.tool` spans and `claude_code.tool_result`
+  log events (set `OTEL_LOG_TOOL_DETAILS=1` for MCP server names).
+
+`--fail-on-unused high` exits 1 while high-risk tools stay granted but unused.
+A tool that was not called during the trace window may still be needed
+rarely, so treat the output as a review list.
 
 ## Release report for security reviewers
 

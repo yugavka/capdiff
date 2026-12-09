@@ -349,8 +349,13 @@ def _tool_added(server, name, tool) -> list[Finding]:
     return out
 
 
-def diff_inventories(old: dict, new: dict) -> list[Finding]:
+def diff_inventories(old: dict, new: dict, rules: list | None = None) -> list[Finding]:
+    """All changes from OLD to NEW; with policy rules, also violations that NEW introduces."""
     findings: list[Finding] = []
+    if rules:
+        from .rules import check
+        before = {f.id for f in check(old, rules, Finding)}
+        findings.extend(f for f in check(new, rules, Finding) if f.id not in before)
     osrv, nsrv = old.get("servers") or {}, new.get("servers") or {}
     for name in sorted(nsrv):
         srv = nsrv[name]
