@@ -1,0 +1,162 @@
+{
+ "server": "netlify",
+ "package": "@netlify/mcp@1.1.7",
+ "tools": [
+  {
+   "name": "get-netlify-coding-context",
+   "description": "ALWAYS call when writing serverless or Netlify code. required step before creating or editing any type of functions, Netlify sdk/library  usage, etc.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "creationType": {
+      "type": "string",
+      "enum": []
+     }
+    },
+    "required": [
+     "creationType"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get-netlify-command-context",
+   "description": "required step before calling 'call-netlify-command' tool. Use to identify the correct command to run and the parameters that are required.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "operationId": {
+      "type": "string",
+      "enum": [
+       "get-site-id",
+       "environment-var-creation",
+       "deploy-site",
+       "revokeAccessToken",
+       "getAccountBuildStatus",
+       "listMembersForAccount",
+       "addMemberToAccount",
+       "listSitesForAccount",
+       "createSiteInTeam",
+       "listAccountsForUser",
+       "createAccount",
+       "getAccount",
+       "updateAccount",
+       "cancelAccount",
+       "listAccountAuditEvents",
+       "enableAnalytics",
+       "disableAnalytics",
+       "listPaymentMethodsForUser",
+       "listSiteBuildHooks",
+       "createSiteBuildHook",
+       "getSiteBuildHook",
+       "updateSiteBuildHook",
+       "getSiteBuild",
+       "listSiteBuilds",
+       "createSiteBuild",
+       "updateSiteBuildLog",
+       "notifyBuildStart",
+       "listDeployKeys",
+       "createDeployKey",
+       "getDeployKey",
+       "listSiteDeploys",
+       "createSiteDeploy",
+       "getDeploy",
+       "getSiteDeploy",
+       "updateSiteDeploy",
+       "restoreSiteDeploy",
+       "lockDeploy",
+       "unlockDeploy",
+       "cancelSiteDeploy",
+       "getSimplePublicDeploy",
+       "getEnvVars",
+       "createEnvVars",
+       "getSiteEnvVars",
+       "getEnvVar",
+       "updateEnvVar",
+       "setEnvVarValue",
+       "deleteEnvVar",
+       "deleteEnvVarValue",
+       "listSiteFiles or listDeployFiles",
+       "getSiteFileByPathName",
+       "listSiteForms",
+       "getSiteForm",
+       "deleteSiteForm",
+       "listHooksBySiteId",
+       "createHookBySiteId",
+       "getHook",
+       "updateHook",
+       "deleteHook",
+       "listHookTypes",
+       "enableHook",
+       "getSiteMetadata",
+       "updateSiteMetadata",
+       "listOrganizationsForUser",
+       "getOrganization",
+       "listSites",
+       "createSite",
+       "getSite",
+       "updateSite",
+       "listSiteDeployedBranches",
+       "rollbackSiteDeploy",
+       "unlinkSiteRepo",
+       "listSiteSnippets",
+       "createSiteSnippet",
+       "getSiteSnippet",
+       "deleteSiteSnippet",
+       "updateSiteSnippet",
+       "listFormSubmissions",
+       "listSiteSubmissions",
+       "listFormSubmission",
+       "deleteSubmission",
+       "getCurrentUser"
+      ]
+     }
+    },
+    "required": [
+     "operationId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "call-netlify-command",
+   "description": "\nCall a Netlify API endpoint using the operation ID and parameters. You must use the following structure:\n{\n  \"_v\":\"1.4\",\n  \"type\": \"<type>\",\n  \"operationId\": \"<operationId>\",\n  \"params\": <params>\n}\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "type": {
+      "type": "string",
+      "enum": [
+       "API",
+       "CLI"
+      ]
+     },
+     "operationId": {
+      "type": "string"
+     },
+     "params": {
+      "type": "object",
+      "additionalProperties": {}
+     }
+    },
+    "required": [
+     "type",
+     "operationId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  }
+ ]
+}

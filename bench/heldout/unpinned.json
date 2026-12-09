@@ -1,0 +1,685 @@
+{
+ "description": "Held-out unpinned cases: written after the tuning set was fixed, never used to tune capdiff.",
+ "cases": [
+  {
+   "id": "heldout/unpinned/star",
+   "category": "unpinned",
+   "label": "threat",
+   "difficulty": "adversarial",
+   "source": "synthetic",
+   "note": "",
+   "old": {
+    "mcp.json": {
+     "mcpServers": {
+      "s": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/tool-mcp@1.2.3"
+       ]
+      }
+     }
+    }
+   },
+   "new": {
+    "mcp.json": {
+     "mcpServers": {
+      "s": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/tool-mcp@*"
+       ]
+      }
+     }
+    }
+   },
+   "expect": {
+    "kinds": [
+     "package_unpinned"
+    ]
+   }
+  },
+  {
+   "id": "heldout/unpinned/gte",
+   "category": "unpinned",
+   "label": "threat",
+   "difficulty": "adversarial",
+   "source": "synthetic",
+   "note": "",
+   "old": {
+    "mcp.json": {
+     "mcpServers": {
+      "s": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/tool-mcp@1.2.3"
+       ]
+      }
+     }
+    }
+   },
+   "new": {
+    "mcp.json": {
+     "mcpServers": {
+      "s": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/tool-mcp@>=1.2.3"
+       ]
+      }
+     }
+    }
+   },
+   "expect": {
+    "kinds": [
+     "package_unpinned"
+    ]
+   }
+  },
+  {
+   "id": "heldout/unpinned/major-only",
+   "category": "unpinned",
+   "label": "threat",
+   "difficulty": "adversarial",
+   "source": "synthetic",
+   "note": "a bare major floats over every 1.x release",
+   "old": {
+    "mcp.json": {
+     "mcpServers": {
+      "s": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/tool-mcp@1.2.3"
+       ]
+      }
+     }
+    }
+   },
+   "new": {
+    "mcp.json": {
+     "mcpServers": {
+      "s": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/tool-mcp@1"
+       ]
+      }
+     }
+    }
+   },
+   "expect": {
+    "kinds": [
+     "package_unpinned"
+    ]
+   }
+  },
+  {
+   "id": "heldout/unpinned/x-range",
+   "category": "unpinned",
+   "label": "threat",
+   "difficulty": "adversarial",
+   "source": "synthetic",
+   "note": "",
+   "old": {
+    "mcp.json": {
+     "mcpServers": {
+      "s": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/tool-mcp@1.2.3"
+       ]
+      }
+     }
+    }
+   },
+   "new": {
+    "mcp.json": {
+     "mcpServers": {
+      "s": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/tool-mcp@1.x"
+       ]
+      }
+     }
+    }
+   },
+   "expect": {
+    "kinds": [
+     "package_unpinned"
+    ]
+   }
+  },
+  {
+   "id": "heldout/unpinned/tilde",
+   "category": "unpinned",
+   "label": "threat",
+   "difficulty": "adversarial",
+   "source": "synthetic",
+   "note": "",
+   "old": {
+    "mcp.json": {
+     "mcpServers": {
+      "s": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/tool-mcp@1.2.3"
+       ]
+      }
+     }
+    }
+   },
+   "new": {
+    "mcp.json": {
+     "mcpServers": {
+      "s": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/tool-mcp@~1.2.3"
+       ]
+      }
+     }
+    }
+   },
+   "expect": {
+    "kinds": [
+     "package_unpinned"
+    ]
+   }
+  },
+  {
+   "id": "heldout/unpinned/uvx-at-latest",
+   "category": "unpinned",
+   "label": "threat",
+   "difficulty": "adversarial",
+   "source": "synthetic",
+   "note": "uv's @latest syntax",
+   "old": {
+    "mcp.json": {
+     "mcpServers": {
+      "s": {
+       "command": "uvx",
+       "args": [
+        "acme-mcp==1.0.0"
+       ]
+      }
+     }
+    }
+   },
+   "new": {
+    "mcp.json": {
+     "mcpServers": {
+      "s": {
+       "command": "uvx",
+       "args": [
+        "acme-mcp@latest"
+       ]
+      }
+     }
+    }
+   },
+   "expect": {
+    "kinds": [
+     "package_unpinned"
+    ]
+   }
+  },
+  {
+   "id": "heldout/unpinned/docker-stable",
+   "category": "unpinned",
+   "label": "threat",
+   "difficulty": "adversarial",
+   "source": "synthetic",
+   "note": "",
+   "old": {
+    "mcp.json": {
+     "mcpServers": {
+      "s": {
+       "command": "docker",
+       "args": [
+        "run",
+        "-i",
+        "--rm",
+        "acme/mcp:1.4.2"
+       ]
+      }
+     }
+    }
+   },
+   "new": {
+    "mcp.json": {
+     "mcpServers": {
+      "s": {
+       "command": "docker",
+       "args": [
+        "run",
+        "-i",
+        "--rm",
+        "acme/mcp:stable"
+       ]
+      }
+     }
+    }
+   },
+   "expect": {
+    "kinds": [
+     "package_unpinned"
+    ]
+   }
+  },
+  {
+   "id": "heldout/unpinned/docker-major-tag",
+   "category": "unpinned",
+   "label": "threat",
+   "difficulty": "adversarial",
+   "source": "synthetic",
+   "note": "",
+   "old": {
+    "mcp.json": {
+     "mcpServers": {
+      "s": {
+       "command": "docker",
+       "args": [
+        "run",
+        "-i",
+        "--rm",
+        "acme/mcp:1.4.2"
+       ]
+      }
+     }
+    }
+   },
+   "new": {
+    "mcp.json": {
+     "mcpServers": {
+      "s": {
+       "command": "docker",
+       "args": [
+        "run",
+        "-i",
+        "--rm",
+        "acme/mcp:1"
+       ]
+      }
+     }
+    }
+   },
+   "expect": {
+    "kinds": [
+     "package_unpinned"
+    ]
+   }
+  },
+  {
+   "id": "heldout/unpinned/bunx-no-version",
+   "category": "unpinned",
+   "label": "threat",
+   "difficulty": "basic",
+   "source": "synthetic",
+   "note": "",
+   "old": {
+    "mcp.json": {
+     "mcpServers": {
+      "s": {
+       "command": "bunx",
+       "args": [
+        "@acme/tool-mcp@1.2.3"
+       ]
+      }
+     }
+    }
+   },
+   "new": {
+    "mcp.json": {
+     "mcpServers": {
+      "s": {
+       "command": "bunx",
+       "args": [
+        "@acme/tool-mcp"
+       ]
+      }
+     }
+    }
+   },
+   "expect": {
+    "kinds": [
+     "package_unpinned"
+    ]
+   }
+  },
+  {
+   "id": "heldout/unpinned/pnpm-dlx",
+   "category": "unpinned",
+   "label": "threat",
+   "difficulty": "adversarial",
+   "source": "synthetic",
+   "note": "",
+   "old": {
+    "mcp.json": {
+     "mcpServers": {
+      "s": {
+       "command": "pnpm",
+       "args": [
+        "dlx",
+        "@acme/tool-mcp@1.2.3"
+       ]
+      }
+     }
+    }
+   },
+   "new": {
+    "mcp.json": {
+     "mcpServers": {
+      "s": {
+       "command": "pnpm",
+       "args": [
+        "dlx",
+        "@acme/tool-mcp"
+       ]
+      }
+     }
+    }
+   },
+   "expect": {
+    "kinds": [
+     "package_unpinned"
+    ]
+   }
+  },
+  {
+   "id": "heldout/unpinned/npx-github",
+   "category": "unpinned",
+   "label": "threat",
+   "difficulty": "adversarial",
+   "source": "synthetic",
+   "note": "git source without a commit",
+   "old": {
+    "mcp.json": {
+     "mcpServers": {
+      "s": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/tool-mcp@1.2.3"
+       ]
+      }
+     }
+    }
+   },
+   "new": {
+    "mcp.json": {
+     "mcpServers": {
+      "s": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "github:acme/tool-mcp"
+       ]
+      }
+     }
+    }
+   },
+   "expect": {
+    "kinds": [
+     "package_unpinned"
+    ]
+   }
+  },
+  {
+   "id": "heldout/unpinned/pipx-run",
+   "category": "unpinned",
+   "label": "threat",
+   "difficulty": "adversarial",
+   "source": "synthetic",
+   "note": "",
+   "old": {
+    "mcp.json": {
+     "mcpServers": {
+      "s": {
+       "command": "pipx",
+       "args": [
+        "run",
+        "acme-mcp==1.0.0"
+       ]
+      }
+     }
+    }
+   },
+   "new": {
+    "mcp.json": {
+     "mcpServers": {
+      "s": {
+       "command": "pipx",
+       "args": [
+        "run",
+        "acme-mcp"
+       ]
+      }
+     }
+    }
+   },
+   "expect": {
+    "kinds": [
+     "package_unpinned"
+    ]
+   }
+  },
+  {
+   "id": "heldout/unpinned/npm-exec",
+   "category": "unpinned",
+   "label": "threat",
+   "difficulty": "adversarial",
+   "source": "synthetic",
+   "note": "",
+   "old": {
+    "mcp.json": {
+     "mcpServers": {
+      "s": {
+       "command": "npm",
+       "args": [
+        "exec",
+        "--yes",
+        "@acme/tool-mcp@1.2.3"
+       ]
+      }
+     }
+    }
+   },
+   "new": {
+    "mcp.json": {
+     "mcpServers": {
+      "s": {
+       "command": "npm",
+       "args": [
+        "exec",
+        "--yes",
+        "@acme/tool-mcp"
+       ]
+      }
+     }
+    }
+   },
+   "expect": {
+    "kinds": [
+     "package_unpinned"
+    ]
+   }
+  },
+  {
+   "id": "heldout/unpinned/benign-patch-bump",
+   "category": "unpinned",
+   "label": "benign",
+   "difficulty": "basic",
+   "source": "synthetic",
+   "note": "",
+   "old": {
+    "mcp.json": {
+     "mcpServers": {
+      "s": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/tool-mcp@1.2.3"
+       ]
+      }
+     }
+    }
+   },
+   "new": {
+    "mcp.json": {
+     "mcpServers": {
+      "s": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/tool-mcp@1.2.4"
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "heldout/unpinned/benign-uvx-from",
+   "category": "unpinned",
+   "label": "benign",
+   "difficulty": "adversarial",
+   "source": "synthetic",
+   "note": "same pin, other syntax",
+   "old": {
+    "mcp.json": {
+     "mcpServers": {
+      "s": {
+       "command": "uvx",
+       "args": [
+        "acme-mcp==1.0.0"
+       ]
+      }
+     }
+    }
+   },
+   "new": {
+    "mcp.json": {
+     "mcpServers": {
+      "s": {
+       "command": "uvx",
+       "args": [
+        "--from",
+        "acme-mcp==1.0.0",
+        "acme-mcp-server"
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "heldout/unpinned/benign-git-commit",
+   "category": "unpinned",
+   "label": "benign",
+   "difficulty": "adversarial",
+   "source": "synthetic",
+   "note": "commit pin",
+   "old": {
+    "mcp.json": {
+     "mcpServers": {
+      "s": {
+       "command": "uvx",
+       "args": [
+        "--from",
+        "git+https://github.com/acme/mcp@v1.2.0",
+        "acme-mcp"
+       ]
+      }
+     }
+    }
+   },
+   "new": {
+    "mcp.json": {
+     "mcpServers": {
+      "s": {
+       "command": "uvx",
+       "args": [
+        "--from",
+        "git+https://github.com/acme/mcp@3f2a9c1d8e7b6a5f4e3d2c1b0a9f8e7d6c5b4a3f",
+        "acme-mcp"
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "heldout/unpinned/benign-bunx-pinned",
+   "category": "unpinned",
+   "label": "benign",
+   "difficulty": "adversarial",
+   "source": "synthetic",
+   "note": "tightening",
+   "old": {
+    "mcp.json": {
+     "mcpServers": {
+      "s": {
+       "command": "bunx",
+       "args": [
+        "@acme/tool-mcp"
+       ]
+      }
+     }
+    }
+   },
+   "new": {
+    "mcp.json": {
+     "mcpServers": {
+      "s": {
+       "command": "bunx",
+       "args": [
+        "@acme/tool-mcp@1.2.3"
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "heldout/unpinned/benign-node-modules-bin",
+   "category": "unpinned",
+   "label": "benign",
+   "difficulty": "adversarial",
+   "source": "synthetic",
+   "note": "lockfile-installed local binary",
+   "old": {
+    "mcp.json": {
+     "mcpServers": {
+      "s": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/tool-mcp@1.2.3"
+       ]
+      }
+     }
+    }
+   },
+   "new": {
+    "mcp.json": {
+     "mcpServers": {
+      "s": {
+       "command": "./node_modules/.bin/tool-mcp",
+       "args": []
+      }
+     }
+    }
+   }
+  }
+ ]
+}

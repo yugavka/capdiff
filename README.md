@@ -313,26 +313,20 @@ too, and the Markdown report is written to be handed to a security reviewer.
 
 ## How well it works
 
-Measured by the [detection benchmark](bench/README.md) (`python bench/run.py`):
-114 labeled threat/benign config changes, about a quarter written to evade
-pattern matching, plus every high/critical finding on real releases of 44
-public MCP servers, labeled by hand. CI fails if any number drops.
+Measured by the [detection benchmark](bench/README.md) (`python bench/run.py`). The
+held-out split was written and collected after the tuning fixes, from threat shapes and
+MCP servers capdiff was never tuned on, so it is the number to trust. CI fails if any
+number drops.
 
-| Category | Precision | Recall |
+| | Tuning split | Held-out split |
 |---|---|---|
-| capability | 93% | 74% |
-| toxic_flow | 100% | 50% |
-| tool_poisoning | 75% | 30% |
-| secret | 100% | 93% |
-| unpinned | 100% | 100% |
-| host_permissions | 100% | 94% |
-| **all 114 cases** | 97% | 77% |
+| 240 labeled threat/benign config changes: precision / recall | 100% / 91% | 90% / 54% |
+| High/critical findings on real MCP server releases that are real issues | 100% (44 servers) | 37% (21 servers) |
 
-On real releases, 83% of high/critical findings are real issues
-(45 of 54). The weakest spots, kept visible on purpose: tool
-poisoning written without the usual phrases (zero-width or invisible Unicode,
-another language, parameter descriptions), sinks behind unusual tool names, and
-Slack-style `post_message` tools, which are not yet seen as a way out.
+The biggest gaps, ranked in [bench/WEAKNESSES.md](bench/WEAKNESSES.md): host settings
+that run code (Claude Code hooks, Codex profiles, VS Code auto-approve), tool poisoning
+outside a fixed phrase list, annotation-only changes reported as high, and real widening
+rated medium.
 
 ## Limitations
 

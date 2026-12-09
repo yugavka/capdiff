@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Benchmark: held-out split. 126 new labeled cases written after the tuning
+  fixes (`bench/heldout/`) and hand labels for 21 public MCP servers never used
+  for tuning (`bench/mcp-scan-heldout/`, 83 release pairs). capdiff 0.7.0 on
+  held-out: precision 90% / recall 54% on cases (tuning: 100% / 91%), 37%
+  precision on real releases. Ranked gaps in `bench/WEAKNESSES.md`.
 - Detection benchmark in `bench/`: 114 labeled threat/benign cases across six
   categories (capability widening, toxic flows, tool poisoning, leaked secrets,
   unpinned packages, host permissions), basic and adversarial, plus hand labels

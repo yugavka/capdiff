@@ -13,11 +13,12 @@ def test_benchmark_matches_baseline(tmp_path, capsys):
 
 
 def test_check_reports_regressions(tmp_path):
-    res = {"capdiff_version": "x", "fail_on": "high", "cases": [], "mcp_scan": run.run_scan("high")}
+    res = {"capdiff_version": "x", "fail_on": "high", "cases": [], "mcp_scan": run.run_scan("high"),
+           "mcp_scan_heldout": run.run_scan("high", folder="mcp-scan-heldout")}
     base = json.loads((BENCH / "baseline.json").read_text())
     res["cases"] = [{"id": cid, "outcome": "fn" if out == "tp" else out, "secret_leaked_into_output": False}
                     for cid, out in base["outcomes"].items()]
-    res["cases_score"] = run.score([{**c, "category": c["id"].split("/")[0], "difficulty": "basic",
+    res["cases_score"] = run.score([{**c, "category": c["id"].split("/")[0], "difficulty": "basic", "split": "tuning",
                                      "confidence": None} for c in res["cases"]])
     p = tmp_path / "base.json"
     p.write_text(json.dumps(base))
@@ -27,7 +28,8 @@ def test_check_reports_regressions(tmp_path):
 
 def test_no_real_looking_credentials_in_cases():
     import re
-    text = "".join(p.read_text() for p in (BENCH / "cases").glob("*.json"))
+    text = "".join(p.read_text() for d in ("cases", "heldout") for p in (BENCH / d).glob("*.json"))
+    text = text.replace("AKIAIOSFODNN7EXAMPLE", "")  # AWS's documented example key, used as a benign case
     assert not re.search(r"(ghp_|sk-ant-|xox[bp]-|AKIA|sk_live_|AIza|sbp_)[A-Za-z0-9]{8,}", text)
 
 

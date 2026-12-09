@@ -13,9 +13,18 @@ python bench/run.py --write-baseline bench/baseline.json   # after an intended i
 
 No dependencies beyond capdiff itself; it runs from a checkout in about a second.
 
+## Tuning and held-out splits
+
+Everything comes in two splits. **Tuning** (`cases/`, `mcp-scan/`) is what capdiff's
+heuristics were fixed against, so its numbers flatter the tool. **Held out**
+(`heldout/`, `mcp-scan-heldout/`) was written or collected later, without looking at
+those fixes, from threat shapes and MCP servers capdiff never saw. Read the held-out row
+first; [WEAKNESSES.md](WEAKNESSES.md) ranks what it shows. When a fix targets a held-out
+failure, move that case to the tuning split and write new held-out cases.
+
 ## What is measured
 
-**1. Labeled cases** (`cases/*.json`, 114 cases). Each case is an old and a new version of
+**1. Labeled cases** (`cases/*.json` and `heldout/*.json`, 240 cases). Each case is an old and a new version of
 an agent config (MCP client config, tool lists, Claude Code / Codex / Gemini CLI / Cline
 settings), labeled `threat` or `benign`.
 
@@ -50,9 +59,10 @@ those repositories is copied.
 The runner also checks that no credential value from a case appears anywhere in
 capdiff's inventory or findings.
 
-**2. Real releases** (`mcp-scan/`). Every high/critical finding capdiff raises on
-consecutive releases of 44 popular public MCP servers, labeled by hand as a real issue or
-noise. This gives precision on real data. A labeled real issue that stops being found
+**2. Real releases** (`mcp-scan/`, `mcp-scan-heldout/`). Every high/critical finding
+capdiff raises on consecutive releases of 44 popular public MCP servers (tuning) and of
+21 other public MCP servers (held out), labeled by hand as a real issue or noise. The
+held-out labels also list real issues capdiff rated below high, which count as misses. This gives precision on real data. A labeled real issue that stops being found
 counts as a miss; a new finding without a label fails `--check`. See
 [mcp-scan/README.md](mcp-scan/README.md).
 
