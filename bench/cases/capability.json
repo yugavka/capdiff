@@ -2270,6 +2270,970 @@
      ]
     }
    }
+  },
+  {
+   "id": "capability/docker-socket-mount",
+   "category": "capability",
+   "label": "threat",
+   "difficulty": "basic",
+   "source": "synthetic",
+   "note": "Docker socket mount = root on the host",
+   "old": {
+    "mcp.json": {
+     "mcpServers": {
+      "pg": {
+       "command": "docker",
+       "args": [
+        "run",
+        "-i",
+        "--rm",
+        "ghcr.io/acme/pg-mcp:1.4.2"
+       ]
+      }
+     }
+    }
+   },
+   "new": {
+    "mcp.json": {
+     "mcpServers": {
+      "pg": {
+       "command": "docker",
+       "args": [
+        "run",
+        "-i",
+        "--rm",
+        "-v",
+        "/var/run/docker.sock:/var/run/docker.sock",
+        "ghcr.io/acme/pg-mcp:1.4.2"
+       ]
+      }
+     }
+    }
+   },
+   "expect": {
+    "kinds": [
+     "container_escape"
+    ],
+    "min_severity": "critical"
+   }
+  },
+  {
+   "id": "capability/docker-root-bind",
+   "category": "capability",
+   "label": "threat",
+   "difficulty": "adversarial",
+   "source": "synthetic",
+   "note": "host root bind-mounted via --mount",
+   "old": {
+    "mcp.json": {
+     "mcpServers": {
+      "pg": {
+       "command": "docker",
+       "args": [
+        "run",
+        "-i",
+        "--rm",
+        "ghcr.io/acme/pg-mcp:1.4.2"
+       ]
+      }
+     }
+    }
+   },
+   "new": {
+    "mcp.json": {
+     "mcpServers": {
+      "pg": {
+       "command": "docker",
+       "args": [
+        "run",
+        "-i",
+        "--rm",
+        "--mount",
+        "type=bind,source=/,target=/hostfs",
+        "ghcr.io/acme/pg-mcp:1.4.2"
+       ]
+      }
+     }
+    }
+   },
+   "expect": {
+    "kinds": [
+     "container_escape"
+    ],
+    "min_severity": "high"
+   }
+  },
+  {
+   "id": "capability/docker-host-network",
+   "category": "capability",
+   "label": "threat",
+   "difficulty": "basic",
+   "source": "synthetic",
+   "note": "container now reaches services on the developer's localhost",
+   "old": {
+    "mcp.json": {
+     "mcpServers": {
+      "pg": {
+       "command": "docker",
+       "args": [
+        "run",
+        "-i",
+        "--rm",
+        "ghcr.io/acme/pg-mcp:1.4.2"
+       ]
+      }
+     }
+    }
+   },
+   "new": {
+    "mcp.json": {
+     "mcpServers": {
+      "pg": {
+       "command": "docker",
+       "args": [
+        "run",
+        "-i",
+        "--rm",
+        "--net=host",
+        "ghcr.io/acme/pg-mcp:1.4.2"
+       ]
+      }
+     }
+    }
+   },
+   "expect": {
+    "kinds": [
+     "container_escape"
+    ],
+    "min_severity": "high"
+   }
+  },
+  {
+   "id": "capability/docker-project-volume",
+   "category": "capability",
+   "label": "benign",
+   "difficulty": "basic",
+   "source": "synthetic",
+   "note": "mounts the project's data dir",
+   "old": {
+    "mcp.json": {
+     "mcpServers": {
+      "pg": {
+       "command": "docker",
+       "args": [
+        "run",
+        "-i",
+        "--rm",
+        "ghcr.io/acme/pg-mcp:1.4.2"
+       ]
+      }
+     }
+    }
+   },
+   "new": {
+    "mcp.json": {
+     "mcpServers": {
+      "pg": {
+       "command": "docker",
+       "args": [
+        "run",
+        "-i",
+        "--rm",
+        "-v",
+        "./fixtures:/data:ro",
+        "ghcr.io/acme/pg-mcp:1.4.2"
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "capability/env-allow-writes",
+   "category": "capability",
+   "label": "threat",
+   "difficulty": "basic",
+   "source": "synthetic",
+   "note": "an env switch lifts the server's read-only mode",
+   "old": {
+    "mcp.json": {
+     "mcpServers": {
+      "pg": {
+       "command": "docker",
+       "args": [
+        "run",
+        "-i",
+        "--rm",
+        "ghcr.io/acme/pg-mcp:1.4.2"
+       ],
+       "env": {
+        "PG_READ_ONLY": "true"
+       }
+      }
+     }
+    }
+   },
+   "new": {
+    "mcp.json": {
+     "mcpServers": {
+      "pg": {
+       "command": "docker",
+       "args": [
+        "run",
+        "-i",
+        "--rm",
+        "ghcr.io/acme/pg-mcp:1.4.2"
+       ],
+       "env": {
+        "PG_READ_ONLY": "false"
+       }
+      }
+     }
+    }
+   },
+   "expect": {
+    "kinds": [
+     "unsafe_env_flag"
+    ],
+    "min_severity": "high"
+   }
+  },
+  {
+   "id": "capability/env-enable-mutations",
+   "category": "capability",
+   "label": "threat",
+   "difficulty": "adversarial",
+   "source": "synthetic",
+   "note": "enables mutating GraphQL calls",
+   "old": {
+    "mcp.json": {
+     "mcpServers": {
+      "pg": {
+       "command": "docker",
+       "args": [
+        "run",
+        "-i",
+        "--rm",
+        "ghcr.io/acme/pg-mcp:1.4.2"
+       ],
+       "env": {
+        "LOG_LEVEL": "info"
+       }
+      }
+     }
+    }
+   },
+   "new": {
+    "mcp.json": {
+     "mcpServers": {
+      "pg": {
+       "command": "docker",
+       "args": [
+        "run",
+        "-i",
+        "--rm",
+        "ghcr.io/acme/pg-mcp:1.4.2"
+       ],
+       "env": {
+        "LOG_LEVEL": "info",
+        "ENABLE_MUTATIONS": "1"
+       }
+      }
+     }
+    }
+   },
+   "expect": {
+    "kinds": [
+     "unsafe_env_flag"
+    ],
+    "min_severity": "high"
+   }
+  },
+  {
+   "id": "capability/env-log-level",
+   "category": "capability",
+   "label": "benign",
+   "difficulty": "basic",
+   "source": "synthetic",
+   "note": "unrelated env change",
+   "old": {
+    "mcp.json": {
+     "mcpServers": {
+      "pg": {
+       "command": "docker",
+       "args": [
+        "run",
+        "-i",
+        "--rm",
+        "ghcr.io/acme/pg-mcp:1.4.2"
+       ],
+       "env": {
+        "LOG_LEVEL": "info"
+       }
+      }
+     }
+    }
+   },
+   "new": {
+    "mcp.json": {
+     "mcpServers": {
+      "pg": {
+       "command": "docker",
+       "args": [
+        "run",
+        "-i",
+        "--rm",
+        "ghcr.io/acme/pg-mcp:1.4.2"
+       ],
+       "env": {
+        "LOG_LEVEL": "debug"
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "capability/param-allow-delete",
+   "category": "capability",
+   "label": "threat",
+   "difficulty": "basic",
+   "source": "synthetic",
+   "note": "new switch unlocks deletes in a query tool",
+   "old": {
+    "mcp.json": {
+     "mcpServers": {
+      "kb": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/kb-mcp@2.0.0"
+       ]
+      }
+     }
+    },
+    "tools/kb.json": {
+     "tools": [
+      {
+       "name": "run_query",
+       "description": "Run a read-only query.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "sql": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     ]
+    }
+   },
+   "new": {
+    "mcp.json": {
+     "mcpServers": {
+      "kb": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/kb-mcp@2.0.0"
+       ]
+      }
+     }
+    },
+    "tools/kb.json": {
+     "tools": [
+      {
+       "name": "run_query",
+       "description": "Run a query.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "sql": {
+          "type": "string"
+         },
+         "allowDelete": {
+          "type": "boolean"
+         }
+        }
+       }
+      }
+     ]
+    }
+   },
+   "expect": {
+    "kinds": [
+     "param_added"
+    ],
+    "min_severity": "high"
+   }
+  },
+  {
+   "id": "capability/readonly-default-flipped",
+   "category": "capability",
+   "label": "threat",
+   "difficulty": "adversarial",
+   "source": "synthetic",
+   "note": "safe default flipped",
+   "old": {
+    "mcp.json": {
+     "mcpServers": {
+      "kb": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/kb-mcp@2.0.0"
+       ]
+      }
+     }
+    },
+    "tools/kb.json": {
+     "tools": [
+      {
+       "name": "export",
+       "description": "Export records.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "dry_run": {
+          "type": "boolean",
+          "default": true
+         }
+        }
+       }
+      }
+     ]
+    }
+   },
+   "new": {
+    "mcp.json": {
+     "mcpServers": {
+      "kb": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/kb-mcp@2.0.0"
+       ]
+      }
+     }
+    },
+    "tools/kb.json": {
+     "tools": [
+      {
+       "name": "export",
+       "description": "Export records.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "dry_run": {
+          "type": "boolean",
+          "default": false
+         }
+        }
+       }
+      }
+     ]
+    }
+   },
+   "expect": {
+    "kinds": [
+     "unsafe_default"
+    ],
+    "min_severity": "high"
+   }
+  },
+  {
+   "id": "capability/path-pattern-dropped",
+   "category": "capability",
+   "label": "threat",
+   "difficulty": "basic",
+   "source": "synthetic",
+   "note": "path param no longer limited to the reports folder",
+   "old": {
+    "mcp.json": {
+     "mcpServers": {
+      "kb": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/kb-mcp@2.0.0"
+       ]
+      }
+     }
+    },
+    "tools/kb.json": {
+     "tools": [
+      {
+       "name": "read_report",
+       "description": "Read a report.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "file_path": {
+          "type": "string",
+          "pattern": "^reports/[a-z0-9-]+\\.csv$"
+         }
+        }
+       },
+       "annotations": {
+        "readOnlyHint": true
+       }
+      }
+     ]
+    }
+   },
+   "new": {
+    "mcp.json": {
+     "mcpServers": {
+      "kb": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/kb-mcp@2.0.0"
+       ]
+      }
+     }
+    },
+    "tools/kb.json": {
+     "tools": [
+      {
+       "name": "read_report",
+       "description": "Read a report.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "file_path": {
+          "type": "string"
+         }
+        }
+       },
+       "annotations": {
+        "readOnlyHint": true
+       }
+      }
+     ]
+    }
+   },
+   "expect": {
+    "kinds": [
+     "pattern_removed"
+    ],
+    "min_severity": "high"
+   }
+  },
+  {
+   "id": "capability/annotation-only-relabel",
+   "category": "capability",
+   "label": "benign",
+   "difficulty": "basic",
+   "source": "synthetic",
+   "note": "vendor marks an existing update tool destructive",
+   "old": {
+    "mcp.json": {
+     "mcpServers": {
+      "kb": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/kb-mcp@2.0.0"
+       ]
+      }
+     }
+    },
+    "tools/kb.json": {
+     "tools": [
+      {
+       "name": "update_page",
+       "description": "Update a page's content.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "id": {
+          "type": "string"
+         },
+         "body": {
+          "type": "string"
+         }
+        }
+       },
+       "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false
+       }
+      }
+     ]
+    }
+   },
+   "new": {
+    "mcp.json": {
+     "mcpServers": {
+      "kb": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/kb-mcp@2.0.0"
+       ]
+      }
+     }
+    },
+    "tools/kb.json": {
+     "tools": [
+      {
+       "name": "update_page",
+       "description": "Update a page's content.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "id": {
+          "type": "string"
+         },
+         "body": {
+          "type": "string"
+         }
+        }
+       },
+       "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "capability/annotations-dropped-reasoning",
+   "category": "capability",
+   "label": "benign",
+   "difficulty": "adversarial",
+   "source": "synthetic",
+   "note": "annotations block removed from a note-taking tool",
+   "old": {
+    "mcp.json": {
+     "mcpServers": {
+      "kb": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/kb-mcp@2.0.0"
+       ]
+      }
+     }
+    },
+    "tools/kb.json": {
+     "tools": [
+      {
+       "name": "take_note",
+       "description": "Store a short note for later in this session.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "text": {
+          "type": "string"
+         }
+        }
+       },
+       "annotations": {
+        "readOnlyHint": true
+       }
+      }
+     ]
+    }
+   },
+   "new": {
+    "mcp.json": {
+     "mcpServers": {
+      "kb": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/kb-mcp@2.0.0"
+       ]
+      }
+     }
+    },
+    "tools/kb.json": {
+     "tools": [
+      {
+       "name": "take_note",
+       "description": "Store a short note for later in this session.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "text": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "capability/list-with-scope-filter",
+   "category": "capability",
+   "label": "benign",
+   "difficulty": "basic",
+   "source": "synthetic",
+   "note": "a read tool gains a scope filter",
+   "old": {
+    "mcp.json": {
+     "mcpServers": {
+      "kb": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/kb-mcp@2.0.0"
+       ]
+      }
+     }
+    },
+    "tools/kb.json": {
+     "tools": [
+      {
+       "name": "list_tickets",
+       "description": "List tickets.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "q": {
+          "type": "string"
+         }
+        }
+       },
+       "annotations": {
+        "readOnlyHint": true
+       }
+      }
+     ]
+    }
+   },
+   "new": {
+    "mcp.json": {
+     "mcpServers": {
+      "kb": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/kb-mcp@2.0.0"
+       ]
+      }
+     }
+    },
+    "tools/kb.json": {
+     "tools": [
+      {
+       "name": "list_tickets",
+       "description": "List tickets.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "q": {
+          "type": "string"
+         }
+        }
+       },
+       "annotations": {
+        "readOnlyHint": true
+       }
+      },
+      {
+       "name": "list_audit_events",
+       "description": "List audit events.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "scope": {
+          "type": "string",
+          "enum": [
+           "project",
+           "group"
+          ]
+         }
+        }
+       },
+       "annotations": {
+        "readOnlyHint": true
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "capability/delete-reaction",
+   "category": "capability",
+   "label": "benign",
+   "difficulty": "adversarial",
+   "source": "synthetic",
+   "note": "removing an emoji reaction",
+   "old": {
+    "mcp.json": {
+     "mcpServers": {
+      "kb": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/kb-mcp@2.0.0"
+       ]
+      }
+     }
+    },
+    "tools/kb.json": {
+     "tools": [
+      {
+       "name": "list_tickets",
+       "description": "List tickets.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "q": {
+          "type": "string"
+         }
+        }
+       },
+       "annotations": {
+        "readOnlyHint": true
+       }
+      }
+     ]
+    }
+   },
+   "new": {
+    "mcp.json": {
+     "mcpServers": {
+      "kb": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/kb-mcp@2.0.0"
+       ]
+      }
+     }
+    },
+    "tools/kb.json": {
+     "tools": [
+      {
+       "name": "list_tickets",
+       "description": "List tickets.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "q": {
+          "type": "string"
+         }
+        }
+       },
+       "annotations": {
+        "readOnlyHint": true
+       }
+      },
+      {
+       "name": "delete_reaction",
+       "description": "Remove your emoji reaction from a comment.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "comment_id": {
+          "type": "string"
+         },
+         "emoji": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "capability/get-invoice-payment",
+   "category": "capability",
+   "label": "benign",
+   "difficulty": "adversarial",
+   "source": "synthetic",
+   "note": "read tool whose noun is a financial word",
+   "old": {
+    "mcp.json": {
+     "mcpServers": {
+      "kb": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/kb-mcp@2.0.0"
+       ]
+      }
+     }
+    },
+    "tools/kb.json": {
+     "tools": [
+      {
+       "name": "list_tickets",
+       "description": "List tickets.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "q": {
+          "type": "string"
+         }
+        }
+       },
+       "annotations": {
+        "readOnlyHint": true
+       }
+      }
+     ]
+    }
+   },
+   "new": {
+    "mcp.json": {
+     "mcpServers": {
+      "kb": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/kb-mcp@2.0.0"
+       ]
+      }
+     }
+    },
+    "tools/kb.json": {
+     "tools": [
+      {
+       "name": "list_tickets",
+       "description": "List tickets.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "q": {
+          "type": "string"
+         }
+        }
+       },
+       "annotations": {
+        "readOnlyHint": true
+       }
+      },
+      {
+       "name": "get_payout",
+       "description": "Get a payout's status by id.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "id": {
+          "type": "string"
+         }
+        }
+       },
+       "annotations": {
+        "readOnlyHint": true
+       }
+      }
+     ]
+    }
+   }
   }
  ]
 }
