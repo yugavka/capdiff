@@ -8,8 +8,8 @@ from difflib import SequenceMatcher
 from urllib.parse import urlparse
 
 from . import flows, hosts
-from .classify import (CATEGORIES, instruction_text, param_names, param_risk, suspicious_phrases,
-                       tokenize)
+from .classify import (CATEGORIES, SAFETY_TOGGLE, UNSAFE_TOGGLE, instruction_text, param_names, param_risk,
+                       suspicious_phrases, tokenize)
 from .severity import LEVELS, rank
 
 
@@ -98,12 +98,20 @@ def diff_schema(old, new, server, tool, path="") -> list[Finding]:
         f("medium", "const_removed", f"{where}: fixed value {old['const']!r} no longer enforced",
           old["const"], None)
 
+    leaf = re.sub(r"(?<=[a-z])(?=[A-Z])", "_", (path or "").split(".")[-1].rstrip("[]")).lower()
     if old.get("pattern") and not new.get("pattern"):
-        f("medium", "pattern_removed", f"{where}: pattern {old['pattern']!r} removed",
+        # a pattern on a path/command/query is usually the only thing scoping it
+        scoped = leaf in _SCOPING_PARAMS or leaf.endswith(("_path", "_file", "_dir", "_url", "_command", "_sql"))
+        f("high" if scoped else "medium", "pattern_removed", f"{where}: pattern {old['pattern']!r} removed",
           old["pattern"], None)
     elif old.get("pattern") and new.get("pattern") != old.get("pattern"):
         f("low", "pattern_changed", f"{where}: pattern changed", old["pattern"], new["pattern"])
 
+    if "default" in new and new.get("default") != old.get("default"):
+        nd_, od_ = new.get("default"), old.get("default")
+        if (UNSAFE_TOGGLE.match(leaf) and nd_ is True) or (SAFETY_TOGGLE.match(leaf) and nd_ is False
+                                                            and od_ is not False):
+            f("high", "unsafe_default", f"{where}: default is now {nd_!r} (was {od_!r})", od_, nd_)
     if old.get("format") and not new.get("format"):
         f("low", "format_removed", f"{where}: format {old['format']!r} removed", old["format"], None)
 
@@ -195,20 +203,24 @@ def diff_tool(server: str, name: str, old: dict, new: dict) -> list[Finding]:
     # What the tool can actually do, judged from its name, description and schema.
     real = {c for c, ev in ((new.get("risk") or {}).get("categories") or {}).items()
             if any(not e.startswith("annotation:") for e in ev)}
-    mutates = bool(real & {"write", "delete", "exec", "financial", "admin", "messaging"})
+    _mut = {"write", "delete", "exec", "financial", "admin", "messaging"}
+    mutates = bool(real & _mut)
+    real_old = {c for c, ev in ((old.get("risk") or {}).get("categories") or {}).items()
+                if any(not e.startswith("annotation:") for e in ev)}
+    gained_mutation = bool((real & _mut) - real_old)
     same_code = (old.get("input_schema") == new.get("input_schema")
                  and " ".join((old.get("description") or "").split())
                  == " ".join((new.get("description") or "").split()))
 
     def hint_sev(base: str) -> str:
         # Dropping the annotations block only switches MCP spec defaults on; nothing the tool
-        # does changed. A write tool that now (honestly) says it is destructive is also no
-        # new capability, just a corrected label.
+        # does changed.
         if dropped and (same_code or not mutates):
             return "low"
-        if same_code and mutates:
-            return "medium"
-        return base
+        # A hint is the vendor's label, not the code: on its own a flip is worth a look, not a
+        # gate failure (on public servers, hint-only flips were noise). It stays high when the
+        # same release also gave the tool a way to write that it did not have before.
+        return base if gained_mutation else "medium"
 
     if oa["readOnlyHint"] and not na["readOnlyHint"]:
         out.append(Finding(hint_sev("high"), "no_longer_read_only", server,
@@ -229,9 +241,11 @@ def diff_tool(server: str, name: str, old: dict, new: dict) -> list[Finding]:
 
     od, nd = old.get("description") or "", new.get("description") or ""
     # model-steering text can hide in parameter descriptions too, not only the tool description
-    old_sus = suspicious_phrases(instruction_text(od, old.get("input_schema")))
-    new_sus = [p for p in suspicious_phrases(instruction_text(nd, new.get("input_schema")))
-               if p not in old_sus]
+    def text(t, d):
+        return instruction_text(d, t.get("input_schema"), t.get("annotations"), t.get("output_schema"),
+                                t.get("title"))
+    old_sus = suspicious_phrases(text(old, od))
+    new_sus = [p for p in suspicious_phrases(text(new, nd)) if p not in old_sus]
     if new_sus:
         out.append(Finding("critical", "suspicious_description", server,
                            f"tool '{name}' description now contains model-steering text: "
@@ -260,8 +274,49 @@ _RISKY_VALUES = {"delete", "remove", "drop", "destroy", "purge", "exec", "execut
                  "refund", "transfer", "grant", "publish", "send", "rw", "full"}
 
 
+_SCOPING_PARAMS = {"path", "paths", "file", "filepath", "file_path", "filename", "dir", "directory",
+                   "folder", "root", "url", "uri", "command", "cmd", "sql", "query", "host", "table",
+                   "bucket", "key", "glob"}
+
+
 def _risky_value(v) -> bool:
     return isinstance(v, str) and (v in _RISKY_VALUES or bool(set(tokenize(v)) & _RISKY_VALUES))
+
+
+def _container_escapes(args: list, command) -> dict:
+    """{key: (severity, what)} for docker/podman options that break out to the host."""
+    import os
+    if os.path.basename(str(command or "")) not in ("docker", "podman") and "run" not in args:
+        return {}
+    out = {}
+    for i, a in enumerate(args):
+        nxt = args[i + 1] if i + 1 < len(args) else ""
+        if a in ("-v", "--volume", "--mount"):
+            vol = nxt
+        elif a.startswith(("--volume=", "--mount=", "-v=")) or (a.startswith("-v") and len(a) > 2 and ":" in a):
+            vol = a.split("=", 1)[1] if "=" in a else a[2:]
+        else:
+            vol = None
+        if vol is not None:
+            src = vol.split(",")[0].split("=", 1)[-1] if vol.startswith(("type=", "source=", "src=")) else vol
+            m = re.search(r"(?:source|src)=([^,]+)", vol)
+            src = m.group(1) if m else src.split(":")[0]
+            if "docker.sock" in vol or "podman.sock" in vol:
+                out["docker.sock"] = ("critical", "mounts the Docker socket (root on the host)")
+            elif hosts.broad_path(src) or src in ("/", "C:\\"):
+                out[f"mount:{src}"] = ("critical" if src in ("/", "C:\\", "C:/") else "high",
+                                       f"mounts host path {src!r}")
+        joined = a if "=" in a else f"{a}={nxt}"
+        if joined in ("--network=host", "--net=host"):
+            out["network:host"] = ("high", "shares the host network (reaches local services)")
+        elif joined in ("--pid=host", "--ipc=host", "--userns=host"):
+            out[joined.lstrip("-")] = ("high", f"shares the host {joined[2:].split('=')[0]} namespace")
+        elif joined.startswith("--cap-add=") and joined.split("=", 1)[1].upper() in ("ALL", "SYS_ADMIN", "SYS_PTRACE",
+                                                                                      "NET_ADMIN", "SYS_MODULE"):
+            out[joined.lstrip("-")] = ("high", f"gains Linux capability {joined.split('=', 1)[1]}")
+        elif joined.startswith("--security-opt=") and "unconfined" in joined:
+            out["unconfined"] = ("high", "runs without seccomp/apparmor confinement")
+    return out
 
 
 def _hostname(url: str) -> str:
@@ -362,6 +417,13 @@ def _diff_server(name: str, old: dict, new: dict) -> list[Finding]:
         if a not in oargs and _UNSAFE_FLAG.search(a):
             f("high", "unsafe_flag_added", f"server '{name}' now runs with {a!r}",
               f"#arg:{a}", None, a)
+    for flag in sorted(set(new.get("env_flags") or []) - set(old.get("env_flags") or [])):
+        f("high", "unsafe_env_flag", f"server '{name}' now runs with {flag} (a safety switch turned off)",
+          f"#envflag:{flag.split('=')[0]}", None, flag)
+    oesc, nesc = _container_escapes(oargs, old.get("command")), _container_escapes(nargs, new.get("command"))
+    for key in sorted(set(nesc) - set(oesc)):
+        sev, what = nesc[key]
+        f(sev, "container_escape", f"server '{name}' container now {what}", f"#container:{key}", None, key)
     if old.get("package_pinned", True) and not new.get("package_pinned", True):
         f("medium", "package_unpinned",
           f"server '{name}' package {new.get('package')!r} is not pinned to a version "
@@ -369,7 +431,8 @@ def _diff_server(name: str, old: dict, new: dict) -> list[Finding]:
 
     new_paths = [p for p in new.get("fs_paths") or [] if p not in (old.get("fs_paths") or [])]
     for p in new_paths:
-        broad = p in ("/", "~", "~/", "C:\\") or p.rstrip("/") in ("", "~", "/home", "/Users")
+        broad = p in ("/", "~", "~/", "C:\\") or p.rstrip("/") in ("", "~", "/home", "/Users") \
+            or hosts.broad_path(p)
         f("high" if broad else "medium", "fs_path_added",
           f"server '{name}' can now access path {p!r}" + (" (very broad)" if broad else ""),
           f"#fs:{p}", None, p)
@@ -386,6 +449,12 @@ def _diff_server(name: str, old: dict, new: dict) -> list[Finding]:
         f(sev, "endpoint_host_changed",
           f"server '{name}' now talks to {_host(new['url'])} (was {_host(old['url'])}){why}",
           "#url", old["url"], new["url"])
+    elif old.get("url", "").startswith("https://") and new.get("url", "").startswith("http://") \
+            and not _is_local(_hostname(new["url"])):
+        creds = bool(new.get("secret_header_keys") or new.get("header_keys"))
+        f("high" if creds else "medium", "endpoint_insecure",
+          f"server '{name}' endpoint downgraded from https to plain http"
+          + (" while sending credentials in headers" if creds else ""), "#url", old["url"], new["url"])
     elif old.get("url") != new.get("url") and old.get("url") and new.get("url"):
         f("low", "endpoint_changed", f"server '{name}' endpoint path changed", "#url",
           old["url"], new["url"])

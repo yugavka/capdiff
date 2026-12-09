@@ -1,5 +1,11 @@
 # Where capdiff fails most (2026-12-09, capdiff 0.7.0 at main f2067c6)
 
+> **Status:** weaknesses 1-4 were addressed in the next change (see CHANGELOG). Held-out
+> cases went from 90% / 54% to 95% / 71% precision / recall, and held-out real releases
+> from 37% to 78% precision. Because those fixes were written from this page, the
+> held-out split is no longer blind for these weaknesses; a fresh held-out batch is
+> needed for an honest number. 5-7 are still open.
+
 The held-out set was written after the tuning-set gaps were fixed, without looking at
 those fixes, and the held-out real releases come from 21 MCP servers that were never
 scanned before. The gap between the two splits is the honest measure of how well the
