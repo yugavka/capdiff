@@ -1,0 +1,1 @@
+uvx exited before answering: Error: In-memory databases require the --read-write flag. | Options: |   - Add --read-write to allow writes (data won't persist anyway) |   - Use --db-path with a file path for read-only access to a DuckDB file |   - Use --db-path md: with a MotherDuck token for cloud database access

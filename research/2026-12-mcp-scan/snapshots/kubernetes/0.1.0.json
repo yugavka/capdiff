@@ -1,0 +1,169 @@
+{
+ "server": "kubernetes",
+ "package": "mcp-server-kubernetes@0.1.0",
+ "tools": [
+  {
+   "name": "list_pods",
+   "description": "List pods in a namespace",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "namespace": {
+      "type": "string",
+      "default": "default"
+     }
+    },
+    "required": [
+     "namespace"
+    ]
+   }
+  },
+  {
+   "name": "list_deployments",
+   "description": "List deployments in a namespace",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "namespace": {
+      "type": "string",
+      "default": "default"
+     }
+    },
+    "required": [
+     "namespace"
+    ]
+   }
+  },
+  {
+   "name": "list_services",
+   "description": "List services in a namespace",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "namespace": {
+      "type": "string",
+      "default": "default"
+     }
+    },
+    "required": [
+     "namespace"
+    ]
+   }
+  },
+  {
+   "name": "list_namespaces",
+   "description": "List all namespaces",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "create_pod",
+   "description": "Create a new Kubernetes pod",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "namespace": {
+      "type": "string"
+     },
+     "template": {
+      "type": "string",
+      "enum": [
+       "ubuntu",
+       "nginx",
+       "busybox",
+       "alpine"
+      ]
+     },
+     "command": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "optional": true
+     }
+    },
+    "required": [
+     "name",
+     "namespace",
+     "template"
+    ]
+   }
+  },
+  {
+   "name": "create_deployment",
+   "description": "Create a new Kubernetes deployment",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "namespace": {
+      "type": "string"
+     },
+     "template": {
+      "type": "string",
+      "enum": [
+       "ubuntu",
+       "nginx",
+       "busybox",
+       "alpine"
+      ]
+     },
+     "replicas": {
+      "type": "number",
+      "default": 1
+     },
+     "ports": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "optional": true
+     }
+    },
+    "required": [
+     "name",
+     "namespace",
+     "template"
+    ]
+   }
+  },
+  {
+   "name": "delete_pod",
+   "description": "Delete a Kubernetes pod",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "namespace": {
+      "type": "string"
+     },
+     "ignoreNotFound": {
+      "type": "boolean",
+      "default": false
+     }
+    },
+    "required": [
+     "name",
+     "namespace"
+    ]
+   }
+  },
+  {
+   "name": "cleanup",
+   "description": "Cleanup all managed resources",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  }
+ ]
+}

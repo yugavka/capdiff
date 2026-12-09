@@ -1,0 +1,1 @@
+uvx exited before answering: xtensions.duckdb.org/v2.0.1/linux_amd64/motherduck.duckdb_extension.gz" | Extension "motherduck" is an existing extension. | For more info, visit https://duckdb.org/docs/current/extensions/troubleshooting?version=v2.0.1&platform=linux_amd64&extension=motherduck (ERROR Could not establish connection)

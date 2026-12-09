@@ -1,0 +1,18 @@
+{
+ "server": "postgres-ref",
+ "package": "@modelcontextprotocol/server-postgres@0.5.0",
+ "tools": [
+  {
+   "name": "query",
+   "description": "Run a read-only SQL query",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "sql": {
+      "type": "string"
+     }
+    }
+   }
+  }
+ ]
+}

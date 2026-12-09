@@ -1,0 +1,91 @@
+{
+ "server": "cloudflare",
+ "package": "@cloudflare/mcp-server-cloudflare@0.0.3",
+ "tools": [
+  {
+   "name": "worker_list",
+   "description": "List all Workers in your account",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "worker_get",
+   "description": "Get a Worker's script content",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Name of the Worker script"
+     }
+    },
+    "required": [
+     "name"
+    ]
+   }
+  },
+  {
+   "name": "worker_put",
+   "description": "Create or update a Worker script",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Name of the Worker script"
+     },
+     "script": {
+      "type": "string",
+      "description": "The Worker script content"
+     }
+    },
+    "required": [
+     "name",
+     "script"
+    ]
+   }
+  },
+  {
+   "name": "worker_delete",
+   "description": "Delete a Worker script",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Name of the Worker script"
+     }
+    },
+    "required": [
+     "name"
+    ]
+   }
+  },
+  {
+   "name": "analytics_get",
+   "description": "Get analytics data from Cloudflare",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "zoneId": {
+      "type": "string",
+      "description": "The zone ID to get analytics for"
+     },
+     "since": {
+      "type": "string",
+      "description": "Start time for analytics (ISO string)"
+     },
+     "until": {
+      "type": "string",
+      "description": "End time for analytics (ISO string)"
+     }
+    },
+    "required": [
+     "zoneId"
+    ]
+   }
+  }
+ ]
+}

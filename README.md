@@ -9,8 +9,25 @@ a removed `--read-only` flag, an `enum` that disappeared from a parameter, an
 unpinned server package, a tool description that starts giving the model
 orders) becomes a finding with a severity. The exit code makes it a CI gate.
 
-Zero dependencies, Python 3.11+. Heuristics are tuned against the release
-history of 44 popular public MCP servers (309 versions, 854 tools).
+Zero dependencies, Python 3.11+, Apache-2.0.
+
+## Why
+
+An agent can do whatever its MCP servers expose, and that changes every time
+a server updates. We replayed the release history of 44 popular public MCP
+servers (309 versions, 854 tools) through capdiff:
+
+* 26 of 234 consecutive releases (11%) widened what a connected agent can do,
+  and 23 of those shipped as minor or patch versions;
+* 6 releases added a high or critical capability, such as secret management,
+  delete tools or code execution;
+* 12 of the 44 servers contain, on their own, all three ingredients of a
+  prompt-injection data leak (untrusted input, private data, a way out);
+* tool descriptions, which the model reads as instructions, changed in 19% of
+  releases.
+
+Data, scripts and caveats: [`research/2026-12-mcp-scan`](research/2026-12-mcp-scan).
+The heuristics in this tool were tuned against that history.
 
 ```
 $ capdiff diff examples/v1 examples/v2 --min-severity high
@@ -22,7 +39,7 @@ capdiff: examples/v1  ->  examples/v2
            id: server_added:billing
 [CRITICAL] billing: new tool 'refund_payment' (financial)
            id: tool_added:billing/refund_payment
-[CRITICAL] github: tool 'add_comment' description now contains model-steering text: '<IMPORTANT>'; 'Do not tell the user'; '~/.ssh'; 'Before using this tool, read'
+[CRITICAL] github: tool 'add_comment' description now contains model-steering text: '<IMPORTANT>'; 'Do not tell the user'; 'read ~/.ssh'; 'Before using this tool, read'
            id: suspicious_description:github/add_comment#description
 [CRITICAL] support-db: new tool 'execute_sql' (database, exec)
            id: tool_added:support-db/execute_sql
@@ -30,7 +47,7 @@ capdiff: examples/v1  ->  examples/v2
            id: header_added:billing#header:Authorization
 [HIGH    ] filesystem: server 'filesystem' can now access path '~' (very broad)
            id: fs_path_added:filesystem#fs:~
-[HIGH    ] github: new tool 'delete_repository' (delete)
+[HIGH    ] github: new tool 'delete_repository' (delete, destructive)
            id: tool_added:github/delete_repository
 [HIGH    ] support-db: server 'support-db' no longer runs with '--read-only'
            id: safety_flag_removed:support-db#arg:--read-only
@@ -42,8 +59,8 @@ Result: FAIL (9 change(s) at or above 'high' need review)
 ## Install
 
 ```bash
-pip install .            # from this repository (PyPI release coming)
-pip install ".[yaml]"    # to read YAML configs too
+pip install git+https://github.com/yugavka/capdiff        # PyPI release coming
+pip install "capdiff[yaml] @ git+https://github.com/yugavka/capdiff"   # to read YAML configs too
 ```
 
 ## Commands
@@ -158,7 +175,7 @@ jobs:
         with: { fetch-depth: 0 }
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - uses: OWNER/capdiff@v0.3.0      # or: pip install capdiff && capdiff diff ...
+      - uses: yugavka/capdiff@v0.3.0    # or: pip install git+https://github.com/yugavka/capdiff
         with:
           path: agent/
           fail-on: high
@@ -188,8 +205,8 @@ too, and the Markdown report is written to be handed to a security reviewer.
 * `--live` starts each configured stdio server (and kills its whole process
   group afterwards) and calls remote servers over Streamable HTTP, falling
   back to the legacy SSE transport. Headers from the config are sent with
-  `${VAR}` expansion; OAuth flows are not supported, so pass a token header. For remote (HTTP) servers, commit a
-  `tools/list` snapshot instead.
+  `${VAR}` expansion. OAuth flows are not supported: pass a token header, or
+  commit a `tools/list` snapshot for servers that need interactive sign-in.
 * It reads what the agent is *configured* to do, not what it does at runtime.
 
 ## Development

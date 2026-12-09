@@ -1,0 +1,1 @@
+uvx exited before answering:            ~~~~~~~~~~~~~^^ |   File "/tmp/scanhome/.cache/uv/archive-v0/xvtAh5sqJZmNRbty/lib/python3.13/site-packages/mcp_server_sqlite/server.py", line 164, in main |     @server.list_resources() |      ^^^^^^^^^^^^^^^^^^^^^ | AttributeError: 'Server' object has no attribute 'list_resources'
