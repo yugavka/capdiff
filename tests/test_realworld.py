@@ -63,21 +63,25 @@ def test_codex_approval_mode(tmp_path):
 
 def test_hardcoded_secrets_are_flagged_and_redacted(tmp_path):
     fake_gh = "ghp_" + "a1B2c3D4e5F6g7H8i9J0" * 2
-    cfg = {"mcpServers": {"gh": {"command": "npx", "args": ["-y", "@x/gh@1.0.0", "--token", "Zq7" * 8],
+    cfg = {"mcpServers": {"gh": {"command": "npx", "args": ["-y", "@x/gh@1.0.0", "--token", "Zq7mP2xK9vR4tL8wN3bY6cJ1"],
                                  "env": {"GITHUB_TOKEN": fake_gh, "API_KEY": "${API_KEY}",
                                          "DB_PASSWORD": "your-password-here", "AWS": "AKIAIOSFODNN7EXAMPLE"}},
-                          "db": {"command": "uvx", "args": ["pg-mcp==1.0", "postgresql://app:Pr0dPass99@db:5432/x"]},
+                          "db": {"command": "uvx", "args": ["pg-mcp==1.0", "postgresql://app:Pr0dPass99@db.prod.example.com:5432/x"]},
                           "remote": {"url": "https://m.example.com/mcp?api_key=k9" + "x7Y" * 6,
                                      "headers": {"Authorization": "Bearer ${TOKEN}"}}}}
     path = w(tmp_path, "mcp.json", json.dumps(cfg))
     inv = load([path])
     dump = json.dumps(inv)
-    assert fake_gh not in dump and "Pr0dPass99" not in dump and "Zq7Zq7" not in dump and "x7Yx7Y" not in dump
+    assert fake_gh not in dump and "Pr0dPass99" not in dump and "Zq7mP2" not in dump and "x7Yx7Y" not in dump
     assert inv["servers"]["gh"]["hardcoded_secrets"] == ["arg:3", "env:GITHUB_TOKEN"]
     assert inv["servers"]["db"]["hardcoded_secrets"] == ["arg:1"]
     assert inv["servers"]["remote"]["hardcoded_secrets"] == ["url"]
     empty = load([w(tmp_path, "e/mcp.json", json.dumps({"mcpServers": {}}))])
     assert sum(f.kind == "hardcoded_secret" for f in diff_inventories(empty, inv)) == 4
+    assert not looks_like_secret("DATABASE_URL", "postgresql://postgres:Sup3rpass@localhost:5432/app")
+    local = load([w(tmp_path, "l/mcp.json", json.dumps({"mcpServers": {"pg": {"command": "uvx", "args": [
+        "pg-mcp==1.0", "postgresql://postgres:Sup3rpass@localhost:5432/app"]}}}))])
+    assert local["servers"]["pg"]["hardcoded_secrets"] == [] and "Sup3rpass" not in json.dumps(local)
     for v in ("$GITHUB_TOKEN", "%TOKEN%", "sk-...", "<your key>", "xxxxxxxxxxxxxxxxxxxx"):
         assert not looks_like_secret("TOKEN", v)
 
@@ -100,3 +104,32 @@ def test_endpoint_moves(tmp_path):
     assert kinds(diff_inventories(a, inv("b", "http://localhost:8000/mcp")))["endpoint_host_changed"].severity == "low"
     assert kinds(diff_inventories(a, inv("c", "https://eu.mcp.vendor.com/mcp")))["endpoint_host_changed"].severity == "medium"
     assert kinds(diff_inventories(a, inv("d", "https://evil.example.net/mcp")))["endpoint_host_changed"].severity == "high"
+
+
+def test_confidence_and_policy_suppression(tmp_path):
+    from capdiff.policy import apply_policy
+    real = "ghp_" + "Q9wErTy7UiOp3AsDfGh5JkLz" + "Xc2VbNm8"
+    cfg = {"mcpServers": {"gh": {"command": "npx", "args": ["-y", "@x/gh@1.0.0"], "env": {"GITHUB_TOKEN": real}},
+                          "custom": {"command": "npx", "args": ["-y", "@x/c@1.0.0"],
+                                     "env": {"ACME_API_KEY": "a8F3kL9qP2zX7mN4vB6cR1tY"}},
+                          "obsidian": {"url": "http://127.0.0.1:27123/mcp",
+                                       "headers": {"Authorization": "Bearer " + real}},
+                          "playground-x": {"command": "npx", "args": ["-y", "@x/p@1.0.0"],
+                                           "env": {"GITHUB_TOKEN": real}}}}
+    empty = load([w(tmp_path, "e/mcp.json", '{"mcpServers": {}}')])
+    inv = load([w(tmp_path, "n/mcp.json", json.dumps(cfg))])
+    found = {f.server: f for f in diff_inventories(empty, inv) if f.kind == "hardcoded_secret"}
+    assert found["gh"].confidence == "high"
+    assert found["custom"].confidence == "medium"
+    assert found["obsidian"].confidence == "low"
+    active, accepted = apply_policy(list(found.values()), {"ignore_servers": ["playground-*"]})
+    assert {f.server for f in active} == {"gh", "custom"}
+    assert {f.server for f, _ in accepted} == {"obsidian", "playground-x"}
+    # configs under test/example paths are low confidence (relative to the path given)
+    root = tmp_path / "repo"
+    w(tmp_path, "repo/test/fixtures/mcp.json", json.dumps({"mcpServers": {"gh": cfg["mcpServers"]["gh"]}}))
+    fx = load([str(root)])
+    assert all(f.confidence == "low" for f in diff_inventories(empty, fx))
+    # low-entropy fakes are not secrets
+    assert not looks_like_secret("GITHUB_TOKEN", "ghp_" + "1" * 36)
+    assert not looks_like_secret("API_KEY", "aaaa1111aaaa1111aaaa")

@@ -179,6 +179,22 @@ capdiff diff git:origin/main:agent ./agent --policy capdiff.toml
 Every finding prints its stable `id`; accepted findings stay visible in the
 report with their reason, which gives you an audit trail of who approved what.
 
+## Precision: confidence and allowlists
+
+Every finding carries a `confidence`. Findings in configs under
+`test/`, `fixtures/`, `examples/`, `templates/` or `docs/` (below the path you
+pass), credentials for servers on `localhost`, and other weak matches are
+marked low; they are listed with the reason but do not fail the gate.
+
+```toml
+min_confidence = "medium"          # default; "low" makes everything count
+ignore_servers = ["playground-*"]  # servers you never ship
+ignore_kinds = ["description_changed"]
+```
+
+Tuned on 2,900 public agent configs: about 97% of sampled high/critical
+findings were real issues (see CHANGELOG 0.7.0).
+
 ## Policy rules: "no exec in production"
 
 `[[rule]]` entries in the same policy file state what a version may never

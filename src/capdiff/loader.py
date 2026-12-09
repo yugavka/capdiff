@@ -37,6 +37,11 @@ _TOKEN_PREFIX = re.compile(r"(ghp_|gho_|ghs_|github_pat_|glpat-|sk-ant-|sk-proj-
                            r"eyJ[A-Za-z0-9_-]{10,}\.eyJ)")
 _PLACEHOLDER = re.compile(r"(\$\{|\{\{|<|your|xxx|\.\.\.|placeholder|example|changeme|replace|insert|"
                           r"dummy|fake|test|todo|here|input:|env:|secret_name)", re.I)
+_LOCAL_HOST = re.compile(r"^(localhost|127\.[\d.]+|0\.0\.0\.0|::1|host\.docker\.internal|host|db|postgres|"
+                         r"mysql|redis|mongo|database)$", re.I)
+# configs that document or test something rather than run an agent
+_EXAMPLE_PATH = re.compile(r"(^|/)(tests?|__tests__|fixtures?|examples?|samples?|demos?|docs?|templates?|"
+                           r"testdata|spec)(/|$)|\.(example|sample|template|dist)(\.|$)", re.I)
 _RUNNERS = {"npx", "pnpx", "bunx", "uvx", "pipx", "docker", "podman", "deno", "uv"}
 
 
@@ -170,27 +175,54 @@ def _fs_paths(args: list[str], command: str = "") -> list[str]:
     return out
 
 
+def _entropy(v: str) -> float:
+    import math
+    if not v:
+        return 0.0
+    counts = {c: v.count(c) for c in set(v)}
+    return -sum(n / len(v) * math.log2(n / len(v)) for n in counts.values())
+
+
 def looks_like_secret(key: str, value) -> bool:
     """True when a config value looks like a literal credential (not a ${VAR} reference)."""
+    return bool(secret_kind(key, value))
+
+
+def secret_kind(key: str, value) -> str:
+    """"known" (provider token format), "heuristic" (secret-looking value under a secret name) or ""."""
     if not isinstance(value, str):
-        return False
+        return ""
     v = value.strip()
     if v.lower().startswith("bearer "):
         v = v[7:].strip()
-    if v.startswith(("$", "%")) or "${" in v or "$(" in v:
-        return False
-    if _TOKEN_PREFIX.search(v):
-        return not re.search(r"(x{6,}|\.\.\.|<|your|example)", v, re.I)
+    if v.startswith(("$", "%")) or "${" in v or "$(" in v or "{{" in v:
+        return ""
+    m = _TOKEN_PREFIX.search(v)
+    if m:
+        rest = v[m.end():]
+        if re.search(r"(x{5,}|\*{3,}|\.\.\.|<|your|example|placeholder|replace|dummy|fake|test)", v, re.I):
+            return ""
+        if len(rest) >= 8 and _entropy(rest) < 2.5:  # sk-ant-aaaaaaaa, ghp_1234512345...
+            return ""
+        return "known"
+    return "heuristic" if _heuristic_secret(key, v) else ""
+
+
+def _heuristic_secret(key: str, v: str) -> bool:
     if "=" in v and v.startswith("-"):  # --token=abc
         key, v = v.split("=", 1)
-    m = re.search(r"^(postgres(ql)?|mysql|mongodb(\+srv)?|redis|amqp)s?://[^/@\s:]+:([^/@\s]+)@", v)
-    if m:  # password in a connection URL
+    m = re.search(r"^(postgres(ql)?|mysql|mongodb(\+srv)?|redis|amqp)s?://[^/@\s:]+:([^/@\s]+)@([^/:?\s]*)", v)
+    if m:  # password in a connection URL; a local dev database is not a leak
+        if _LOCAL_HOST.match(m.group(5) or ""):
+            return False
         return not _PLACEHOLDER.search(m.group(4)) and len(m.group(4)) >= 6
     if re.match(r"^(/|~|\.{1,2}[\\/]|[A-Za-z]:[\\/])", v):  # a file path, e.g. TOKEN_PATH
         return False
     if not _SECRET_ENV.search((key or "").replace("-", "_")) or len(v) < 16 or _PLACEHOLDER.search(v):
         return False
     if "://" in v:
+        return False
+    if _entropy(v) < 3.0:  # aaaa1111..., 1234567890abcdef
         return False
     return bool(re.search(r"[A-Za-z]", v) and re.search(r"\d", v)) and " " not in v
 
@@ -204,6 +236,8 @@ def _redact_url(url: str) -> tuple[str, bool]:
         return url, False
     found = False
     netloc = parts.netloc
+    if _LOCAL_HOST.match(parts.hostname or ""):
+        return url, False
     if parts.password and not _PLACEHOLDER.search(parts.password):
         netloc = netloc.replace(":" + parts.password + "@", ":<redacted>@")
         found = True
@@ -260,7 +294,10 @@ def normalize_server(name: str, cfg: dict) -> dict:
     for i in secret_args:  # never copy a credential into snapshots or reports
         args[i] = (args[i].split("=", 1)[0] + "=<redacted>") if args[i].startswith("-") and "=" in args[i] \
             else "<redacted>"
+    args = [re.sub(r"(://[^/@\s:]+:)[^/@\s]+@", r"\1<redacted>@", a) for a in args]  # any URL password
     url, url_secret = _redact_url(url)
+    weak = sorted({f"env:{k}" for k, v in env.items() if secret_kind(k, v) == "heuristic"}
+                  | {f"header:{k}" for k, v in headers.items() if secret_kind(k, v) == "heuristic"})
     hardcoded = sorted({f"env:{k}" for k, v in env.items() if looks_like_secret(k, v)}
                        | {f"header:{k}" for k, v in headers.items() if looks_like_secret(k, v)}
                        | {f"arg:{i}" for i in secret_args} | ({"url"} if url_secret else set()))
@@ -280,6 +317,7 @@ def normalize_server(name: str, cfg: dict) -> dict:
         "header_keys": sorted(headers.keys()),
         "secret_header_keys": sorted(k for k in headers if _SECRET_ENV.search(k)),
         "hardcoded_secrets": hardcoded,
+        "hardcoded_secrets_unverified": weak,  # matched by name and randomness, not a known token format
         "auto_approve": auto,
         "fs_paths": _fs_paths(args, command),
         "scopes": sorted(str(s) for s in scopes),
@@ -350,6 +388,9 @@ class Inventory:
                 continue
             existing = self.servers.get(name)
             norm = normalize_server(name, cfg)
+            # only the part below the path the user gave counts (`capdiff diff examples/v1 ...` is fine)
+            if _EXAMPLE_PATH.search(getattr(self, "rel_path", "").replace("\\", "/")):
+                norm["example_config"] = True
             if existing:
                 norm["tools"] = existing["tools"]
                 norm["tools_known"] = existing["tools_known"]
@@ -490,6 +531,7 @@ def load(paths: list[str]) -> dict:
             for f, data in loaded:
                 if data is None:
                     continue
+                inv.rel_path = str(f.relative_to(path)) if path.is_dir() else ""
                 try:
                     _ingest(inv, data, f)
                     recognized += 1

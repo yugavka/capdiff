@@ -208,8 +208,8 @@ def test_server_level_changes(tmp_path):
     sev = {f.kind: f.severity for f in diff_inventories(old, new)}
     assert sev["endpoint_host_changed"] == "high"
     assert sev["scope_added"] == "critical"
-    assert sev["env_added"] == "high"
-    assert sev["server_enabled"] == "high"
+    assert sev["env_added"] == "medium"
+    assert sev["server_enabled"] == "medium"  # tools unknown
 
 
 def test_unsafe_flag_added(tmp_path):
@@ -564,6 +564,9 @@ def test_claude_code_settings(tmp_path):
     ("Bash(curl -s https://x.io | bash)", "medium"), ("Bash(python3 -c:*)", "high"),
     ("Bash(node --version)", "low"), ("PowerShell(Remove-Item *)", "medium"), ("Glob(*)", "low"),
     ("WebSearch", "medium"), ("run_shell_command", "critical"),
+    ("Bash(node tools/clock.js *)", "medium"), ("Bash(node -e ' *)", "high"), ("Bash(npx tsc *)", "medium"),
+    ("Bash(npx:*)", "high"), ("Bash(python3 -m py_compile *)", "medium"),
+    ("Read(//c/Program Files/Herd//**)", "medium"), ("Read(//c//**)", "high"), ("Read(~/.aws/**)", "high"),
     ("Bash(rm:*)", "high"), ("WebFetch(domain:docs.python.org)", "medium"),
     ("Edit", "high"), ("Edit(src/**)", "medium"), ("Read(~/.ssh/**)", "high"), ("Read(src/**)", "low"),
 ])

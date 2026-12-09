@@ -2,6 +2,8 @@
 
     fail_on = "high"                  # default threshold
     ignore_kinds = ["description_changed"]
+    min_confidence = "medium"         # low-confidence findings are shown but never fail the gate
+    ignore_servers = ["playground-*"] # servers you do not ship (fnmatch)
 
     [[accept]]                        # reviewed and approved changes
     id = "tool_added:github/create_issue"   # fnmatch patterns allowed
@@ -31,7 +33,7 @@ class PolicyError(Exception):
 
 def load_policy(path: str | None) -> dict:
     if not path:
-        return {"accept": [], "ignore_kinds": [], "rule": []}
+        return {"accept": [], "ignore_kinds": [], "rule": []}  # min_confidence defaults to medium
     p = Path(path)
     try:
         raw = p.read_bytes()
@@ -49,16 +51,35 @@ def load_policy(path: str | None) -> dict:
         data["rule"] = validate_rules(data.get("rule") or [], path)
     except RuleError as exc:
         raise PolicyError(str(exc)) from exc
+    if data.get("min_confidence") not in (None, "low", "medium", "high"):
+        raise PolicyError(f"{path}: min_confidence must be low, medium or high")
     data.setdefault("accept", [])
     data.setdefault("ignore_kinds", [])
     return data
 
 
+CONFIDENCE = ["low", "medium", "high"]
+
+
 def apply_policy(findings, policy) -> tuple[list, list]:
-    """Split findings into (active, accepted). Ignored kinds are dropped entirely."""
+    """Split findings into (active, accepted). Ignored kinds are dropped entirely.
+
+    Findings below ``min_confidence`` (default "medium") and findings on servers matching
+    ``ignore_servers`` are kept visible as accepted, with the reason, but never fail the gate.
+    """
     active, accepted = [], []
+    floor = CONFIDENCE.index(policy.get("min_confidence") or "medium")
     for f in findings:
         if f.kind in policy.get("ignore_kinds", []):
+            continue
+        conf = getattr(f, "confidence", "high")
+        if CONFIDENCE.index(conf) < floor:
+            accepted.append((f, {"id": f.id, "reason": f"low confidence: {getattr(f, 'confidence_note', '')}"
+                                 .rstrip(": ")}))
+            continue
+        pat = next((p for p in policy.get("ignore_servers") or [] if fnmatch.fnmatchcase(f.server, p)), None)
+        if pat:
+            accepted.append((f, {"id": f.id, "reason": f"server ignored by policy ({pat})"}))
             continue
         match = next((a for a in policy.get("accept", [])
                       if fnmatch.fnmatchcase(f.id, a["id"])), None)

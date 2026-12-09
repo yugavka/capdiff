@@ -28,6 +28,9 @@ _READ_ONLY_CMD = re.compile(
     r"Get-ChildItem|Get-Location|Select-String)$")
 
 
+_INTERPRETERS = {"node", "python", "python3", "py", "tsx", "ts-node", "ruby", "php", "bash", "sh", "pwsh"}
+
+
 def empty_agent() -> dict:
     return {"host": "", "sandbox_mode": "", "approval_policy": "", "network_access": None,
             "writable_roots": [], "permission_mode": "", "allow": [], "ask": [], "deny": [],
@@ -158,8 +161,21 @@ def rule_severity(rule: str) -> str:
         first = cmd.split()[0] if cmd else ""
         if _READ_ONLY_CMD.match(cmd) and not re.search(r"[;&|`$><]", spec):
             return "low"
-        if "*" not in spec and not spec.endswith(":*"):  # one exact command line
+        if not re.search(r"(^|[\s:])\*$", spec):  # one exact command line (no trailing wildcard)
             return "medium" if re.search(r"(\|\s*(ba|z)?sh\b|rm -rf|sudo|curl|wget|ssh)", spec) else "low"
+        words = cmd.split()
+        # a project script run by an interpreter (`node tools/x.js *`), not inline code (`node -e`)
+        if first in _INTERPRETERS and len(words) >= 3 and words[1] == "-m":  # python -m py_compile *
+            return "medium"
+        if first in _INTERPRETERS and len(words) >= 2 and not words[1].startswith("-") \
+                and re.search(r"[\\/]|\.(m?[jt]s|py|sh|rb|ps1)$", words[1]):
+            return "medium"
+        if first in ("bun", "deno", "uv", "poetry", "pnpm", "yarn", "npm") and len(words) >= 2 \
+                and words[1] in ("run", "test", "exec") and len(words) >= 3:
+            return "medium"
+        # a named tool through a runner (`npx tsc *`), not any package (`npx:*`)
+        if first in ("npx", "pnpx", "bunx", "uvx") and len(words) >= 2 and not words[1].startswith("-"):
+            return "medium"
         if cmd in _DANGEROUS_CMDS or first in _DANGEROUS_CMDS:
             return "high"
         if _READ_ONLY_CMD.match(cmd) and not re.search(r"[;&|`$><]", spec):
@@ -175,8 +191,13 @@ def rule_severity(rule: str) -> str:
         broad = spec in ("", "*", "**", "/**", "~/**", "//**")
         return "high" if broad else "medium"
     if tool == "Read":
-        sensitive = any(s in spec for s in ("~/.ssh", ".env", "~/.aws", "secret", "credential", "~/**", "//**"))
-        return "high" if sensitive or spec in ("", "*") else "low"
+        sensitive = any(s in spec for s in ("~/.ssh", ".ssh/", ".env", "~/.aws", ".aws/", "secret", "credential",
+                                            ".kube", ".gnupg", "id_rsa", ".netrc", ".npmrc", ".pypirc"))
+        whole = spec in ("", "*", "**", "//**", "/**", "~/**", "~/*", "//*", "//c//**", "//C//**") \
+            or re.fullmatch(r"//[a-zA-Z]//\*\*", spec) is not None or re.fullmatch(r"//(Users|home)/[^/]+//?\*\*", spec) is not None
+        if sensitive or whole:
+            return "high"
+        return "medium" if spec.startswith(("//", "~", "/")) else "low"
     if tool.startswith("mcp__"):
         return "medium"
     return "medium"
@@ -194,7 +215,9 @@ def diff_agent(old: dict, new: dict, finding_cls) -> list:
     if ns and ns in SANDBOX_ORDER and (not os_ or os_ not in SANDBOX_ORDER
                                        or SANDBOX_ORDER.index(ns) > SANDBOX_ORDER.index(os_)):
         if os_ or ns != "read-only":
-            f("critical" if ns == "danger-full-access" else "high", "sandbox_widened",
+            # unset -> workspace-write is Codex's usual setup for a trusted project, not a real widening
+            sev = "critical" if ns == "danger-full-access" else ("medium" if not os_ else "high")
+            f(sev, "sandbox_widened",
               f"sandbox widened from {os_ or 'default'!r} to {ns!r}", "#sandbox_mode", os_, ns)
     if new.get("approval_policy") == "never" and old.get("approval_policy") != "never":
         f("high", "approvals_disabled", "agent no longer asks before running commands "
