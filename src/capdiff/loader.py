@@ -25,6 +25,7 @@ import tarfile
 import tempfile
 from pathlib import Path
 
+from . import hosts
 from .classify import classify_tool
 
 INVENTORY_SCHEMA = "capdiff/inventory@1"
@@ -43,6 +44,12 @@ class LoadError(Exception):
 
 def _read_structured(path: Path):
     text = path.read_text(encoding="utf-8")
+    if path.suffix.lower() == ".toml":
+        import tomllib
+        try:
+            return tomllib.loads(text)
+        except tomllib.TOMLDecodeError as exc:
+            raise LoadError(f"{path}: invalid TOML ({exc})") from exc
     if path.suffix.lower() in (".yaml", ".yml"):
         try:
             import yaml  # type: ignore
@@ -58,7 +65,7 @@ def _read_structured(path: Path):
 def _iter_files(path: Path):
     if path.is_dir():
         for p in sorted(path.rglob("*")):
-            if p.is_file() and p.suffix.lower() in (".json", ".yaml", ".yml"):
+            if p.is_file() and p.suffix.lower() in (".json", ".yaml", ".yml", ".toml"):
                 yield p
     elif path.is_file():
         yield path
@@ -136,6 +143,8 @@ def normalize_server(name: str, cfg: dict) -> dict:
         "fs_paths": _fs_paths(args),
         "scopes": sorted(str(s) for s in scopes),
         "disabled": bool(cfg.get("disabled", False)),
+        "enabled_tools": cfg.get("enabled_tools"),
+        "disabled_tools": sorted(cfg.get("disabled_tools") or []),
         "tools": {},
         "tools_known": False,
     }
@@ -171,12 +180,23 @@ def _looks_like_tool(item) -> bool:
         "name" in item or (item.get("type") == "function" and "function" in item))
 
 
+def is_hidden(server: str, srv: dict, tool: str, agent: dict | None) -> bool:
+    """True when the host config hides this tool from the agent."""
+    enabled = srv.get("enabled_tools")
+    if enabled is not None and tool not in enabled:
+        return True
+    if tool in (srv.get("disabled_tools") or []):
+        return True
+    return hosts.denied_by_claude(server, tool, (agent or {}).get("deny") or [])
+
+
 class Inventory:
     """Mutable builder for the normalized inventory."""
 
     def __init__(self):
         self.servers: dict[str, dict] = {}
         self.sources: list[str] = []
+        self.agent = hosts.empty_agent()
 
     def server(self, name: str) -> dict:
         if name not in self.servers:
@@ -210,15 +230,26 @@ class Inventory:
                 tool["risk"] = classify_tool(tname, tool.get("description", ""),
                                              tool.get("input_schema"), tool.get("annotations"))
             self.servers[name] = base
+        if data.get("agent"):
+            self.agent.update(data["agent"])
         self.sources.append(source)
+
+    def _hidden(self, server: str, srv: dict, tool: str) -> bool:
+        return is_hidden(server, srv, tool, self.agent)
 
     def to_dict(self) -> dict:
         servers = {}
         for name in sorted(self.servers):
             srv = dict(self.servers[name])
-            srv["tools"] = {t: srv["tools"][t] for t in sorted(srv["tools"])}
+            hidden = sorted(t for t in srv["tools"] if self._hidden(name, srv, t))
+            srv["tools"] = {t: srv["tools"][t] for t in sorted(srv["tools"]) if t not in hidden}
+            if hidden:
+                srv["filtered_tools"] = hidden
             servers[name] = srv
-        return {"schema": INVENTORY_SCHEMA, "servers": servers}
+        out = {"schema": INVENTORY_SCHEMA, "servers": servers}
+        if self.agent.get("host"):
+            out["agent"] = self.agent
+        return out
 
 
 def _ingest(inv: Inventory, data, path: Path):
@@ -231,6 +262,15 @@ def _ingest(inv: Inventory, data, path: Path):
         data = data["result"]  # JSON-RPC envelope
     if isinstance(data, dict):
         consumed = False
+        if hosts.is_codex_config(data):
+            servers = {n: hosts.codex_server_to_mcp(c) for n, c in (data.get("mcp_servers") or {}).items()}
+            if servers:
+                inv.add_config(servers, source)
+            hosts.merge_codex(inv.agent, data)
+            consumed = True
+        if hosts.is_claude_settings(data):
+            hosts.merge_claude(inv.agent, data)
+            consumed = True
         for key in ("mcpServers", "servers"):
             if isinstance(data.get(key), dict):
                 inv.add_config(data[key], source)
@@ -290,7 +330,7 @@ def load(paths: list[str]) -> dict:
             # configs first, so that tool files can attach to configured servers
             loaded = [(f, _read_structured(f)) for f in files]
             loaded.sort(key=lambda fd: 0 if isinstance(fd[1], dict) and (
-                "mcpServers" in fd[1] or "servers" in fd[1]) else 1)
+                "mcpServers" in fd[1] or "servers" in fd[1] or "mcp_servers" in fd[1]) else 1)
             recognized = 0
             for f, data in loaded:
                 if data is None:

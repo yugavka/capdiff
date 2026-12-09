@@ -63,6 +63,22 @@ def diff_text(active, accepted, fail_on, old_src, new_src, color=False) -> str:
     return "\n".join(lines) + "\n"
 
 
+def _sentences(text: str) -> list[str]:
+    import re
+    parts = re.split(r"(?<=[.!?])\s+|\n+", text.strip())
+    return [p.strip() for p in parts if p.strip()]
+
+
+def text_diff(old: str, new: str) -> str:
+    """Sentence-level diff of two descriptions, only changed sentences."""
+    import difflib
+    lines = []
+    for line in difflib.ndiff(_sentences(old), _sentences(new)):
+        if line.startswith(("- ", "+ ")):
+            lines.append(line[0] + " " + line[2:].replace("`" * 3, "` ` `"))
+    return "\n".join(lines) or "  (whitespace only)"
+
+
 def diff_markdown(active, accepted, fail_on, old_src, new_src) -> str:
     status, reason = _verdict(active, fail_on)
     counts = summarize(active)
@@ -89,6 +105,21 @@ def diff_markdown(active, accepted, fail_on, old_src, new_src) -> str:
     else:
         out.append("No unaccepted capability changes.")
         out.append("")
+    text_changes = [f for f in active if f.kind in ("description_changed", "suspicious_description")]
+    if text_changes:
+        out.append("### What the model is told")
+        out.append("")
+        out.append("Tool descriptions are instructions to the model; these changed:")
+        out.append("")
+        for f in text_changes:
+            out.append(f"<details><summary>{ICON[f.severity]} <code>{f.server}/{f.tool}</code></summary>")
+            out.append("")
+            out.append("```diff")
+            out.append(text_diff(str(f.old or ""), str(f.new or "")))
+            out.append("```")
+            out.append("")
+            out.append("</details>")
+            out.append("")
     if accepted:
         out.append(f"<details><summary>Accepted by policy ({len(accepted)})</summary>")
         out.append("")
@@ -116,8 +147,33 @@ def _tool_rows(inv):
             yield sname, tname, tool
 
 
+def _agent_lines(agent) -> list[str]:
+    if not agent or not agent.get("host"):
+        return []
+    out = []
+    for key, label in (("sandbox_mode", "sandbox"), ("approval_policy", "approvals"),
+                       ("permission_mode", "permission mode")):
+        if agent.get(key):
+            out.append(f"{label}: {agent[key]}")
+    if agent.get("network_access") is not None:
+        out.append(f"sandbox network: {'on' if agent['network_access'] else 'off'}")
+    for key, label in (("allow", "allowed without asking"), ("ask", "asks first"), ("deny", "denied"),
+                       ("writable_roots", "extra writable roots"),
+                       ("additional_directories", "extra directories")):
+        if agent.get(key):
+            out.append(f"{label}: " + ", ".join(agent[key]))
+    if agent.get("enable_all_project_mcp_servers"):
+        out.append("all project MCP servers enabled automatically")
+    return out
+
+
 def inventory_text(inv) -> str:
     lines = []
+    agent_lines = _agent_lines(inv.get("agent"))
+    if agent_lines:
+        lines.append(f"agent host: {inv['agent']['host']}")
+        lines += [f"  {line}" for line in agent_lines]
+        lines.append("")
     for sname, srv in inv["servers"].items():
         what = srv.get("package") or srv.get("url") or " ".join([srv.get("command", "")] + srv.get("args", []))
         lines.append(f"{sname}  [{srv.get('transport')}]  {what}".rstrip())
@@ -135,6 +191,8 @@ def inventory_text(inv) -> str:
             lines.append(f"  ! {n}")
         if not srv.get("tools_known"):
             lines.append("  (tools unknown: add a tools/list snapshot or use --live)")
+        if srv.get("filtered_tools"):
+            lines.append("  hidden by host config: " + ", ".join(srv["filtered_tools"]))
         for tname, tool in (srv.get("tools") or {}).items():
             risk = tool["risk"]
             cats = ", ".join(c for c in risk["categories"]) or "-"
@@ -174,6 +232,12 @@ def inventory_markdown(inv) -> str:
     out.append(f"{len(inv['servers'])} MCP server(s), "
                f"{sum(1 for _ in _tool_rows(inv))} tool(s).")
     out.append("")
+    agent_lines = _agent_lines(inv.get("agent"))
+    if agent_lines:
+        out.append(f"### Agent host settings ({inv['agent']['host']})")
+        out.append("")
+        out += [f"- {line}" for line in agent_lines]
+        out.append("")
     out.append("### What this agent can do")
     out.append("")
     out.append("| Capability | Risk | Tools |")

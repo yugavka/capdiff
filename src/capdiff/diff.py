@@ -6,7 +6,7 @@ import re
 from dataclasses import asdict, dataclass, field
 from urllib.parse import urlparse
 
-from . import flows
+from . import flows, hosts
 from .classify import CATEGORIES, param_risk, suspicious_phrases, tokenize
 from .severity import LEVELS, rank
 
@@ -206,7 +206,7 @@ def diff_tool(server: str, name: str, old: dict, new: dict) -> list[Finding]:
                            True, False))
 
     od, nd = old.get("description") or "", new.get("description") or ""
-    if od != nd:
+    if " ".join(od.split()) != " ".join(nd.split()):  # ignore whitespace-only edits
         new_sus = [p for p in suspicious_phrases(nd) if p not in suspicious_phrases(od)]
         if new_sus:
             out.append(Finding("critical", "suspicious_description", server,
@@ -374,6 +374,7 @@ def diff_inventories(old: dict, new: dict) -> list[Finding]:
             findings.append(Finding("info", "server_removed", name,
                                     f"MCP server '{name}' removed", widening=False))
     findings.extend(diff_flows(old, new))
+    findings.extend(hosts.diff_agent(old.get("agent"), new.get("agent"), Finding))
     findings.sort(key=lambda x: (-rank(x.severity), x.server, x.tool, x.kind, x.path))
     return findings
 

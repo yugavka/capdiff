@@ -10,7 +10,7 @@ from pathlib import Path
 
 from . import __version__
 from .diff import diff_inventories
-from .loader import LoadError, _iter_files, _read_structured, load, normalize_tool
+from .loader import LoadError, _iter_files, _read_structured, is_hidden, load, normalize_tool
 from .policy import PolicyError, apply_policy, load_policy
 from .report import (diff_json, diff_markdown, diff_text, inventory_markdown, inventory_text)
 from .severity import LEVELS
@@ -36,6 +36,9 @@ def _raw_configs(paths):
                 for key in ("mcpServers", "servers"):
                     if isinstance(data.get(key), dict) and data.get("schema") is None:
                         servers.update(data[key])
+                if isinstance(data.get("mcp_servers"), dict):
+                    from .hosts import codex_server_to_mcp
+                    servers.update({n: codex_server_to_mcp(c) for n, c in data["mcp_servers"].items()})
     return servers
 
 
@@ -57,7 +60,11 @@ def _add_live(inv, paths, timeout, err):
             err.write(f"capdiff: '{name}': {exc}\n")
             continue
         srv = inv["servers"][name]
-        srv["tools"] = dict(sorted(normalize_tool(t) for t in tools))
+        all_tools = dict(sorted(normalize_tool(t) for t in tools))
+        hidden = sorted(t for t in all_tools if is_hidden(name, srv, t, inv.get("agent")))
+        srv["tools"] = {t: v for t, v in all_tools.items() if t not in hidden}
+        if hidden:
+            srv["filtered_tools"] = hidden
         srv["tools_known"] = True
 
 

@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.3.0
+
+- Toxic-flow analysis: every tool gets roles (untrusted input, private data,
+  exfiltration sink); inventories show whether a full prompt-injection leak
+  path exists, and `diff` reports the release that completes one (critical)
+  or adds tools to one (medium).
+- `--live` for remote servers: Streamable HTTP with sessions, SSE responses,
+  config headers with `${VAR}` expansion, and a fallback to the legacy
+  HTTP+SSE transport.
+- Agent host settings: Claude Code `.claude/settings.json` permissions and
+  Codex `config.toml` (MCP servers, `enabled_tools`/`disabled_tools`,
+  sandbox, approvals). Loosening them is reported like any capability change;
+  tools hidden by the host do not count.
+- Markdown reports show a sentence-level diff of changed tool descriptions.
+  Whitespace-only description edits are ignored.
+
 ## 0.2.0
 
 Tuned against the release history of 44 public MCP servers (309 versions).

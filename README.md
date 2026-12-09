@@ -55,7 +55,7 @@ capdiff inventory ./agent -f md -o capabilities.md
 
 # Freeze the current state into one normalized JSON file and commit it
 capdiff snapshot ./agent -o agent.capdiff.json
-capdiff snapshot .cursor/mcp.json --live -o agent.capdiff.json   # starts stdio servers, calls tools/list
+capdiff snapshot .cursor/mcp.json --live -o agent.capdiff.json   # starts stdio servers / calls remote ones
 
 # Compare two versions (files, directories, snapshots or git revisions)
 capdiff diff agent.capdiff.json ./agent
@@ -76,6 +76,8 @@ unrelated JSON files are skipped):
 | MCP `tools/list` results | `{"tools": [...]}`, or the raw JSON-RPC response |
 | Tool lists | MCP (`inputSchema`), Anthropic (`input_schema`), OpenAI (`{"type": "function", ...}`) |
 | capdiff snapshots | output of `capdiff snapshot` |
+| Claude Code settings | `.claude/settings.json`: `permissions.allow/ask/deny`, `defaultMode`, `enableAllProjectMcpServers` |
+| Codex config | `config.toml`: `[mcp_servers.*]` (incl. `enabled_tools`/`disabled_tools`), `sandbox_mode`, `approval_policy`, `sandbox_workspace_write` |
 | Git revisions | `git:REF:PATH`, e.g. `git:origin/main:agent/` |
 
 Tool files attach to the configured server with the same name as the file
@@ -99,9 +101,31 @@ MCP annotations and description into categories: `exec` and `financial`
 | Input schema widening | new params, removed `enum`/`const`/`pattern`, wider `type`, raised limits, `additionalProperties` opened | low to high |
 | Server launch | package version changed or unpinned (`@latest`), safety flag removed (`--read-only`), unsafe flag added (`--allow-write`) | medium / high |
 | Access scope | new filesystem path (`~`, `/` are high), new OAuth scope (`*:write`/`admin` critical), new secret env var or credential header, endpoint host changed | medium to critical |
+| Agent host settings | Claude Code: new `allow` rules (`Bash(curl:*)` high, bare `Bash` critical), removed `deny` rules, looser `defaultMode`; Codex: wider `sandbox_mode`, `approval_policy = never`, sandbox network on, new writable roots | medium to critical |
+| Toxic flow | a release completes untrusted input + private data + exfiltration sink | critical |
 
 Narrowing changes (removed tools, removed parameters, removed scopes) are
-reported as `info` and never fail the gate.
+reported as `info` and never fail the gate. Tools hidden by the host config
+(Codex `enabled_tools`/`disabled_tools`, Claude Code `deny: ["mcp__server__tool"]`)
+do not count; un-hiding one is reported as a new tool.
+
+## Toxic flows
+
+A prompt-injection data leak needs three things in the same agent: a tool
+that reads **untrusted content** (web pages, issues, emails, chat), a tool
+that reads **private data** (files, databases, secrets, an authenticated
+account) and a way to **send data out** (arbitrary URLs, messages, public
+comments, code execution). They do not have to live in the same MCP server.
+`capdiff inventory` lists the tools in each role and says whether the full
+path exists; `capdiff diff` flags the release that completes it.
+
+```
+TOXIC FLOW: untrusted input + private data + a way out are all available,
+e.g. github/search_issues -> filesystem/read_file -> github/add_comment
+```
+
+In our scan, 12 of 44 popular MCP servers form a complete toxic flow on
+their own, before they are combined with anything else.
 
 ## Policy: accepting reviewed changes
 
@@ -134,7 +158,7 @@ jobs:
         with: { fetch-depth: 0 }
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - uses: OWNER/capdiff@v0.2.0      # or: pip install capdiff && capdiff diff ...
+      - uses: OWNER/capdiff@v0.3.0      # or: pip install capdiff && capdiff diff ...
         with:
           path: agent/
           fail-on: high
@@ -161,8 +185,10 @@ too, and the Markdown report is written to be handed to a security reviewer.
 * MCP annotations are compared with their spec defaults: a tool with no
   annotations counts as destructive and open-world, so dropping annotations
   is reported, and adding the default ones is not.
-* `--live` starts each configured server (and kills its whole process group
-  afterwards) and shows the tail of its stderr when it fails. It supports stdio servers only. For remote (HTTP) servers, commit a
+* `--live` starts each configured stdio server (and kills its whole process
+  group afterwards) and calls remote servers over Streamable HTTP, falling
+  back to the legacy SSE transport. Headers from the config are sent with
+  `${VAR}` expansion; OAuth flows are not supported, so pass a token header. For remote (HTTP) servers, commit a
   `tools/list` snapshot instead.
 * It reads what the agent is *configured* to do, not what it does at runtime.
 
