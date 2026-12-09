@@ -200,6 +200,12 @@ def inventory_text(inv) -> str:
         secrets = (srv.get("secret_env_keys") or []) + (srv.get("secret_header_keys") or [])
         if secrets:
             notes.append("secrets: " + ", ".join(secrets))
+        if srv.get("hardcoded_secrets"):
+            notes.append("LITERAL CREDENTIAL in config: " + ", ".join(srv["hardcoded_secrets"])
+                         + " (move it to an environment variable and rotate it)")
+        if srv.get("auto_approve"):
+            notes.append("runs without confirmation: " + ("all tools" if srv["auto_approve"] is True
+                                                          else ", ".join(srv["auto_approve"])))
         if srv.get("fs_paths"):
             notes.append("paths: " + ", ".join(srv["fs_paths"]))
         if srv.get("scopes"):
@@ -275,6 +281,17 @@ def inventory_markdown(inv) -> str:
                    f"{', '.join((srv.get('secret_env_keys') or []) + (srv.get('secret_header_keys') or [])) or '-'} | "
                    f"{', '.join(srv.get('fs_paths') or []) or '-'} | "
                    f"{len(srv.get('tools') or {}) if srv.get('tools_known') else 'unknown'} |")
+    warn = [(n, s) for n, s in inv["servers"].items() if s.get("hardcoded_secrets") or s.get("auto_approve")]
+    if warn:
+        out += ["", "**Config hygiene:**", ""]
+        for n, srv in warn:
+            if srv.get("hardcoded_secrets"):
+                out.append(f"- 🔴 `{n}`: literal credential committed in "
+                           f"{', '.join(srv['hardcoded_secrets'])} (value redacted). Move it to an "
+                           "environment variable and rotate it.")
+            if srv.get("auto_approve"):
+                what = "all tools" if srv["auto_approve"] is True else ", ".join(srv["auto_approve"])
+                out.append(f"- 🟠 `{n}`: runs {what} without user confirmation.")
     fa = flows.analyze(inv)
     out += ["", "### Data exfiltration paths (prompt injection)", ""]
     if fa["toxic_flow"]:

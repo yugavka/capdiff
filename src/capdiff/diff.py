@@ -240,6 +240,25 @@ def _risky_value(v) -> bool:
     return isinstance(v, str) and (v in _RISKY_VALUES or bool(set(tokenize(v)) & _RISKY_VALUES))
 
 
+def _hostname(url: str) -> str:
+    try:
+        return (urlparse(url).hostname or "").lower()
+    except ValueError:
+        return ""
+
+
+def _is_local(host: str) -> bool:
+    return host in ("localhost", "0.0.0.0", "::1", "host.docker.internal") or host.startswith("127.") \
+        or host.endswith((".local", ".localhost", ".internal"))
+
+
+def _site(host: str) -> str:
+    parts = host.split(".")
+    if len(parts) >= 3 and len(parts[-1]) == 2 and parts[-2] in ("co", "com", "org", "net", "ac", "gov"):
+        return ".".join(parts[-3:])
+    return ".".join(parts[-2:])
+
+
 def _host(url: str) -> str:
     try:
         return urlparse(url).netloc
@@ -252,6 +271,32 @@ def diff_server(name: str, old: dict, new: dict) -> list[Finding]:
 
     def f(sev, kind, msg, path="", o=None, n=None, widening=True):
         out.append(Finding(sev, kind, name, msg, "", path, o, n, widening))
+
+    new_secrets = sorted(set(new.get("hardcoded_secrets") or []) - set(old.get("hardcoded_secrets") or []))
+    for where in new_secrets:
+        f("high", "hardcoded_secret", f"server '{name}' config now contains a literal credential in "
+          f"{where.replace(':', ' ', 1)} (value not shown); anyone with repo access can use it",
+          f"#secret:{where}")
+
+    oa, na = old.get("auto_approve"), new.get("auto_approve")
+    tools = new.get("tools") or {}
+
+    def _lvl(names):
+        from .classify import classify_tool
+        lv = [(tools[t].get("risk") or {}).get("level", "low") if t in tools
+              else classify_tool(t, "", None, None)["level"] for t in names]
+        top = max(lv, key=rank) if lv else "low"
+        return "critical" if top == "critical" else ("high" if top == "high" else "medium")
+    if na is True and oa is not True:
+        f(_lvl(list(tools)) if tools else "high", "auto_approve_enabled",
+          f"server '{name}' is now trusted: every tool call runs without user confirmation", "#auto_approve",
+          oa, True)
+    elif isinstance(na, list) and oa is not True:
+        added = sorted(set(na) - set(oa or []))
+        if added:
+            f(_lvl(added), "auto_approve_added",
+              f"server '{name}' now runs {', '.join(added)} without user confirmation", "#auto_approve",
+              oa, na)
 
     if old.get("disabled") and not new.get("disabled"):
         f("high", "server_enabled", f"server '{name}' was re-enabled", "#disabled", True, False)
@@ -283,14 +328,21 @@ def diff_server(name: str, old: dict, new: dict) -> list[Finding]:
 
     new_paths = [p for p in new.get("fs_paths") or [] if p not in (old.get("fs_paths") or [])]
     for p in new_paths:
-        broad = p in ("/", "~", "~/", "C:\\", ".") or p.rstrip("/") in ("", "~", "/home", "/Users")
+        broad = p in ("/", "~", "~/", "C:\\") or p.rstrip("/") in ("", "~", "/home", "/Users")
         f("high" if broad else "medium", "fs_path_added",
           f"server '{name}' can now access path {p!r}" + (" (very broad)" if broad else ""),
           f"#fs:{p}", None, p)
 
     if old.get("url") and new.get("url") and _host(old["url"]) != _host(new["url"]):
-        f("high", "endpoint_host_changed",
-          f"server '{name}' now talks to {_host(new['url'])} (was {_host(old['url'])})",
+        oh, nh = _hostname(old["url"]), _hostname(new["url"])
+        if _is_local(nh):
+            sev, why = "low", " (local endpoint)"
+        elif oh == nh or _site(oh) == _site(nh):
+            sev, why = "medium", " (same domain)"
+        else:
+            sev, why = "high", " (data now goes to a different host)"
+        f(sev, "endpoint_host_changed",
+          f"server '{name}' now talks to {_host(new['url'])} (was {_host(old['url'])}){why}",
           "#url", old["url"], new["url"])
     elif old.get("url") != new.get("url") and old.get("url") and new.get("url"):
         f("low", "endpoint_changed", f"server '{name}' endpoint path changed", "#url",

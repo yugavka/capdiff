@@ -20,6 +20,14 @@ _DANGEROUS_CMDS = {"curl", "wget", "ssh", "scp", "nc", "ncat", "rm", "sudo", "do
                    "pip", "npx", "uvx", "env", "printenv", "cat"}
 
 
+# Commands that only inspect state (an allow rule for them is low risk)
+_READ_ONLY_CMD = re.compile(
+    r"^(git (status|log|diff|show|branch|rev-parse|ls-files|blame|remote -v)|ls|pwd|wc|echo|which|whoami|"
+    r"date|sort|uniq|grep|rg|tree|du|df|file|stat|"
+    r"[\w.-]+ (--version|-v|--help)|(npm|pnpm|yarn|bun) (ls|list|outdated|--version)|"
+    r"Get-ChildItem|Get-Location|Select-String)$")
+
+
 def empty_agent() -> dict:
     return {"host": "", "sandbox_mode": "", "approval_policy": "", "network_access": None,
             "writable_roots": [], "permission_mode": "", "allow": [], "ask": [], "deny": [],
@@ -36,6 +44,31 @@ def is_codex_config(data) -> bool:
     return isinstance(data, dict) and (
         isinstance(data.get("mcp_servers"), dict) or "sandbox_mode" in data
         or "approval_policy" in data or "sandbox_workspace_write" in data)
+
+
+def is_gemini_settings(data) -> bool:
+    if not isinstance(data, dict):
+        return False
+    tools = data.get("tools")
+    if isinstance(tools, dict) and any(k in tools for k in ("allowed", "exclude", "core", "sandbox",
+                                                              "confirmationRequired")):
+        return True
+    if any(k in data for k in ("allowedTools", "coreTools", "excludeTools")):
+        return True
+    general = data.get("general")
+    return isinstance(general, dict) and "defaultApprovalMode" in general
+
+
+def merge_gemini(agent: dict, data: dict):
+    agent["host"] = agent["host"] or "gemini-cli"
+    tools = data.get("tools") if isinstance(data.get("tools"), dict) else {}
+    allow = list(tools.get("allowed") or []) + list(data.get("allowedTools") or [])
+    deny = list(tools.get("exclude") or []) + list(data.get("excludeTools") or [])
+    agent["allow"] = sorted(set(agent["allow"]) | {str(x) for x in allow})
+    agent["deny"] = sorted(set(agent["deny"]) | {str(x) for x in deny})
+    mode = (data.get("general") or {}).get("defaultApprovalMode") if isinstance(data.get("general"), dict) else None
+    if mode:
+        agent["permission_mode"] = {"auto_edit": "acceptEdits", "yolo": "bypassPermissions"}.get(mode, mode)
 
 
 def merge_claude(agent: dict, data: dict):
@@ -82,6 +115,14 @@ def codex_server_to_mcp(cfg: dict) -> dict:
         out["enabled_tools"] = list(cfg["enabled_tools"])
     if cfg.get("disabled_tools"):
         out["disabled_tools"] = list(cfg["disabled_tools"])
+    # approval_mode "approve" runs the tool without asking the user
+    if cfg.get("default_tools_approval_mode") == "approve":
+        out["autoApprove"] = True
+    else:
+        per_tool = sorted(t for t, c in (cfg.get("tools") or {}).items()
+                          if isinstance(c, dict) and c.get("approval_mode") == "approve")
+        if per_tool:
+            out["autoApprove"] = per_tool
     return out
 
 
@@ -104,15 +145,31 @@ def rule_severity(rule: str) -> str:
     if not m:
         return "medium"
     tool, spec = m.group(1), (m.group(2) or "").strip()
+    if tool in ("run_shell_command", "ShellTool", "shell", "PowerShell"):  # Gemini CLI, Windows
+        tool = "Bash"
+    if tool in ("write_file", "replace", "WriteFileTool", "EditTool"):
+        tool = "Edit"
+    if tool in ("web_fetch", "WebFetchTool"):
+        tool = "WebFetch"
     if tool == "Bash":
         if spec in ("", "*", ":*"):
             return "critical"
         cmd = spec.split(":")[0].strip().rstrip("*").strip()
         first = cmd.split()[0] if cmd else ""
+        if _READ_ONLY_CMD.match(cmd) and not re.search(r"[;&|`$><]", spec):
+            return "low"
+        if "*" not in spec and not spec.endswith(":*"):  # one exact command line
+            return "medium" if re.search(r"(\|\s*(ba|z)?sh\b|rm -rf|sudo|curl|wget|ssh)", spec) else "low"
         if cmd in _DANGEROUS_CMDS or first in _DANGEROUS_CMDS:
             return "high"
+        if _READ_ONLY_CMD.match(cmd) and not re.search(r"[;&|`$><]", spec):
+            return "low"
         return "medium"
-    if tool in ("WebFetch", "WebSearch"):
+    if tool == "WebSearch":
+        return "medium"
+    if tool in ("Glob", "Grep", "LS", "TodoWrite", "Task", "ExitPlanMode"):
+        return "low"
+    if tool in ("WebFetch",):
         return "medium" if spec.startswith("domain:") and "*" not in spec else "high"
     if tool in ("Edit", "Write", "MultiEdit", "NotebookEdit"):
         broad = spec in ("", "*", "**", "/**", "~/**", "//**")

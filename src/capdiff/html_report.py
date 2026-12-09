@@ -182,9 +182,17 @@ def render(current: dict, *, baseline: dict | None = None, active=None, accepted
         if srv.get("disabled"):
             n = "disabled"
         pinned = "yes" if srv.get("package_pinned", True) else "<span class='todo'>no</span>"
+        cred_cell = _e(', '.join(creds)) or '-'
+        if srv.get("hardcoded_secrets"):
+            cred_cell += ("<br><span class='todo'>literal credential in config: "
+                          + _e(', '.join(srv['hardcoded_secrets'])) + "</span>")
+        if srv.get("auto_approve"):
+            cred_cell += ("<br><span class='todo'>no confirmation: "
+                          + _e("all tools" if srv['auto_approve'] is True else ', '.join(srv['auto_approve']))
+                          + "</span>")
         w(f"<tr><td><b>{_e(name)}</b></td><td><code>{_e(src)}</code></td><td>{pinned}</td>"
-          f"<td>{_e(', '.join(creds)) or '-'}</td><td>{_e(', '.join(scope)) or '-'}</td><td>{_e(n)}</td></tr>")
-    w("</table><p class='muted'>Credential values are never read or stored, only variable and header names.</p>")
+          f"<td>{cred_cell}</td><td>{_e(', '.join(scope)) or '-'}</td><td>{_e(n)}</td></tr>")
+    w("</table><p class='muted'>Credential values are never stored or shown, only variable and header names; literal values found in config are redacted.</p>")
 
     # ---- approval log
     if accepted:

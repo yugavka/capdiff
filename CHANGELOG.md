@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.6.0
+
+Tested against the git history of 2,900 agent config files in 2,831 public
+repositories (Cursor, VS Code, Claude Code, Claude Desktop, Codex, Gemini CLI;
+2,174 consecutive versions) and against real traces from
+`opentelemetry-instrumentation-mcp`.
+
+- Reads JSONC (comments, trailing commas) and files with a UTF-8 BOM; no
+  longer crashes on `command` given as a list, `args` as a string, non-object
+  server entries or Gemini's `tools` settings object.
+- Gemini CLI settings: `httpUrl`, `trust`, `includeTools`/`excludeTools`,
+  `tools.allowed`/`tools.exclude`, `mcp.allowed`/`mcp.excluded`,
+  `general.defaultApprovalMode`.
+- Tools that run without user confirmation: Gemini `trust`, Codex
+  `default_tools_approval_mode`/per-tool `approval_mode = "approve"`,
+  Cline/Roo `autoApprove`/`alwaysAllow` (`auto_approve_enabled`,
+  `auto_approve_added`; rule `deny_auto_approve`).
+- Literal credentials in config (env, headers, args, URLs) are reported as
+  `hardcoded_secret` and redacted everywhere (rule `deny_hardcoded_secrets`).
+- Fewer false positives: a server's own script or binary (`node dist/index.js`,
+  `--directory`) is no longer a filesystem access path; `.` is not "very
+  broad"; endpoint moves to localhost are low and within one domain medium;
+  read-only shell rules (`git status`, `ls`, `grep`) and exact command lines
+  are low; `WebSearch` is medium.
+- `capdiff usage` reads OpenLLMetry and OpenInference tool spans.
+- Classifier: tools that print environment variables count as touching secrets.
+
 ## 0.5.0
 
 - Policy rules: `[[rule]]` entries (`deny_capabilities`, `deny_tools`,

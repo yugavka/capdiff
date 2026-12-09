@@ -67,3 +67,22 @@ def test_bad_trace_file(tmp_path):
     with pytest.raises(UsageError):
         read_spans([str(p)])
     assert main(["usage", str(EX / "v1"), "--traces", str(p)]) == 2
+
+
+def test_openllmetry_and_openinference_spans(tmp_path):
+    # shapes recorded from opentelemetry-instrumentation-mcp 0.63.1 and OpenInference
+    spans = {"resourceSpans": [{"scopeSpans": [{"spans": [
+        {"name": "tools/list.mcp", "attributes": _kv({"traceloop.entity.input": "{}"})},
+        {"name": "echo.tool", "attributes": _kv({"traceloop.span.kind": "tool", "traceloop.entity.name": "echo"}),
+         "status": {"code": "STATUS_CODE_OK"}},
+        {"name": "read_text_file.tool", "attributes": _kv({"traceloop.span.kind": "tool",
+                                                            "traceloop.entity.name": "read_text_file",
+                                                            "error.type": "tool_error"}),
+         "status": {"code": "STATUS_CODE_ERROR"}},
+        {"name": "x", "attributes": _kv({"openinference.span.kind": "TOOL", "tool.name": "echo"})},
+    ]}]}]}
+    (tmp_path / "t.json").write_text(json.dumps(spans))
+    inv = {"servers": {"s": {"tools": {"echo": {}, "read_text_file": {}, "write_file": {}}, "tools_known": True}}}
+    res = analyze(inv, tool_calls(read_spans([str(tmp_path / "t.json")])))
+    got = {r["tool"]: (r["status"], r["calls"], r["errors"]) for r in res["tools"]}
+    assert got == {"echo": ("used", 2, 0), "read_text_file": ("used", 1, 1), "write_file": ("unused", 0, 0)}

@@ -7,6 +7,11 @@ A span is a tool call when it follows the OpenTelemetry GenAI / MCP conventions:
 * ``mcp.method.name == "tools/call"`` or ``gen_ai.operation.name == "execute_tool"``
 * the tool is in ``gen_ai.tool.name`` (else parsed from a ``tools/call <tool>`` span name)
 
+Widely used instrumentations that predate those conventions are read too: OpenLLMetry
+(``traceloop.span.kind = tool``, ``traceloop.entity.name``; this is what the PyPI package
+``opentelemetry-instrumentation-mcp`` emits) and OpenInference (``openinference.span.kind = TOOL``,
+``tool.name``).
+
 Claude Code telemetry is read too: ``claude_code.tool`` spans and ``claude_code.tool_result``
 log events (OTLP ``resourceLogs``), with ``tool_name`` and, when ``OTEL_LOG_TOOL_DETAILS=1``,
 ``tool_parameters.mcp_server_name`` / ``mcp_tool_name``. Built-in host tools (Bash, Read, ...)
@@ -124,9 +129,16 @@ def tool_calls(spans: list[dict]) -> list[dict]:
         method, op = a.get("mcp.method.name"), a.get("gen_ai.operation.name")
         name = str(sp.get("name") or "")
         host = name in ("claude_code.tool", "claude_code.tool_result")
-        if not (method == "tools/call" or op == "execute_tool" or name.startswith("tools/call ") or host):
+        traceloop = a.get("traceloop.span.kind") == "tool"          # OpenLLMetry (opentelemetry-instrumentation-mcp)
+        openinf = str(a.get("openinference.span.kind", "")).upper() == "TOOL"  # OpenInference / Arize Phoenix
+        if not (method == "tools/call" or op == "execute_tool" or name.startswith("tools/call ") or host
+                or traceloop or openinf):
             continue
-        tool = a.get("gen_ai.tool.name") or (a.get("tool_name") if host else None)
+        tool = (a.get("gen_ai.tool.name") or (a.get("tool_name") if host else None)
+                or (a.get("traceloop.entity.name") if traceloop else None)
+                or (a.get("tool.name") if openinf else None))
+        if not tool and traceloop and name.endswith(".tool"):
+            tool = name[:-5]
         hint = a.get("mcp.server.name")
         params = a.get("tool_parameters")
         if isinstance(params, str):

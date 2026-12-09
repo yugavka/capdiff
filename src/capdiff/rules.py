@@ -12,6 +12,8 @@
     deny_permissions = ["Bash", "Bash(curl:*)", "WebFetch"]  # Claude Code allow rules
     max_sandbox = "workspace-write"       # Codex sandbox_mode ceiling
     require_approvals = true              # no approval_policy=never / bypassPermissions
+    deny_hardcoded_secrets = true         # no literal credentials in committed config
+    deny_auto_approve = true              # no server/tool that runs without confirmation
 
 Violations are findings of kind ``policy_violation`` with ids like
 ``policy_violation:github/delete_repository#rule:No code execution in production``,
@@ -29,7 +31,7 @@ from .severity import LEVELS, rank
 
 KNOWN_KEYS = {"name", "severity", "description", "deny_capabilities", "deny_tools", "allow_servers",
               "max_tool_risk", "deny_toxic_flow", "require_pinned", "deny_permissions",
-              "max_sandbox", "require_approvals"}
+              "max_sandbox", "require_approvals", "deny_hardcoded_secrets", "deny_auto_approve"}
 
 
 class RuleError(Exception):
@@ -86,6 +88,14 @@ def check(inv: dict, rules: list[dict], finding_cls) -> list:
                 v(f"server '{sname}' is not on the allowed list", sname, "(server)")
             if rule.get("require_pinned") and not srv.get("package_pinned", True):
                 v(f"server '{sname}' runs unpinned package {srv.get('package')!r}", sname, "(package)")
+            if rule.get("deny_hardcoded_secrets"):
+                for where in srv.get("hardcoded_secrets") or []:
+                    v(f"server '{sname}' has a literal credential in {where.replace(':', ' ', 1)}",
+                      sname, f"(secret {where})")
+            auto = srv.get("auto_approve")
+            if rule.get("deny_auto_approve") and auto:
+                what = "all tools" if auto is True else ", ".join(auto)
+                v(f"server '{sname}' runs {what} without user confirmation", sname, "(auto_approve)")
             for tname, tool in (srv.get("tools") or {}).items():
                 risk = tool.get("risk") or {}
                 cats = set(risk.get("categories") or {}) & set(rule.get("deny_capabilities") or [])
