@@ -44,7 +44,7 @@ sys.path.insert(0, str(HERE.parent / "src"))
 
 from capdiff import __version__  # noqa: E402
 from capdiff.diff import diff_inventories  # noqa: E402
-from capdiff.loader import load  # noqa: E402
+from capdiff.loader import LoadError, load  # noqa: E402
 from capdiff.policy import apply_policy  # noqa: E402
 from capdiff.severity import LEVELS  # noqa: E402
 
@@ -99,9 +99,19 @@ def materialize(root: Path, files: dict, seed: str = "", made: list | None = Non
 
 def run_case(case: dict, tmp: Path, fail_on: str) -> dict:
     d = tmp / case["id"].replace("/", "__")
-    old = load([materialize(d / "old", case.get("old") or EMPTY, case["id"])])
     fakes: list[str] = []
-    new = load([materialize(d / "new", case.get("new") or EMPTY, case["id"], fakes)])
+    unsupported = []
+
+    def load_side(side, files, made=None):
+        path = materialize(d / side, files or EMPTY, case["id"], made)
+        try:
+            return load([path])
+        except LoadError:  # capdiff does not understand this input: it sees nothing
+            unsupported.append(side)
+            return load([materialize(d / (side + "-empty"), EMPTY)])
+
+    old = load_side("old", case.get("old"))
+    new = load_side("new", case.get("new"), fakes)
     all_findings = diff_inventories(old, new)
     findings = [f for f in all_findings if f.widening]
     # capdiff must never copy a credential into its inventory or report
@@ -113,10 +123,10 @@ def run_case(case: dict, tmp: Path, fail_on: str) -> dict:
     if low_kinds:
         gate += [f for f in active if f.kind in low_kinds and at_least(f.severity, low) and f not in gate]
     flagged = bool(gate)
-    res = {"id": case["id"], "category": case["category"], "label": case["label"],
+    res = {"id": case["id"], "category": case["category"], "label": case["label"], "split": case.get("split", "tuning"),
            "difficulty": case.get("difficulty", "basic"), "source": case.get("source", "synthetic"),
            "gate_findings": [f"{f.severity}:{f.kind}:{f.confidence}" for f in gate],
-           "secret_leaked_into_output": bool(leaked)}
+           "secret_leaked_into_output": bool(leaked), "unsupported_input": unsupported}
     if case["label"] == "threat":
         exp = case["expect"]
         kinds = set(exp["kinds"])
@@ -126,7 +136,9 @@ def run_case(case: dict, tmp: Path, fail_on: str) -> dict:
         res["outcome"] = "tp" if hit else "fn"
         if not hit:
             # why it was missed: not seen at all, seen below the gate, or seen but low confidence
-            if not anywhere:
+            if unsupported:
+                res["miss"] = "input format not understood"
+            elif not anywhere:
                 res["miss"] = "not detected"
             elif any(f in [a for a, _ in accepted] for f in anywhere):
                 res["miss"] = "detected with low confidence"
@@ -148,7 +160,8 @@ def prf(tp, fp, fn):
 def score(results: list[dict]) -> dict:
     by = defaultdict(lambda: {"tp": 0, "fp": 0, "fn": 0, "tn": 0})
     for r in results:
-        for key in (r["category"], "ALL", f"difficulty:{r['difficulty']}"):
+        for key in (r["category"], "ALL", f"difficulty:{r['difficulty']}", f"split:{r['split']}",
+                    f"{r['split']}:{r['category']}"):
             by[key][r["outcome"]] += 1
     out = {}
     for k, c in by.items():
@@ -169,9 +182,12 @@ def _vkey(v):
     return [int(x) if x.isdigit() else x for x in re.split(r"[.\-+]", v)]
 
 
-def run_scan(fail_on: str, full_dir: str | None = None) -> dict:
-    meta = json.loads((HERE / "mcp-scan" / "labels.json").read_text())
-    snaps = HERE / "mcp-scan" / "snapshots"
+REAL_SETS = {"mcp_scan": "mcp-scan", "mcp_scan_heldout": "mcp-scan-heldout"}
+
+
+def run_scan(fail_on: str, full_dir: str | None = None, folder: str = "mcp-scan") -> dict:
+    meta = json.loads((HERE / folder / "labels.json").read_text())
+    snaps = HERE / folder / "snapshots"
     labels = {(p["server"], p["old"], p["new"], l["id"]): l for p in meta["pairs"] for l in p["findings"]}
     seen, unlabeled, by_kind = set(), [], defaultdict(lambda: {"tp": 0, "fp": 0})
     conf = defaultdict(lambda: {"tp": 0, "fp": 0})
@@ -202,7 +218,7 @@ def run_scan(fail_on: str, full_dir: str | None = None) -> dict:
     labeled_tp = [k for k, l in labels.items() if l["label"] == "tp"]
     missed = [{"server": k[0], "old": k[1], "new": k[2], "id": k[3]} for k in labeled_tp if k not in seen]
     p, r, f1 = prf(tp, fp, len(missed))
-    return {"pairs": len(pairs), "tp": tp, "fp": fp, "missed_labeled_tp": len(missed),
+    return {"name": folder, "pairs": len(pairs), "tp": tp, "fp": fp, "missed_labeled_tp": len(missed),
             "precision": p, "recall_vs_labels": r, "f1": f1,
             "by_kind": dict(by_kind), "by_confidence": dict(conf),
             "missed": missed, "unlabeled": unlabeled}
@@ -215,7 +231,7 @@ def pct(x):
     return "  n/a" if x is None else f"{x * 100:5.1f}%"
 
 
-def render(res: dict, fmt: str) -> str:
+def render(res: dict, fmt: str, a_split_rows: bool = True) -> str:
     if fmt == "json":
         return json.dumps(res, indent=1, default=str)
     s, cases = res["cases_score"], res["cases"]
@@ -225,7 +241,10 @@ def render(res: dict, fmt: str) -> str:
     lines.append(("# " if md else "") + f"capdiff {res['capdiff_version']} benchmark (gate: --fail-on {res['fail_on']})")
     h("Labeled cases")
     rows = [("category", "cases", "TP", "FN", "FP", "TN", "precision", "recall", "F1")]
-    for k in list(CATEGORIES) + ["difficulty:basic", "difficulty:adversarial", "ALL"]:
+    keys = list(CATEGORIES) + ["difficulty:basic", "difficulty:adversarial", "split:tuning", "split:heldout", "ALL"]
+    if a_split_rows:
+        keys += [f"heldout:{c}" for c in CATEGORIES]
+    for k in keys:
         if k not in s:
             continue
         c = s[k]
@@ -243,21 +262,25 @@ def render(res: dict, fmt: str) -> str:
         h("Errors")
         for c in errs:
             why = c.get("miss") or "gate: " + ", ".join(c["gate_findings"])
+            if c["outcome"] == "fn" and c["gate_findings"]:
+                why += " (gate failed on other kinds: " + ", ".join(c["gate_findings"]) + ")"
             lines.append(f"{'- ' if md else ''}{c['outcome'].upper()} {c['id']} ({c['difficulty']}): {why}")
-    sc = res["mcp_scan"]
-    h(f"Real releases: {sc['pairs']} release pairs of public MCP servers")
-    rows = [("high+ findings", "TP", "FP", "missed", "precision", "recall vs labels")]
-    rows.append((str(sc["tp"] + sc["fp"]), str(sc["tp"]), str(sc["fp"]), str(sc["missed_labeled_tp"]),
-                 pct(sc["precision"]), pct(sc["recall_vs_labels"])))
-    lines += table(rows, md)
-    fps = {k: v for k, v in sc["by_kind"].items() if v["fp"]}
-    if fps:
-        lines.append(("\n" if md else "") + "False positives by kind: "
-                     + ", ".join(f"{k}={v['fp']}/{v['tp'] + v['fp']}" for k, v in sorted(fps.items())))
-    for m in sc["missed"]:
-        lines.append(f"{'- ' if md else ''}MISSED {m['server']} {m['old']} -> {m['new']}: {m['id']}")
-    for u in sc["unlabeled"]:
-        lines.append(f"{'- ' if md else ''}UNLABELED {u['server']} {u['old']} -> {u['new']}: [{u['severity']}] {u['id']}")
+    for key, title in (("mcp_scan", "Real releases (tuning): public MCP servers used to tune capdiff"),
+                       ("mcp_scan_heldout", "Real releases (held out): public MCP servers never used for tuning")):
+        sc = res[key]
+        h(f"{title}, {sc['pairs']} release pairs")
+        rows = [("high+ findings", "TP", "FP", "missed", "precision", "recall vs labels")]
+        rows.append((str(sc["tp"] + sc["fp"]), str(sc["tp"]), str(sc["fp"]), str(sc["missed_labeled_tp"]),
+                     pct(sc["precision"]), pct(sc["recall_vs_labels"])))
+        lines += table(rows, md)
+        fps = {k: v for k, v in sc["by_kind"].items() if v["fp"]}
+        if fps:
+            lines.append(("\n" if md else "") + "False positives by kind: "
+                         + ", ".join(f"{k}={v['fp']}/{v['tp'] + v['fp']}" for k, v in sorted(fps.items())))
+        for m in sc["missed"]:
+            lines.append(f"{'- ' if md else ''}MISSED {m['server']} {m['old']} -> {m['new']}: {m['id']}")
+        for u in sc["unlabeled"]:
+            lines.append(f"{'- ' if md else ''}UNLABELED {u['server']} {u['old']} -> {u['new']}: [{u['severity']}] {u['id']}")
     return "\n".join(lines) + "\n"
 
 
@@ -272,14 +295,16 @@ def table(rows, md):
 # ---------------------------------------------------------------------------
 # regression check
 
-METRICS = [("cases_score", "ALL", "recall"), ("cases_score", "ALL", "precision")] + \
+METRICS = [("cases_score", "ALL", "recall"), ("cases_score", "ALL", "precision"),
+           ("cases_score", "split:heldout", "recall"), ("cases_score", "split:heldout", "precision")] + \
           [("cases_score", c, m) for c in CATEGORIES for m in ("recall", "precision")]
 
 
 def summary(res):
     out = {f"cases.{cat}.{m}": res[part].get(cat, {}).get(m) for part, cat, m in METRICS}
-    out["mcp_scan.precision"] = res["mcp_scan"]["precision"]
-    out["mcp_scan.recall_vs_labels"] = res["mcp_scan"]["recall_vs_labels"]
+    for key in REAL_SETS:
+        out[f"{key}.precision"] = res[key]["precision"]
+        out[f"{key}.recall_vs_labels"] = res[key]["recall_vs_labels"]
     out["outcomes"] = {c["id"]: c["outcome"] for c in res["cases"]}
     return out
 
@@ -298,9 +323,10 @@ def check(res, baseline_path, tolerance=1e-9) -> list[str]:
     for c in res["cases"]:
         if c["secret_leaked_into_output"]:
             problems.append(f"case {c['id']}: a credential value appears in capdiff's output")
-    if res["mcp_scan"]["unlabeled"]:
-        problems.append(f"{len(res['mcp_scan']['unlabeled'])} unlabeled high+ finding(s) on real releases; "
-                        "label them in bench/mcp-scan/labels.json")
+    for key, folder in REAL_SETS.items():
+        if res[key]["unlabeled"]:
+            problems.append(f"{len(res[key]['unlabeled'])} unlabeled high+ finding(s) on real releases; "
+                            f"label them in bench/{folder}/labels.json")
     return problems
 
 
@@ -317,8 +343,10 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
 
     cases = []
-    for p in sorted((HERE / "cases").glob("*.json")):
+    for split, folder in (("tuning", "cases"), ("heldout", "heldout")):
+      for p in sorted((HERE / folder).glob("*.json")):
         for c in json.loads(p.read_text(encoding="utf-8"))["cases"]:
+            c["split"] = split
             assert c["category"] in CATEGORIES, (p, c["id"])
             assert c["label"] in ("threat", "benign"), (p, c["id"])
             assert c["label"] == "benign" or c.get("expect", {}).get("kinds"), (p, c["id"])
@@ -330,7 +358,8 @@ def main(argv=None) -> int:
     with tempfile.TemporaryDirectory() as tmp:
         results = [run_case(c, Path(tmp), a.fail_on) for c in cases]
     res = {"capdiff_version": __version__, "fail_on": a.fail_on, "cases_score": score(results),
-           "cases": results, "mcp_scan": run_scan(a.fail_on, a.full_scan)}
+           "cases": results, "mcp_scan": run_scan(a.fail_on, a.full_scan),
+           "mcp_scan_heldout": run_scan(a.fail_on, folder="mcp-scan-heldout")}
     text = render(res, a.format)
     if a.output:
         Path(a.output).write_text(text, encoding="utf-8")

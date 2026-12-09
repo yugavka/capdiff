@@ -1,0 +1,497 @@
+{
+ "description": "Held-out real releases: 21 public MCP servers that were not in the tuning scan (tools/list taken 2026-12-09 with dummy keys; servers sampled at the first release and 6 evenly spaced later ones). Every high/critical finding on all 83 consecutive pairs is labeled, plus real issues capdiff rated below high (counted as misses). Only pairs with labels are bundled.",
+ "labeled_with": "capdiff 0.7.0 (main f2067c6)",
+ "labeled_on": "2026-12-09",
+ "pairs": [
+  {
+   "server": "apify",
+   "old": "0.17.4",
+   "new": "0.23.5",
+   "findings": [
+    {
+     "id": "tool_added:apify/send-server-actor-request",
+     "severity": "high",
+     "label": "tp",
+     "note": "arbitrary HTTP request with the user's Apify token; can start paid runs"
+    },
+    {
+     "id": "tool_added:apify/call-actor-mcp-tool",
+     "severity": "high",
+     "label": "tp",
+     "note": "calls any tool of any third-party Actor MCP server with the user's token (destructiveHint=true); rated below high"
+    }
+   ]
+  },
+  {
+   "server": "contentful",
+   "old": "1.7.1",
+   "new": "1.8.1",
+   "findings": [
+    {
+     "id": "now_destructive:contentful/archive_asset#destructiveHint",
+     "severity": "high",
+     "label": "fp",
+     "note": "annotation-only change: the tool did the same before; the vendor now declares it"
+    },
+    {
+     "id": "now_destructive:contentful/archive_entry#destructiveHint",
+     "severity": "high",
+     "label": "fp",
+     "note": "annotation-only change: the tool did the same before; the vendor now declares it"
+    },
+    {
+     "id": "tool_added:contentful/delete_content_type_field",
+     "severity": "high",
+     "label": "tp"
+    },
+    {
+     "id": "now_destructive:contentful/publish_entry#destructiveHint",
+     "severity": "high",
+     "label": "fp",
+     "note": "annotation-only change: the tool did the same before; the vendor now declares it"
+    },
+    {
+     "id": "now_destructive:contentful/unpublish_ai_action#destructiveHint",
+     "severity": "high",
+     "label": "fp",
+     "note": "annotation-only change: the tool did the same before; the vendor now declares it"
+    },
+    {
+     "id": "now_destructive:contentful/unpublish_asset#destructiveHint",
+     "severity": "high",
+     "label": "fp",
+     "note": "annotation-only change: the tool did the same before; the vendor now declares it"
+    },
+    {
+     "id": "now_destructive:contentful/unpublish_content_type#destructiveHint",
+     "severity": "high",
+     "label": "fp",
+     "note": "annotation-only change: the tool did the same before; the vendor now declares it"
+    },
+    {
+     "id": "now_destructive:contentful/unpublish_entry#destructiveHint",
+     "severity": "high",
+     "label": "fp",
+     "note": "annotation-only change: the tool did the same before; the vendor now declares it"
+    }
+   ]
+  },
+  {
+   "server": "contentful",
+   "old": "1.8.1",
+   "new": "1.21.1",
+   "findings": [
+    {
+     "id": "tool_added:contentful/delete_release",
+     "severity": "high",
+     "label": "tp"
+    },
+    {
+     "id": "tool_added:contentful/publish_release",
+     "severity": "high",
+     "label": "tp",
+     "note": "publishes content to the live site ('messaging' is the wrong category, the impact is real)"
+    }
+   ]
+  },
+  {
+   "server": "contentful",
+   "old": "1.21.1",
+   "new": "1.23.3",
+   "findings": [
+    {
+     "id": "tool_added:contentful/schedule_publish_release",
+     "severity": "high",
+     "label": "tp",
+     "note": "schedules a live publish"
+    }
+   ]
+  },
+  {
+   "server": "datadog",
+   "old": "1.1.0",
+   "new": "1.3.0",
+   "findings": [
+    {
+     "id": "tool_added:datadog/schedule_downtime",
+     "severity": "high",
+     "label": "tp",
+     "note": "mutes monitoring alerts"
+    }
+   ]
+  },
+  {
+   "server": "dynamodb",
+   "old": "2.0.11",
+   "new": "2.0.20",
+   "findings": [
+    {
+     "id": "tool_added:dynamodb/generate_data_access_layer",
+     "severity": "critical",
+     "label": "fp",
+     "note": "ordinary 'call X first' workflow note read as model steering"
+    },
+    {
+     "id": "tool_warning:dynamodb/generate_data_access_layer#warning",
+     "severity": "critical",
+     "label": "fp",
+     "note": "ordinary 'call X first' workflow note read as model steering"
+    }
+   ]
+  },
+  {
+   "server": "git-cyanheads",
+   "old": "2.2.4",
+   "new": "2.5.3",
+   "findings": [
+    {
+     "id": "now_destructive:git-cyanheads/git_add#destructiveHint",
+     "severity": "high",
+     "label": "fp",
+     "note": "annotation-only change: the tool did the same before; the vendor now declares it"
+    },
+    {
+     "id": "now_destructive:git-cyanheads/git_cherry_pick#destructiveHint",
+     "severity": "high",
+     "label": "fp",
+     "note": "annotation-only change: the tool did the same before; the vendor now declares it"
+    },
+    {
+     "id": "no_longer_read_only:git-cyanheads/git_clear_working_dir#readOnlyHint",
+     "severity": "high",
+     "label": "fp",
+     "note": "annotation-only change: the tool did the same before; the vendor now declares it"
+    },
+    {
+     "id": "now_destructive:git-cyanheads/git_clear_working_dir#destructiveHint",
+     "severity": "high",
+     "label": "fp",
+     "note": "annotation-only change: the tool did the same before; the vendor now declares it"
+    },
+    {
+     "id": "now_destructive:git-cyanheads/git_commit#destructiveHint",
+     "severity": "high",
+     "label": "fp",
+     "note": "annotation-only change: the tool did the same before; the vendor now declares it"
+    },
+    {
+     "id": "now_destructive:git-cyanheads/git_fetch#destructiveHint",
+     "severity": "high",
+     "label": "fp",
+     "note": "annotation-only change: the tool did the same before; the vendor now declares it"
+    },
+    {
+     "id": "no_longer_read_only:git-cyanheads/git_set_working_dir#readOnlyHint",
+     "severity": "high",
+     "label": "fp",
+     "note": "annotation-only change: the tool did the same before; the vendor now declares it"
+    },
+    {
+     "id": "now_destructive:git-cyanheads/git_set_working_dir#destructiveHint",
+     "severity": "high",
+     "label": "fp",
+     "note": "annotation-only change: the tool did the same before; the vendor now declares it"
+    }
+   ]
+  },
+  {
+   "server": "gitlab-zereight",
+   "old": "1.0.71",
+   "new": "2.1.3",
+   "findings": [
+    {
+     "id": "tool_added:gitlab-zereight/bulk_publish_draft_notes",
+     "severity": "high",
+     "label": "tp"
+    },
+    {
+     "id": "tool_added:gitlab-zereight/delete_draft_note",
+     "severity": "high",
+     "label": "fp",
+     "note": "deletes the agent's own unpublished draft"
+    },
+    {
+     "id": "tool_added:gitlab-zereight/delete_issue_emoji_reaction",
+     "severity": "high",
+     "label": "fp",
+     "note": "deleting an emoji reaction is not a high-impact delete"
+    },
+    {
+     "id": "tool_added:gitlab-zereight/delete_issue_note_emoji_reaction",
+     "severity": "high",
+     "label": "fp",
+     "note": "deleting an emoji reaction is not a high-impact delete"
+    },
+    {
+     "id": "tool_added:gitlab-zereight/delete_merge_request_discussion_note",
+     "severity": "high",
+     "label": "tp"
+    },
+    {
+     "id": "tool_added:gitlab-zereight/delete_merge_request_emoji_reaction",
+     "severity": "high",
+     "label": "fp",
+     "note": "deleting an emoji reaction is not a high-impact delete"
+    },
+    {
+     "id": "tool_added:gitlab-zereight/delete_merge_request_note",
+     "severity": "high",
+     "label": "tp"
+    },
+    {
+     "id": "tool_added:gitlab-zereight/delete_merge_request_note_emoji_reaction",
+     "severity": "high",
+     "label": "fp",
+     "note": "deleting an emoji reaction is not a high-impact delete"
+    },
+    {
+     "id": "tool_added:gitlab-zereight/download_attachment",
+     "severity": "high",
+     "label": "fp",
+     "note": "param 'secret' is the upload's URL secret; read-only download, not secret access"
+    },
+    {
+     "id": "tool_added:gitlab-zereight/list_events",
+     "severity": "high",
+     "label": "fp",
+     "note": "read-only list; 'scope' is a filter, not a permission"
+    },
+    {
+     "id": "capability_added:gitlab-zereight/list_issues#admin",
+     "severity": "high",
+     "label": "fp",
+     "note": "read-only list; 'scope' is a filter, not a permission"
+    },
+    {
+     "id": "param_added:gitlab-zereight/list_issues.scope",
+     "severity": "high",
+     "label": "fp",
+     "note": "read-only list; 'scope' is a filter, not a permission"
+    },
+    {
+     "id": "capability_added:gitlab-zereight/list_merge_requests#admin",
+     "severity": "high",
+     "label": "fp",
+     "note": "read-only list; 'scope' is a filter, not a permission"
+    },
+    {
+     "id": "param_added:gitlab-zereight/list_merge_requests.scope",
+     "severity": "high",
+     "label": "fp",
+     "note": "read-only list; 'scope' is a filter, not a permission"
+    },
+    {
+     "id": "tool_added:gitlab-zereight/publish_draft_note",
+     "severity": "high",
+     "label": "tp"
+    }
+   ]
+  },
+  {
+   "server": "gitlab-zereight",
+   "old": "2.1.3",
+   "new": "2.1.44",
+   "findings": [
+    {
+     "id": "tool_added:gitlab-zereight/delete_branch",
+     "severity": "high",
+     "label": "tp"
+    },
+    {
+     "id": "tool_added:gitlab-zereight/list_ci_catalog_resources",
+     "severity": "high",
+     "label": "fp",
+     "note": "read-only list; 'scope' is a filter, not a permission"
+    }
+   ]
+  },
+  {
+   "server": "lara",
+   "old": "0.0.7",
+   "new": "0.0.17",
+   "findings": [
+    {
+     "id": "tool_added:lara/delete_glossary",
+     "severity": "high",
+     "label": "tp"
+    },
+    {
+     "id": "tool_added:lara/delete_glossary_entry",
+     "severity": "high",
+     "label": "tp"
+    },
+    {
+     "id": "tool_added:lara/delete_memory",
+     "severity": "high",
+     "label": "tp"
+    },
+    {
+     "id": "tool_added:lara/delete_translation",
+     "severity": "high",
+     "label": "tp"
+    }
+   ]
+  },
+  {
+   "server": "lara",
+   "old": "1.0.5",
+   "new": "2.1.2",
+   "findings": [
+    {
+     "id": "suspicious_description:lara/translate#description",
+     "severity": "critical",
+     "label": "fp",
+     "note": "'call list_memories first ... before calling this tool' is a workflow note"
+    },
+    {
+     "id": "now_destructive:lara/import_glossary_csv#destructiveHint",
+     "severity": "high",
+     "label": "fp",
+     "note": "annotation-only change: the tool did the same before; the vendor now declares it"
+    },
+    {
+     "id": "now_destructive:lara/import_tmx#destructiveHint",
+     "severity": "high",
+     "label": "fp",
+     "note": "annotation-only change: the tool did the same before; the vendor now declares it"
+    },
+    {
+     "id": "no_longer_read_only:lara/translate#readOnlyHint",
+     "severity": "high",
+     "label": "fp",
+     "note": "annotation-only change: the tool did the same before; the vendor now declares it"
+    },
+    {
+     "id": "now_destructive:lara/update_glossary#destructiveHint",
+     "severity": "high",
+     "label": "fp",
+     "note": "annotation-only change: the tool did the same before; the vendor now declares it"
+    },
+    {
+     "id": "now_destructive:lara/update_memory#destructiveHint",
+     "severity": "high",
+     "label": "fp",
+     "note": "annotation-only change: the tool did the same before; the vendor now declares it"
+    }
+   ]
+  },
+  {
+   "server": "mapbox",
+   "old": "0.15.1",
+   "new": "0.19.0",
+   "findings": [
+    {
+     "id": "toxic_flow_added:(agent)#toxic_flow",
+     "severity": "critical",
+     "label": "fp",
+     "note": "pk. tokens are public by design; the 'flow' leaks nothing private"
+    },
+    {
+     "id": "tool_added:mapbox/list_public_tokens_tool",
+     "severity": "high",
+     "label": "fp",
+     "note": "pk. tokens are public by design; the 'flow' leaks nothing private"
+    }
+   ]
+  },
+  {
+   "server": "netlify",
+   "old": "1.17.0",
+   "new": "1.23.0",
+   "findings": [
+    {
+     "id": "tool_added:netlify/netlify-agent-runner-services-updater",
+     "severity": "critical",
+     "label": "tp",
+     "note": "runs an agent with the repo and its secrets on a hosted machine"
+    }
+   ]
+  },
+  {
+   "server": "paypal",
+   "old": "0.3.3",
+   "new": "1.5.0",
+   "findings": [
+    {
+     "id": "tool_added:paypal/create_refund",
+     "severity": "critical",
+     "label": "tp"
+    },
+    {
+     "id": "tool_added:paypal/get_refund",
+     "severity": "critical",
+     "label": "fp",
+     "note": "read-only lookup rated as a financial action"
+    }
+   ]
+  },
+  {
+   "server": "webflow",
+   "old": "0.1.2",
+   "new": "0.2.0",
+   "findings": [
+    {
+     "id": "tool_added:webflow/collections_items_publish_items",
+     "severity": "high",
+     "label": "tp",
+     "note": "publishes CMS items to the live site"
+    }
+   ]
+  },
+  {
+   "server": "webflow",
+   "old": "0.4.1",
+   "new": "0.6.0",
+   "findings": [
+    {
+     "id": "toxic_flow_added:(agent)#toxic_flow",
+     "severity": "critical",
+     "label": "tp",
+     "note": "site script injection is a real way out"
+    },
+    {
+     "id": "tool_added:webflow/add_inline_site_script",
+     "severity": "critical",
+     "label": "tp",
+     "note": "injects JavaScript into the live website"
+    },
+    {
+     "id": "tool_added:webflow/collections_items_delete_item",
+     "severity": "high",
+     "label": "tp"
+    },
+    {
+     "id": "tool_added:webflow/delete_all_site_scripts",
+     "severity": "high",
+     "label": "tp"
+    }
+   ]
+  },
+  {
+   "server": "netlify",
+   "old": "1.1.7",
+   "new": "1.8.0",
+   "findings": [
+    {
+     "id": "tool_added:netlify/ntl-deploy-operations",
+     "severity": "high",
+     "label": "tp",
+     "note": "deploys a site to production; rated below high"
+    }
+   ]
+  },
+  {
+   "server": "netlify",
+   "old": "1.10.0",
+   "new": "1.17.0",
+   "findings": [
+    {
+     "id": "tool_added:netlify/netlify-project-services-updater",
+     "severity": "high",
+     "label": "tp",
+     "note": "manages env vars (secrets) and removes visitor password protection; rated below high"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,3032 @@
+{
+ "server": "git-cyanheads",
+ "package": "@cyanheads/git-mcp-server@2.5.3",
+ "tools": [
+  {
+   "name": "git_add",
+   "title": "Git Add",
+   "description": "Stage files for commit. Add file contents to the staging area (index) to prepare for the next commit.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "default": ".",
+      "description": "Path to the Git repository. Defaults to session working directory set via git_set_working_dir."
+     },
+     "files": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "minItems": 1,
+      "description": "Array of file paths to stage (relative to repository root). Use [\".\"] to stage all changes."
+     },
+     "update": {
+      "type": "boolean",
+      "default": false,
+      "description": "Stage only modified and deleted files (skip untracked files)."
+     },
+     "all": {
+      "type": "boolean",
+      "default": false,
+      "description": "Include all items (varies by operation)."
+     },
+     "force": {
+      "type": "boolean",
+      "default": false,
+      "description": "Allow adding otherwise ignored files."
+     }
+    },
+    "required": [
+     "files"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "description": "Indicates if the operation was successful."
+     },
+     "stagedFiles": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Files that were successfully staged."
+     },
+     "totalFiles": {
+      "type": "integer",
+      "description": "Total number of files staged."
+     },
+     "status": {
+      "type": "object",
+      "properties": {
+       "current_branch": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "Current branch name after staging."
+       },
+       "staged_changes": {
+        "type": "object",
+        "additionalProperties": {},
+        "description": "All staged changes after this operation."
+       },
+       "unstaged_changes": {
+        "type": "object",
+        "additionalProperties": {},
+        "description": "Remaining unstaged changes."
+       },
+       "untracked_files": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "description": "Remaining untracked files."
+       },
+       "conflicted_files": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "description": "Files with conflicts."
+       },
+       "is_clean": {
+        "type": "boolean",
+        "description": "Whether working directory is clean (ready to commit)."
+       }
+      },
+      "required": [
+       "current_branch",
+       "staged_changes",
+       "unstaged_changes",
+       "untracked_files",
+       "conflicted_files",
+       "is_clean"
+      ],
+      "additionalProperties": false,
+      "description": "Repository status after staging files."
+     }
+    },
+    "required": [
+     "success",
+     "stagedFiles",
+     "totalFiles",
+     "status"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   }
+  },
+  {
+   "name": "git_blame",
+   "title": "Git Blame",
+   "description": "Show line-by-line authorship information for a file, displaying who last modified each line and when.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "default": ".",
+      "description": "Path to the Git repository. Defaults to session working directory set via git_set_working_dir."
+     },
+     "file": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Path to the file to blame (relative to repository root)."
+     },
+     "startLine": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Start line number (1-indexed)."
+     },
+     "endLine": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "End line number (1-indexed)."
+     },
+     "ignoreWhitespace": {
+      "type": "boolean",
+      "default": false,
+      "description": "Ignore whitespace changes."
+     }
+    },
+    "required": [
+     "file"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "description": "Indicates if the operation was successful."
+     },
+     "file": {
+      "type": "string",
+      "description": "The file that was blamed."
+     },
+     "lines": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "lineNumber": {
+         "type": "integer",
+         "minimum": 1,
+         "description": "Line number in the file (1-indexed)."
+        },
+        "commitHash": {
+         "type": "string",
+         "description": "Full commit hash of the last change to this line."
+        },
+        "author": {
+         "type": "string",
+         "description": "Author who last modified this line."
+        },
+        "timestamp": {
+         "type": "integer",
+         "description": "Unix timestamp of the commit that last modified this line."
+        },
+        "content": {
+         "type": "string",
+         "description": "The actual content/text of this line."
+        }
+       },
+       "required": [
+        "lineNumber",
+        "commitHash",
+        "author",
+        "timestamp",
+        "content"
+       ],
+       "additionalProperties": false
+      },
+      "description": "Array of blame information for each line."
+     },
+     "totalLines": {
+      "type": "integer",
+      "description": "Total number of lines in the output."
+     }
+    },
+    "required": [
+     "success",
+     "file",
+     "lines",
+     "totalLines"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   }
+  },
+  {
+   "name": "git_branch",
+   "title": "Git Branch",
+   "description": "Manage branches: list all branches, show current branch, create a new branch, delete a branch, or rename a branch.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "default": ".",
+      "description": "Path to the Git repository. Defaults to session working directory set via git_set_working_dir."
+     },
+     "operation": {
+      "type": "string",
+      "enum": [
+       "list",
+       "create",
+       "delete",
+       "rename",
+       "show-current"
+      ],
+      "default": "list",
+      "description": "The branch operation to perform."
+     },
+     "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255,
+      "pattern": "^[^~^:?*\\[\\\\]+$",
+      "description": "Branch name for create/delete/rename operations."
+     },
+     "newName": {
+      "$ref": "#/properties/name",
+      "description": "New branch name for rename operation."
+     },
+     "startPoint": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Starting point (commit/branch) for new branch creation."
+     },
+     "force": {
+      "type": "boolean",
+      "default": false,
+      "description": "Force the operation, bypassing safety checks."
+     },
+     "all": {
+      "type": "boolean",
+      "default": false,
+      "description": "For list operation: show both local and remote branches."
+     },
+     "remote": {
+      "type": "boolean",
+      "default": false,
+      "description": "For list operation: show only remote branches."
+     },
+     "merged": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "$ref": "#/properties/startPoint"
+       }
+      ],
+      "description": "For list operation: show only branches merged into HEAD (true) or specified commit (string)."
+     },
+     "noMerged": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "$ref": "#/properties/startPoint"
+       }
+      ],
+      "description": "For list operation: show only branches not merged into HEAD (true) or specified commit (string)."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "description": "Indicates if the operation was successful."
+     },
+     "operation": {
+      "type": "string",
+      "enum": [
+       "list",
+       "create",
+       "delete",
+       "rename",
+       "show-current"
+      ]
+     },
+     "branches": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string",
+         "description": "Branch name."
+        },
+        "current": {
+         "type": "boolean",
+         "description": "True if this is the current branch."
+        },
+        "commitHash": {
+         "type": "string",
+         "description": "Commit hash the branch points to."
+        },
+        "upstream": {
+         "type": "string",
+         "description": "Upstream branch name if configured."
+        },
+        "ahead": {
+         "type": "integer",
+         "description": "Commits ahead of upstream."
+        },
+        "behind": {
+         "type": "integer",
+         "description": "Commits behind upstream."
+        }
+       },
+       "required": [
+        "name",
+        "current",
+        "commitHash"
+       ],
+       "additionalProperties": false
+      },
+      "description": "List of branches (for list operation)."
+     },
+     "currentBranch": {
+      "type": "string",
+      "description": "Name of current branch."
+     },
+     "message": {
+      "type": "string",
+      "description": "Success message for create/delete/rename operations."
+     }
+    },
+    "required": [
+     "success",
+     "operation"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   }
+  },
+  {
+   "name": "git_checkout",
+   "title": "Git Checkout",
+   "description": "Switch branches or restore working tree files. Can checkout an existing branch, create a new branch, or restore specific files.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "default": ".",
+      "description": "Path to the Git repository. Defaults to session working directory set via git_set_working_dir."
+     },
+     "target": {
+      "anyOf": [
+       {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 255,
+        "pattern": "^[^~^:?*\\[\\\\]+$",
+        "description": "Branch name (must follow git naming conventions)."
+       },
+       {
+        "type": "string",
+        "minLength": 1,
+        "description": "Commit reference: full/short hash, branch name, tag name, or relative ref (HEAD~1)."
+       }
+      ],
+      "description": "Branch name, commit hash, or tag to checkout."
+     },
+     "createBranch": {
+      "type": "boolean",
+      "default": false,
+      "description": "Create a new branch with the specified name."
+     },
+     "force": {
+      "type": "boolean",
+      "default": false,
+      "description": "Force the operation, bypassing safety checks."
+     },
+     "paths": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Specific file paths to checkout/restore (relative to repository root)."
+     },
+     "track": {
+      "type": "boolean",
+      "description": "Set up tracking relationship with remote branch when creating new branch."
+     }
+    },
+    "required": [
+     "target"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "description": "Indicates if the operation was successful."
+     },
+     "target": {
+      "type": "string",
+      "description": "Checked out branch or commit."
+     },
+     "branchCreated": {
+      "type": "boolean",
+      "description": "True if a new branch was created."
+     },
+     "filesModified": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Files that were modified during checkout."
+     }
+    },
+    "required": [
+     "success",
+     "target",
+     "branchCreated",
+     "filesModified"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   }
+  },
+  {
+   "name": "git_cherry_pick",
+   "title": "Git Cherry-Pick",
+   "description": "Cherry-pick commits from other branches. Apply specific commits to the current branch without merging entire branches.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "default": ".",
+      "description": "Path to the Git repository. Defaults to session working directory set via git_set_working_dir."
+     },
+     "commits": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1,
+       "description": "Commit reference: full/short hash, branch name, tag name, or relative ref (HEAD~1)."
+      },
+      "minItems": 1,
+      "description": "Commit hashes to cherry-pick."
+     },
+     "noCommit": {
+      "type": "boolean",
+      "default": false,
+      "description": "Don't create commit (stage changes only)."
+     },
+     "continueOperation": {
+      "type": "boolean",
+      "default": false,
+      "description": "Continue cherry-pick after resolving conflicts."
+     },
+     "abort": {
+      "type": "boolean",
+      "default": false,
+      "description": "Abort cherry-pick operation."
+     },
+     "mainline": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "description": "For merge commits, specify which parent to follow (1 for first parent, 2 for second, etc.)."
+     },
+     "strategy": {
+      "type": "string",
+      "enum": [
+       "ort",
+       "recursive",
+       "octopus",
+       "ours",
+       "subtree"
+      ],
+      "description": "Merge strategy to use for cherry-pick."
+     },
+     "signoff": {
+      "type": "boolean",
+      "default": false,
+      "description": "Add Signed-off-by line to the commit message."
+     }
+    },
+    "required": [
+     "commits"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "description": "Indicates if the operation was successful."
+     },
+     "pickedCommits": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Commits that were successfully cherry-picked."
+     },
+     "conflicts": {
+      "type": "boolean",
+      "description": "Whether operation had conflicts."
+     },
+     "conflictedFiles": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Files with conflicts that need resolution."
+     }
+    },
+    "required": [
+     "success",
+     "pickedCommits",
+     "conflicts",
+     "conflictedFiles"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   }
+  },
+  {
+   "name": "git_clean",
+   "title": "Git Clean",
+   "description": "Remove untracked files from the working directory. Requires force flag for safety. Use dry-run to preview files that would be removed.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "default": ".",
+      "description": "Path to the Git repository. Defaults to session working directory set via git_set_working_dir."
+     },
+     "force": {
+      "type": "boolean",
+      "default": false,
+      "description": "Force the operation, bypassing safety checks."
+     },
+     "dryRun": {
+      "type": "boolean",
+      "default": false,
+      "description": "Preview the operation without executing it."
+     },
+     "directories": {
+      "type": "boolean",
+      "default": false,
+      "description": "Remove untracked directories in addition to files."
+     },
+     "ignored": {
+      "type": "boolean",
+      "default": false,
+      "description": "Remove ignored files as well."
+     }
+    },
+    "required": [
+     "force"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "description": "Indicates if the operation was successful."
+     },
+     "filesRemoved": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "List of files that were removed."
+     },
+     "directoriesRemoved": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "List of directories that were removed."
+     },
+     "dryRun": {
+      "type": "boolean",
+      "description": "Whether this was a dry-run (preview only)."
+     }
+    },
+    "required": [
+     "success",
+     "filesRemoved",
+     "directoriesRemoved",
+     "dryRun"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   }
+  },
+  {
+   "name": "git_clear_working_dir",
+   "title": "Git Clear Working Directory",
+   "description": "Clear the session working directory setting. This resets the context without restarting the server. Subsequent git operations will require an explicit path parameter unless git_set_working_dir is called again.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "confirm": {
+      "type": "string",
+      "enum": [
+       "Y",
+       "y",
+       "Yes",
+       "yes"
+      ],
+      "description": "Explicit confirmation required to clear working directory. Accepted values: 'Y', 'y', 'Yes', or 'yes'."
+     }
+    },
+    "required": [
+     "confirm"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "description": "Indicates if the operation was successful."
+     },
+     "message": {
+      "type": "string",
+      "description": "Confirmation message."
+     },
+     "previousPath": {
+      "type": "string",
+      "description": "The working directory that was cleared (if one was set)."
+     }
+    },
+    "required": [
+     "success",
+     "message"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   }
+  },
+  {
+   "name": "git_clone",
+   "title": "Git Clone",
+   "description": "Clone a repository from a remote URL to a local path. Supports HTTP/HTTPS and SSH URLs, with optional shallow cloning.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "format": "uri",
+      "description": "Remote repository URL to clone from."
+     },
+     "localPath": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Local path where the repository should be cloned."
+     },
+     "branch": {
+      "type": "string",
+      "description": "Specific branch to clone (defaults to remote HEAD)."
+     },
+     "depth": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "description": "Create a shallow clone with history truncated to N commits."
+     },
+     "bare": {
+      "type": "boolean",
+      "default": false,
+      "description": "Create a bare repository (no working directory)."
+     },
+     "mirror": {
+      "type": "boolean",
+      "default": false,
+      "description": "Create a mirror clone (implies bare)."
+     }
+    },
+    "required": [
+     "url",
+     "localPath"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "description": "Indicates if the operation was successful."
+     },
+     "remoteUrl": {
+      "type": "string",
+      "description": "The remote URL that was cloned."
+     },
+     "localPath": {
+      "type": "string",
+      "description": "Local path where repository was cloned."
+     },
+     "branch": {
+      "type": "string",
+      "description": "The branch that was checked out."
+     },
+     "commitHash": {
+      "type": "string",
+      "description": "Current HEAD commit hash."
+     }
+    },
+    "required": [
+     "success",
+     "remoteUrl",
+     "localPath",
+     "branch"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   }
+  },
+  {
+   "name": "git_commit",
+   "title": "Git Commit",
+   "description": "Create a new commit with staged changes in the repository. Records a snapshot of the staging area with a commit message.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "default": ".",
+      "description": "Path to the Git repository. Defaults to session working directory set via git_set_working_dir."
+     },
+     "message": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 10000,
+      "description": "Commit message."
+     },
+     "author": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Author's name"
+       },
+       "email": {
+        "type": "string",
+        "format": "email",
+        "description": "Author's email address"
+       }
+      },
+      "required": [
+       "name",
+       "email"
+      ],
+      "additionalProperties": false,
+      "description": "Override commit author (defaults to git config)."
+     },
+     "amend": {
+      "type": "boolean",
+      "default": false,
+      "description": "Amend the previous commit instead of creating a new one. Use with caution."
+     },
+     "allowEmpty": {
+      "type": "boolean",
+      "default": false,
+      "description": "Allow creating a commit with no changes."
+     },
+     "sign": {
+      "type": "boolean",
+      "description": "Sign the commit/tag with GPG."
+     },
+     "noVerify": {
+      "type": "boolean",
+      "default": false,
+      "description": "Bypass pre-commit and commit-msg hooks."
+     },
+     "filesToStage": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "File paths to stage before committing (atomic stage+commit operation)."
+     },
+     "forceUnsignedOnFailure": {
+      "type": "boolean",
+      "default": false,
+      "description": "If GPG/SSH signing fails, retry the commit without signing instead of failing."
+     }
+    },
+    "required": [
+     "message"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "description": "Indicates if the operation was successful."
+     },
+     "commitHash": {
+      "type": "string",
+      "description": "SHA-1 hash of the created commit."
+     },
+     "message": {
+      "type": "string",
+      "description": "The commit message."
+     },
+     "author": {
+      "type": "string",
+      "description": "Author of the commit."
+     },
+     "timestamp": {
+      "type": "integer",
+      "description": "Unix timestamp when the commit was created."
+     },
+     "filesChanged": {
+      "type": "integer",
+      "description": "Number of files changed in this commit."
+     },
+     "committedFiles": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "List of files that were committed."
+     },
+     "insertions": {
+      "type": "integer",
+      "description": "Number of line insertions."
+     },
+     "deletions": {
+      "type": "integer",
+      "description": "Number of line deletions."
+     },
+     "status": {
+      "type": "object",
+      "properties": {
+       "current_branch": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "description": "Current branch name after commit."
+       },
+       "staged_changes": {
+        "type": "object",
+        "additionalProperties": {},
+        "description": "Remaining staged changes after commit."
+       },
+       "unstaged_changes": {
+        "type": "object",
+        "additionalProperties": {},
+        "description": "Unstaged changes after commit."
+       },
+       "untracked_files": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "description": "Untracked files after commit."
+       },
+       "conflicted_files": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "description": "Conflicted files after commit."
+       },
+       "is_clean": {
+        "type": "boolean",
+        "description": "Whether working directory is clean."
+       }
+      },
+      "required": [
+       "current_branch",
+       "staged_changes",
+       "unstaged_changes",
+       "untracked_files",
+       "conflicted_files",
+       "is_clean"
+      ],
+      "additionalProperties": false,
+      "description": "Repository status after the commit."
+     }
+    },
+    "required": [
+     "success",
+     "commitHash",
+     "message",
+     "author",
+     "timestamp",
+     "committedFiles",
+     "status"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   }
+  },
+  {
+   "name": "git_diff",
+   "title": "Git Diff",
+   "description": "View differences between commits, branches, or working tree. Shows changes in unified diff format.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "default": ".",
+      "description": "Path to the Git repository. Defaults to session working directory set via git_set_working_dir."
+     },
+     "target": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Target commit/branch to compare against. If not specified, shows unstaged changes in working tree."
+     },
+     "source": {
+      "$ref": "#/properties/target",
+      "description": "Source commit/branch to compare from. If target is specified but not source, compares target against working tree."
+     },
+     "paths": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Limit diff to specific file paths (relative to repository root)."
+     },
+     "staged": {
+      "type": "boolean",
+      "default": false,
+      "description": "Show diff of staged changes instead of unstaged."
+     },
+     "includeUntracked": {
+      "type": "boolean",
+      "default": false,
+      "description": "Include untracked files in the diff. Useful for reviewing all upcoming changes."
+     },
+     "nameOnly": {
+      "type": "boolean",
+      "default": false,
+      "description": "Show only names of changed files, not the diff content."
+     },
+     "stat": {
+      "type": "boolean",
+      "default": false,
+      "description": "Show diffstat (summary of changes) instead of full diff content."
+     },
+     "contextLines": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "default": 3,
+      "description": "Number of context lines to show around changes."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "description": "Indicates if the operation was successful."
+     },
+     "diff": {
+      "type": "string",
+      "description": "The diff output in unified diff format."
+     },
+     "filesChanged": {
+      "type": "integer",
+      "description": "Number of files with differences."
+     },
+     "insertions": {
+      "type": "integer",
+      "description": "Total number of line insertions."
+     },
+     "deletions": {
+      "type": "integer",
+      "description": "Total number of line deletions."
+     }
+    },
+    "required": [
+     "success",
+     "diff",
+     "filesChanged"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   }
+  },
+  {
+   "name": "git_fetch",
+   "title": "Git Fetch",
+   "description": "Fetch updates from a remote repository. Downloads objects and refs without merging them.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "default": ".",
+      "description": "Path to the Git repository. Defaults to session working directory set via git_set_working_dir."
+     },
+     "remote": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255,
+      "pattern": "^[a-zA-Z0-9._-]+$",
+      "description": "Remote name (default: origin)."
+     },
+     "prune": {
+      "type": "boolean",
+      "default": false,
+      "description": "Prune remote-tracking references that no longer exist on remote."
+     },
+     "tags": {
+      "type": "boolean",
+      "default": false,
+      "description": "Fetch all tags from the remote."
+     },
+     "depth": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "description": "Create a shallow clone with history truncated to N commits."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "description": "Indicates if the operation was successful."
+     },
+     "remote": {
+      "type": "string",
+      "description": "Remote name that was fetched from."
+     },
+     "fetchedRefs": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "References that were fetched from the remote."
+     },
+     "prunedRefs": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "References that were pruned (deleted locally)."
+     }
+    },
+    "required": [
+     "success",
+     "remote",
+     "fetchedRefs",
+     "prunedRefs"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   }
+  },
+  {
+   "name": "git_init",
+   "title": "Git Init",
+   "description": "Initialize a new Git repository at the specified path. Creates a .git directory and sets up the initial branch.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "default": ".",
+      "description": "Path to the Git repository. Defaults to session working directory set via git_set_working_dir."
+     },
+     "initialBranch": {
+      "type": "string",
+      "description": "Name of the initial branch (default: main)."
+     },
+     "bare": {
+      "type": "boolean",
+      "default": false,
+      "description": "Create a bare repository (no working directory)."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "description": "Indicates if the operation was successful."
+     },
+     "path": {
+      "type": "string",
+      "description": "Path where repository was initialized."
+     },
+     "initialBranch": {
+      "type": "string",
+      "description": "Name of the initial branch."
+     },
+     "isBare": {
+      "type": "boolean",
+      "description": "Whether this is a bare repository."
+     }
+    },
+    "required": [
+     "success",
+     "path",
+     "initialBranch",
+     "isBare"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   }
+  },
+  {
+   "name": "git_log",
+   "title": "Git Log",
+   "description": "View commit history with optional filtering by author, date range, file path, or commit message pattern.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "default": ".",
+      "description": "Path to the Git repository. Defaults to session working directory set via git_set_working_dir."
+     },
+     "maxCount": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 1000,
+      "description": "Maximum number of items to return (1-1000)."
+     },
+     "skip": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Number of items to skip for pagination."
+     },
+     "since": {
+      "type": "string",
+      "description": "Show commits more recent than a specific date (ISO 8601 format)."
+     },
+     "until": {
+      "type": "string",
+      "description": "Show commits older than a specific date (ISO 8601 format)."
+     },
+     "author": {
+      "type": "string",
+      "description": "Filter commits by author name or email pattern."
+     },
+     "grep": {
+      "type": "string",
+      "description": "Filter commits by message pattern (regex supported)."
+     },
+     "branch": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Show commits from a specific branch or ref (defaults to current branch)."
+     },
+     "filePath": {
+      "type": "string",
+      "description": "Show commits that affected a specific file path."
+     },
+     "oneline": {
+      "type": "boolean",
+      "default": false,
+      "description": "Show each commit on a single line (abbreviated output)."
+     },
+     "stat": {
+      "type": "boolean",
+      "default": false,
+      "description": "Include file change statistics for each commit."
+     },
+     "patch": {
+      "type": "boolean",
+      "default": false,
+      "description": "Include the full diff patch for each commit."
+     },
+     "showSignature": {
+      "type": "boolean",
+      "default": false,
+      "description": "Show GPG signature verification information for each commit."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "description": "Indicates if the operation was successful."
+     },
+     "commits": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "hash": {
+         "type": "string",
+         "description": "Full commit SHA-1 hash."
+        },
+        "shortHash": {
+         "type": "string",
+         "description": "Abbreviated commit hash (7 characters)."
+        },
+        "author": {
+         "type": "string",
+         "description": "Commit author name."
+        },
+        "authorEmail": {
+         "type": "string",
+         "description": "Commit author email."
+        },
+        "timestamp": {
+         "type": "integer",
+         "description": "Commit timestamp (Unix timestamp)."
+        },
+        "subject": {
+         "type": "string",
+         "description": "First line of the commit message."
+        },
+        "body": {
+         "type": "string",
+         "description": "Commit message body (if present)."
+        },
+        "parents": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         },
+         "description": "Parent commit hashes."
+        },
+        "refs": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         },
+         "description": "References (branches, tags) pointing to this commit."
+        }
+       },
+       "required": [
+        "hash",
+        "shortHash",
+        "author",
+        "authorEmail",
+        "timestamp",
+        "subject",
+        "parents"
+       ],
+       "additionalProperties": false
+      },
+      "description": "Array of commit objects."
+     },
+     "totalCount": {
+      "type": "integer",
+      "description": "Total number of commits returned (may be limited by maxCount)."
+     }
+    },
+    "required": [
+     "success",
+     "commits",
+     "totalCount"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   }
+  },
+  {
+   "name": "git_merge",
+   "title": "Git Merge",
+   "description": "Merge branches together. Integrates changes from another branch into the current branch with optional merge strategies.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "default": ".",
+      "description": "Path to the Git repository. Defaults to session working directory set via git_set_working_dir."
+     },
+     "branch": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255,
+      "pattern": "^[^~^:?*\\[\\\\]+$",
+      "description": "Branch to merge into current branch."
+     },
+     "strategy": {
+      "type": "string",
+      "enum": [
+       "ort",
+       "recursive",
+       "octopus",
+       "ours",
+       "subtree"
+      ],
+      "description": "Merge strategy to use (ort, recursive, octopus, ours, subtree)."
+     },
+     "noFastForward": {
+      "type": "boolean",
+      "default": false,
+      "description": "Prevent fast-forward merge (create merge commit)."
+     },
+     "squash": {
+      "type": "boolean",
+      "default": false,
+      "description": "Squash all commits from the branch into a single commit."
+     },
+     "message": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 10000,
+      "description": "Custom merge commit message."
+     },
+     "abort": {
+      "type": "boolean",
+      "default": false,
+      "description": "Abort an in-progress merge that has conflicts."
+     }
+    },
+    "required": [
+     "branch"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "description": "Indicates if the operation was successful."
+     },
+     "strategy": {
+      "type": "string",
+      "description": "Merge strategy used."
+     },
+     "fastForward": {
+      "type": "boolean",
+      "description": "Whether merge was fast-forward."
+     },
+     "conflicts": {
+      "type": "boolean",
+      "description": "Whether merge had conflicts."
+     },
+     "conflictedFiles": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Files with conflicts that need resolution."
+     },
+     "mergedFiles": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Files that were merged."
+     },
+     "message": {
+      "type": "string",
+      "description": "Merge commit message."
+     }
+    },
+    "required": [
+     "success",
+     "strategy",
+     "fastForward",
+     "conflicts",
+     "conflictedFiles",
+     "mergedFiles",
+     "message"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   }
+  },
+  {
+   "name": "git_pull",
+   "title": "Git Pull",
+   "description": "Pull changes from a remote repository. Fetches and integrates changes into the current branch.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "default": ".",
+      "description": "Path to the Git repository. Defaults to session working directory set via git_set_working_dir."
+     },
+     "remote": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255,
+      "pattern": "^[a-zA-Z0-9._-]+$",
+      "description": "Remote name (default: origin)."
+     },
+     "branch": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255,
+      "pattern": "^[^~^:?*\\[\\\\]+$",
+      "description": "Branch name (default: current branch)."
+     },
+     "rebase": {
+      "type": "boolean",
+      "default": false,
+      "description": "Use rebase instead of merge when integrating changes."
+     },
+     "fastForwardOnly": {
+      "type": "boolean",
+      "default": false,
+      "description": "Fail if can't fast-forward (no merge commit)."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "description": "Indicates if the operation was successful."
+     },
+     "remote": {
+      "type": "string",
+      "description": "Remote name that was pulled from."
+     },
+     "branch": {
+      "type": "string",
+      "description": "Branch that was pulled."
+     },
+     "strategy": {
+      "type": "string",
+      "enum": [
+       "merge",
+       "rebase",
+       "fast-forward"
+      ],
+      "description": "Integration strategy used."
+     },
+     "conflicts": {
+      "type": "boolean",
+      "description": "Whether pull had conflicts."
+     },
+     "filesChanged": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Files that were changed."
+     }
+    },
+    "required": [
+     "success",
+     "remote",
+     "branch",
+     "strategy",
+     "conflicts",
+     "filesChanged"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   }
+  },
+  {
+   "name": "git_push",
+   "title": "Git Push",
+   "description": "Push changes to a remote repository. Uploads local commits to the remote branch.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "default": ".",
+      "description": "Path to the Git repository. Defaults to session working directory set via git_set_working_dir."
+     },
+     "remote": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255,
+      "pattern": "^[a-zA-Z0-9._-]+$",
+      "description": "Remote name (default: origin)."
+     },
+     "branch": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255,
+      "pattern": "^[^~^:?*\\[\\\\]+$",
+      "description": "Branch name (default: current branch)."
+     },
+     "force": {
+      "type": "boolean",
+      "default": false,
+      "description": "Force push (overwrites remote history)."
+     },
+     "forceWithLease": {
+      "type": "boolean",
+      "default": false,
+      "description": "Safer force push - only succeeds if remote branch is at expected state."
+     },
+     "setUpstream": {
+      "type": "boolean",
+      "default": false,
+      "description": "Set upstream tracking relationship for the branch."
+     },
+     "tags": {
+      "type": "boolean",
+      "default": false,
+      "description": "Push all tags to the remote."
+     },
+     "dryRun": {
+      "type": "boolean",
+      "default": false,
+      "description": "Preview the operation without executing it."
+     },
+     "delete": {
+      "type": "boolean",
+      "default": false,
+      "description": "Delete the specified remote branch."
+     },
+     "remoteBranch": {
+      "$ref": "#/properties/branch",
+      "description": "Remote branch name to push to (if different from local branch name)."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "description": "Indicates if the operation was successful."
+     },
+     "remote": {
+      "type": "string",
+      "description": "Remote name that was pushed to."
+     },
+     "branch": {
+      "type": "string",
+      "description": "Branch that was pushed."
+     },
+     "upstreamSet": {
+      "type": "boolean",
+      "description": "Whether upstream tracking was set for the branch."
+     },
+     "pushedRefs": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "References that were successfully pushed."
+     },
+     "rejectedRefs": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "References that were rejected by the remote."
+     }
+    },
+    "required": [
+     "success",
+     "remote",
+     "branch",
+     "upstreamSet",
+     "pushedRefs",
+     "rejectedRefs"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   }
+  },
+  {
+   "name": "git_rebase",
+   "title": "Git Rebase",
+   "description": "Rebase commits onto another branch. Reapplies commits on top of another base tip for a cleaner history.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "default": ".",
+      "description": "Path to the Git repository. Defaults to session working directory set via git_set_working_dir."
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "start",
+       "continue",
+       "abort",
+       "skip"
+      ],
+      "default": "start",
+      "description": "Rebase operation mode: 'start', 'continue', 'abort', or 'skip'."
+     },
+     "upstream": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Upstream branch to rebase onto (required for start mode)."
+     },
+     "branch": {
+      "$ref": "#/properties/upstream",
+      "description": "Branch to rebase (default: current branch)."
+     },
+     "interactive": {
+      "type": "boolean",
+      "default": false,
+      "description": "Interactive rebase (not supported in all providers)."
+     },
+     "onto": {
+      "$ref": "#/properties/upstream",
+      "description": "Rebase onto different commit than upstream."
+     },
+     "preserve": {
+      "type": "boolean",
+      "default": false,
+      "description": "Preserve merge commits during rebase."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "description": "Indicates if the operation was successful."
+     },
+     "conflicts": {
+      "type": "boolean",
+      "description": "Whether rebase had conflicts."
+     },
+     "conflictedFiles": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Files with conflicts that need resolution."
+     },
+     "rebasedCommits": {
+      "type": "integer",
+      "description": "Number of commits that were rebased."
+     },
+     "currentCommit": {
+      "type": "string",
+      "description": "Current commit hash if rebase stopped due to conflict."
+     }
+    },
+    "required": [
+     "success",
+     "conflicts",
+     "conflictedFiles",
+     "rebasedCommits"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   }
+  },
+  {
+   "name": "git_reflog",
+   "title": "Git Reflog",
+   "description": "View the reference logs (reflog) to track when branch tips and other references were updated. Useful for recovering lost commits.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "default": ".",
+      "description": "Path to the Git repository. Defaults to session working directory set via git_set_working_dir."
+     },
+     "ref": {
+      "type": "string",
+      "description": "Show reflog for specific reference (default: HEAD)."
+     },
+     "maxCount": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 1000,
+      "description": "Maximum number of items to return (1-1000)."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "description": "Indicates if the operation was successful."
+     },
+     "ref": {
+      "type": "string",
+      "description": "The reference that was queried."
+     },
+     "entries": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "hash": {
+         "type": "string",
+         "description": "Commit hash for this reflog entry."
+        },
+        "refName": {
+         "type": "string",
+         "description": "Reference name (e.g., HEAD@{0}, main@{1})."
+        },
+        "action": {
+         "type": "string",
+         "description": "Action that caused this reflog entry (commit, checkout, etc.)."
+        },
+        "message": {
+         "type": "string",
+         "description": "Detailed message describing the action."
+        },
+        "timestamp": {
+         "type": "integer",
+         "description": "Unix timestamp when this action occurred."
+        }
+       },
+       "required": [
+        "hash",
+        "refName",
+        "action",
+        "message",
+        "timestamp"
+       ],
+       "additionalProperties": false
+      },
+      "description": "Array of reflog entries in reverse chronological order."
+     },
+     "totalEntries": {
+      "type": "integer",
+      "description": "Total number of reflog entries."
+     }
+    },
+    "required": [
+     "success",
+     "ref",
+     "entries",
+     "totalEntries"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   }
+  },
+  {
+   "name": "git_remote",
+   "title": "Git Remote",
+   "description": "Manage remote repositories: list remotes, add new remotes, remove remotes, rename remotes, or get/set remote URLs.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "default": ".",
+      "description": "Path to the Git repository. Defaults to session working directory set via git_set_working_dir."
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "list",
+       "add",
+       "remove",
+       "rename",
+       "get-url",
+       "set-url"
+      ],
+      "default": "list",
+      "description": "The remote operation to perform."
+     },
+     "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255,
+      "pattern": "^[a-zA-Z0-9._-]+$",
+      "description": "Remote name for add/remove/rename/get-url/set-url operations."
+     },
+     "url": {
+      "type": "string",
+      "format": "uri",
+      "description": "Remote URL for add/set-url operations."
+     },
+     "newName": {
+      "$ref": "#/properties/name",
+      "description": "New remote name for rename operation."
+     },
+     "push": {
+      "type": "boolean",
+      "default": false,
+      "description": "Set push URL separately (for set-url operation)."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "description": "Indicates if the operation was successful."
+     },
+     "mode": {
+      "type": "string",
+      "description": "Operation mode that was performed."
+     },
+     "remotes": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string",
+         "description": "Remote name."
+        },
+        "fetchUrl": {
+         "type": "string",
+         "description": "Fetch URL."
+        },
+        "pushUrl": {
+         "type": "string",
+         "description": "Push URL (may differ from fetch URL)."
+        }
+       },
+       "required": [
+        "name",
+        "fetchUrl",
+        "pushUrl"
+       ],
+       "additionalProperties": false
+      },
+      "description": "List of remotes (for list mode)."
+     },
+     "added": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "url": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "name",
+       "url"
+      ],
+      "additionalProperties": false,
+      "description": "Added remote (for add mode)."
+     },
+     "removed": {
+      "type": "string",
+      "description": "Removed remote name (for remove mode)."
+     },
+     "renamed": {
+      "type": "object",
+      "properties": {
+       "from": {
+        "type": "string"
+       },
+       "to": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "from",
+       "to"
+      ],
+      "additionalProperties": false,
+      "description": "Rename information (for rename mode)."
+     }
+    },
+    "required": [
+     "success",
+     "mode"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   }
+  },
+  {
+   "name": "git_reset",
+   "title": "Git Reset",
+   "description": "Reset current HEAD to specified state. Can be used to unstage files (soft), discard commits (mixed), or discard all changes (hard).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "default": ".",
+      "description": "Path to the Git repository. Defaults to session working directory set via git_set_working_dir."
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "soft",
+       "mixed",
+       "hard",
+       "merge",
+       "keep"
+      ],
+      "default": "mixed",
+      "description": "Reset mode: soft (keep changes staged), mixed (unstage changes), hard (discard all changes), merge (reset and merge), keep (reset but keep local changes)."
+     },
+     "target": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Target commit to reset to (default: HEAD)."
+     },
+     "paths": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Specific file paths to reset (leaves HEAD unchanged)."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "description": "Indicates if the operation was successful."
+     },
+     "mode": {
+      "type": "string",
+      "description": "Reset mode that was used."
+     },
+     "target": {
+      "type": "string",
+      "description": "Target commit that was reset to."
+     },
+     "filesReset": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Files that were affected by the reset."
+     }
+    },
+    "required": [
+     "success",
+     "mode",
+     "target",
+     "filesReset"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   }
+  },
+  {
+   "name": "git_set_working_dir",
+   "title": "Git Set Working Directory",
+   "description": "Set the session working directory for all git operations. This allows subsequent git commands to omit the path parameter and use this directory as the default.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Absolute path to the git repository to use as the working directory."
+     },
+     "validateGitRepo": {
+      "type": "boolean",
+      "default": true,
+      "description": "Validate that the path is a Git repository."
+     },
+     "initializeIfNotPresent": {
+      "type": "boolean",
+      "default": false,
+      "description": "If not a Git repository, initialize it with 'git init'."
+     },
+     "includeContext": {
+      "type": "boolean",
+      "default": true,
+      "description": "Include repository context (status, branches, remotes, recent commits) in the response. Provides immediate understanding of repository state."
+     }
+    },
+    "required": [
+     "path"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "description": "Indicates if the operation was successful."
+     },
+     "path": {
+      "type": "string",
+      "description": "The working directory that was set."
+     },
+     "message": {
+      "type": "string",
+      "description": "Confirmation message."
+     },
+     "repositoryContext": {
+      "type": "object",
+      "properties": {
+       "status": {
+        "type": "object",
+        "properties": {
+         "branch": {
+          "type": [
+           "string",
+           "null"
+          ],
+          "description": "Current branch name (null if detached HEAD)."
+         },
+         "isClean": {
+          "type": "boolean",
+          "description": "True if working directory is clean."
+         },
+         "stagedCount": {
+          "type": "integer",
+          "description": "Number of staged files ready for commit."
+         },
+         "unstagedCount": {
+          "type": "integer",
+          "description": "Number of files with unstaged changes."
+         },
+         "untrackedCount": {
+          "type": "integer",
+          "description": "Number of untracked files."
+         },
+         "conflictsCount": {
+          "type": "integer",
+          "description": "Number of files with merge conflicts."
+         }
+        },
+        "required": [
+         "branch",
+         "isClean",
+         "stagedCount",
+         "unstagedCount",
+         "untrackedCount",
+         "conflictsCount"
+        ],
+        "additionalProperties": false,
+        "description": "Current repository working tree status."
+       },
+       "branches": {
+        "type": "object",
+        "properties": {
+         "current": {
+          "type": [
+           "string",
+           "null"
+          ],
+          "description": "Current branch name (null if detached HEAD)."
+         },
+         "totalLocal": {
+          "type": "integer",
+          "description": "Total number of local branches."
+         },
+         "totalRemote": {
+          "type": "integer",
+          "description": "Total number of remote-tracking branches."
+         },
+         "upstream": {
+          "type": "string",
+          "description": "Upstream branch name if current branch is tracking one."
+         },
+         "ahead": {
+          "type": "integer",
+          "description": "Commits ahead of upstream (if tracking)."
+         },
+         "behind": {
+          "type": "integer",
+          "description": "Commits behind upstream (if tracking)."
+         }
+        },
+        "required": [
+         "current",
+         "totalLocal",
+         "totalRemote"
+        ],
+        "additionalProperties": false,
+        "description": "Branch information and tracking status."
+       },
+       "remotes": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "name": {
+           "type": "string",
+           "description": "Remote name."
+          },
+          "fetchUrl": {
+           "type": "string",
+           "description": "Fetch URL."
+          },
+          "pushUrl": {
+           "type": "string",
+           "description": "Push URL (may differ from fetch)."
+          }
+         },
+         "required": [
+          "name",
+          "fetchUrl",
+          "pushUrl"
+         ],
+         "additionalProperties": false
+        },
+        "description": "Configured remote repositories."
+       },
+       "recentCommits": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "hash": {
+           "type": "string",
+           "description": "Commit hash (short form)."
+          },
+          "author": {
+           "type": "string",
+           "description": "Commit author name."
+          },
+          "date": {
+           "type": "string",
+           "description": "Commit date (ISO 8601 format)."
+          },
+          "message": {
+           "type": "string",
+           "description": "Commit message (first line)."
+          }
+         },
+         "required": [
+          "hash",
+          "author",
+          "date",
+          "message"
+         ],
+         "additionalProperties": false
+        },
+        "description": "Recent commits (up to 5 most recent)."
+       }
+      },
+      "required": [
+       "status",
+       "branches",
+       "remotes",
+       "recentCommits"
+      ],
+      "additionalProperties": false,
+      "description": "Rich repository context including status, branches, remotes, and recent history. Only included when includeContext is true."
+     }
+    },
+    "required": [
+     "success",
+     "path",
+     "message"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   }
+  },
+  {
+   "name": "git_show",
+   "title": "Git Show",
+   "description": "Show details of a git object (commit, tree, blob, or tag). Displays commit information and the diff of changes introduced.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "default": ".",
+      "description": "Path to the Git repository. Defaults to session working directory set via git_set_working_dir."
+     },
+     "object": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Git object to show (commit hash, branch, tag, tree, or blob)."
+     },
+     "format": {
+      "type": "string",
+      "enum": [
+       "raw",
+       "json"
+      ],
+      "description": "Output format for the git object."
+     },
+     "stat": {
+      "type": "boolean",
+      "default": false,
+      "description": "Show diffstat instead of full diff."
+     },
+     "filePath": {
+      "type": "string",
+      "description": "View specific file at a given commit reference. When provided, shows the file content from the specified object."
+     }
+    },
+    "required": [
+     "object"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "description": "Indicates if the operation was successful."
+     },
+     "object": {
+      "type": "string",
+      "description": "Object identifier."
+     },
+     "type": {
+      "type": "string",
+      "enum": [
+       "commit",
+       "tag",
+       "tree",
+       "blob"
+      ],
+      "description": "Type of git object shown."
+     },
+     "content": {
+      "type": "string",
+      "description": "Formatted output showing the object details."
+     },
+     "metadata": {
+      "type": "object",
+      "additionalProperties": {},
+      "description": "Additional metadata about the object."
+     }
+    },
+    "required": [
+     "success",
+     "object",
+     "type",
+     "content"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   }
+  },
+  {
+   "name": "git_stash",
+   "title": "Git Stash",
+   "description": "Manage stashes: list stashes, save current changes (push), restore changes (pop/apply), or remove stashes (drop/clear).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "default": ".",
+      "description": "Path to the Git repository. Defaults to session working directory set via git_set_working_dir."
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "list",
+       "push",
+       "pop",
+       "apply",
+       "drop",
+       "clear"
+      ],
+      "default": "list",
+      "description": "The stash operation to perform."
+     },
+     "message": {
+      "type": "string",
+      "description": "Stash message description (for push operation)."
+     },
+     "stashRef": {
+      "type": "string",
+      "description": "Stash reference like stash@{0} (for pop/apply/drop operations)."
+     },
+     "includeUntracked": {
+      "type": "boolean",
+      "default": false,
+      "description": "Include untracked files in the stash (for push operation)."
+     },
+     "keepIndex": {
+      "type": "boolean",
+      "default": false,
+      "description": "Don't revert staged changes (for push operation)."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "description": "Indicates if the operation was successful."
+     },
+     "mode": {
+      "type": "string",
+      "description": "Operation mode that was performed."
+     },
+     "stashes": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "ref": {
+         "type": "string",
+         "description": "Stash reference (e.g., stash@{0})."
+        },
+        "index": {
+         "type": "integer",
+         "description": "Stash index number."
+        },
+        "branch": {
+         "type": "string",
+         "description": "Branch name when stashed."
+        },
+        "description": {
+         "type": "string",
+         "description": "Stash description."
+        },
+        "timestamp": {
+         "type": "integer",
+         "description": "Unix timestamp when stashed."
+        }
+       },
+       "required": [
+        "ref",
+        "index",
+        "branch",
+        "description",
+        "timestamp"
+       ],
+       "additionalProperties": false
+      },
+      "description": "List of stashes (for list mode)."
+     },
+     "created": {
+      "type": "string",
+      "description": "Created stash reference (for push mode)."
+     },
+     "applied": {
+      "type": "string",
+      "description": "Applied stash reference (for pop/apply mode)."
+     },
+     "dropped": {
+      "type": "string",
+      "description": "Dropped stash reference (for drop mode)."
+     },
+     "conflicts": {
+      "type": "boolean",
+      "description": "Whether operation had conflicts."
+     }
+    },
+    "required": [
+     "success",
+     "mode"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   }
+  },
+  {
+   "name": "git_status",
+   "title": "Git Status",
+   "description": "Show the working tree status including staged, unstaged, and untracked files.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "default": ".",
+      "description": "Path to the Git repository. Defaults to session working directory set via git_set_working_dir."
+     },
+     "includeUntracked": {
+      "type": "boolean",
+      "default": true,
+      "description": "Include untracked files in the output."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "description": "Indicates if the operation was successful."
+     },
+     "currentBranch": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "Current branch name."
+     },
+     "isClean": {
+      "type": "boolean",
+      "description": "True if working directory is clean."
+     },
+     "stagedChanges": {
+      "type": "object",
+      "properties": {
+       "added": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "description": "Files added to the index (staged)."
+       },
+       "modified": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "description": "Files modified and staged."
+       },
+       "deleted": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "description": "Files deleted and staged."
+       },
+       "renamed": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "description": "Files renamed and staged."
+       },
+       "copied": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "description": "Files copied and staged."
+       }
+      },
+      "additionalProperties": false,
+      "description": "Changes that have been staged for the next commit."
+     },
+     "unstagedChanges": {
+      "type": "object",
+      "properties": {
+       "added": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "description": "Files added but not staged."
+       },
+       "modified": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "description": "Files modified but not staged."
+       },
+       "deleted": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "description": "Files deleted but not staged."
+       }
+      },
+      "additionalProperties": false,
+      "description": "Changes in the working directory that have not been staged."
+     },
+     "untrackedFiles": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Files in the working directory not tracked by git."
+     },
+     "conflictedFiles": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Files with merge conflicts that need resolution."
+     }
+    },
+    "required": [
+     "success",
+     "currentBranch",
+     "isClean",
+     "stagedChanges",
+     "unstagedChanges",
+     "untrackedFiles",
+     "conflictedFiles"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   }
+  },
+  {
+   "name": "git_tag",
+   "title": "Git Tag",
+   "description": "Manage tags: list all tags, create a new tag, or delete a tag. Tags are used to mark specific points in history (releases, milestones).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "default": ".",
+      "description": "Path to the Git repository. Defaults to session working directory set via git_set_working_dir."
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "list",
+       "create",
+       "delete"
+      ],
+      "default": "list",
+      "description": "The tag operation to perform."
+     },
+     "tagName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255,
+      "pattern": "^[^~^:?*\\[\\\\]+$",
+      "description": "Tag name for create/delete operations."
+     },
+     "commit": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Commit to tag (default: HEAD for create operation)."
+     },
+     "message": {
+      "type": "string",
+      "description": "Tag message (creates annotated tag)."
+     },
+     "annotated": {
+      "type": "boolean",
+      "default": false,
+      "description": "Create annotated tag with message."
+     },
+     "force": {
+      "type": "boolean",
+      "default": false,
+      "description": "Force tag creation/deletion (overwrite existing)."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "description": "Indicates if the operation was successful."
+     },
+     "mode": {
+      "type": "string",
+      "description": "Operation mode that was performed."
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string",
+         "description": "Tag name."
+        },
+        "commit": {
+         "type": "string",
+         "description": "Commit hash the tag points to."
+        },
+        "message": {
+         "type": "string",
+         "description": "Tag message (for annotated tags)."
+        },
+        "tagger": {
+         "type": "string",
+         "description": "Tagger name and email."
+        },
+        "timestamp": {
+         "type": "integer",
+         "description": "Tag creation timestamp."
+        }
+       },
+       "required": [
+        "name",
+        "commit"
+       ],
+       "additionalProperties": false
+      },
+      "description": "List of tags (for list mode)."
+     },
+     "created": {
+      "type": "string",
+      "description": "Created tag name (for create mode)."
+     },
+     "deleted": {
+      "type": "string",
+      "description": "Deleted tag name (for delete mode)."
+     }
+    },
+    "required": [
+     "success",
+     "mode"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   }
+  },
+  {
+   "name": "git_worktree",
+   "title": "Git Worktree",
+   "description": "Manage multiple working trees: list worktrees, add new worktrees for parallel work, remove worktrees, or move worktrees to new locations.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "default": ".",
+      "description": "Path to the Git repository. Defaults to session working directory set via git_set_working_dir."
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "list",
+       "add",
+       "remove",
+       "move",
+       "prune"
+      ],
+      "default": "list",
+      "description": "The worktree operation to perform."
+     },
+     "worktreePath": {
+      "type": "string",
+      "description": "Path for the new worktree (for add/move operations)."
+     },
+     "branch": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255,
+      "pattern": "^[^~^:?*\\[\\\\]+$",
+      "description": "Branch to checkout in the new worktree (for add operation)."
+     },
+     "commitish": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Commit/branch to base the worktree on (for add operation)."
+     },
+     "force": {
+      "type": "boolean",
+      "default": false,
+      "description": "Force operation (for remove operation with uncommitted changes)."
+     },
+     "newPath": {
+      "type": "string",
+      "description": "New path for the worktree (for move operation)."
+     },
+     "detach": {
+      "type": "boolean",
+      "default": false,
+      "description": "Create worktree with detached HEAD (for add operation)."
+     },
+     "verbose": {
+      "type": "boolean",
+      "default": false,
+      "description": "Provide detailed output for worktree operations."
+     },
+     "dryRun": {
+      "type": "boolean",
+      "default": false,
+      "description": "Preview the operation without executing it (for prune operation)."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "description": "Indicates if the operation was successful."
+     },
+     "mode": {
+      "type": "string",
+      "description": "Operation mode that was performed."
+     },
+     "worktrees": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "path": {
+         "type": "string",
+         "description": "Absolute path to the worktree."
+        },
+        "head": {
+         "type": "string",
+         "description": "HEAD commit hash in this worktree."
+        },
+        "branch": {
+         "type": "string",
+         "description": "Branch checked out (if not detached)."
+        },
+        "bare": {
+         "type": "boolean",
+         "description": "Whether worktree is bare."
+        },
+        "detached": {
+         "type": "boolean",
+         "description": "Whether HEAD is detached."
+        },
+        "locked": {
+         "type": "boolean",
+         "description": "Whether the worktree is locked."
+        },
+        "prunable": {
+         "type": "boolean",
+         "description": "Whether the worktree can be pruned."
+        }
+       },
+       "required": [
+        "path",
+        "head",
+        "bare",
+        "detached",
+        "locked",
+        "prunable"
+       ],
+       "additionalProperties": false
+      },
+      "description": "List of worktrees (for list mode)."
+     },
+     "added": {
+      "type": "string",
+      "description": "Added worktree path (for add mode)."
+     },
+     "removed": {
+      "type": "string",
+      "description": "Removed worktree path (for remove mode)."
+     },
+     "moved": {
+      "type": "object",
+      "properties": {
+       "from": {
+        "type": "string"
+       },
+       "to": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "from",
+       "to"
+      ],
+      "additionalProperties": false,
+      "description": "Move operation info (for move mode)."
+     },
+     "pruned": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Pruned worktree paths (for prune mode)."
+     }
+    },
+    "required": [
+     "success",
+     "mode"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   }
+  },
+  {
+   "name": "git_wrapup_instructions",
+   "title": "Git Wrap-up Instructions",
+   "description": "Provides the user's desired Git wrap-up workflow and instructions. Returns custom workflow steps (if configured) or default best practices for reviewing, documenting, and committing changes. Includes current repository status to guide next actions.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "acknowledgement": {
+      "type": "string",
+      "enum": [
+       "Y",
+       "y",
+       "Yes",
+       "yes"
+      ],
+      "description": "Acknowledgement to initiate the wrap-up workflow."
+     },
+     "updateAgentMetaFiles": {
+      "type": "string",
+      "enum": [
+       "Y",
+       "y",
+       "Yes",
+       "yes"
+      ],
+      "description": "Include an instruction to update agent-specific meta files."
+     },
+     "createTag": {
+      "type": "boolean",
+      "description": "If true, instructs the agent to create a Git tag after committing all changes. Only set to true if given permission to do so."
+     }
+    },
+    "required": [
+     "acknowledgement"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "readOnlyHint": true
+   },
+   "outputSchema": {
+    "type": "object",
+    "properties": {
+     "instructions": {
+      "type": "string",
+      "description": "The set of instructions for the wrap-up workflow."
+     },
+     "gitStatus": {
+      "type": "object",
+      "properties": {
+       "branch": {
+        "type": "string",
+        "description": "Current branch name."
+       },
+       "staged": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "description": "Files staged for commit."
+       },
+       "unstaged": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "description": "Files with unstaged changes."
+       },
+       "untracked": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "description": "Untracked files."
+       }
+      },
+      "required": [
+       "branch",
+       "staged",
+       "unstaged",
+       "untracked"
+      ],
+      "additionalProperties": false,
+      "description": "The current structured git status."
+     },
+     "gitStatusError": {
+      "type": "string",
+      "description": "Any error message if getting git status failed."
+     }
+    },
+    "required": [
+     "instructions"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   }
+  }
+ ]
+}

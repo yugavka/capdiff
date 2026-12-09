@@ -1,0 +1,241 @@
+{
+ "server": "gitlab-zereight",
+ "package": "@zereight/mcp-gitlab@1.0.71",
+ "tools": [
+  {
+   "name": "create_or_update_file",
+   "description": "Create or update a single file in a GitLab project",
+   "inputSchema": {}
+  },
+  {
+   "name": "search_repositories",
+   "description": "Search for GitLab projects",
+   "inputSchema": {}
+  },
+  {
+   "name": "create_repository",
+   "description": "Create a new GitLab project",
+   "inputSchema": {}
+  },
+  {
+   "name": "get_file_contents",
+   "description": "Get the contents of a file or directory from a GitLab project",
+   "inputSchema": {}
+  },
+  {
+   "name": "push_files",
+   "description": "Push multiple files to a GitLab project in a single commit",
+   "inputSchema": {}
+  },
+  {
+   "name": "create_issue",
+   "description": "Create a new issue in a GitLab project",
+   "inputSchema": {}
+  },
+  {
+   "name": "create_merge_request",
+   "description": "Create a new merge request in a GitLab project",
+   "inputSchema": {}
+  },
+  {
+   "name": "fork_repository",
+   "description": "Fork a GitLab project to your account or specified namespace",
+   "inputSchema": {}
+  },
+  {
+   "name": "create_branch",
+   "description": "Create a new branch in a GitLab project",
+   "inputSchema": {}
+  },
+  {
+   "name": "get_merge_request",
+   "description": "Get details of a merge request (Either mergeRequestIid or branchName must be provided)",
+   "inputSchema": {}
+  },
+  {
+   "name": "get_merge_request_diffs",
+   "description": "Get the changes/diffs of a merge request (Either mergeRequestIid or branchName must be provided)",
+   "inputSchema": {}
+  },
+  {
+   "name": "list_merge_request_diffs",
+   "description": "List merge request diffs with pagination support (Either mergeRequestIid or branchName must be provided)",
+   "inputSchema": {}
+  },
+  {
+   "name": "get_branch_diffs",
+   "description": "Get the changes/diffs between two branches or commits in a GitLab project",
+   "inputSchema": {}
+  },
+  {
+   "name": "update_merge_request",
+   "description": "Update a merge request (Either mergeRequestIid or branchName must be provided)",
+   "inputSchema": {}
+  },
+  {
+   "name": "create_note",
+   "description": "Create a new note (comment) to an issue or merge request",
+   "inputSchema": {}
+  },
+  {
+   "name": "create_merge_request_thread",
+   "description": "Create a new thread on a merge request",
+   "inputSchema": {}
+  },
+  {
+   "name": "mr_discussions",
+   "description": "List discussion items for a merge request",
+   "inputSchema": {}
+  },
+  {
+   "name": "update_merge_request_note",
+   "description": "Modify an existing merge request thread note",
+   "inputSchema": {}
+  },
+  {
+   "name": "create_merge_request_note",
+   "description": "Add a new note to an existing merge request thread",
+   "inputSchema": {}
+  },
+  {
+   "name": "update_issue_note",
+   "description": "Modify an existing issue thread note",
+   "inputSchema": {}
+  },
+  {
+   "name": "create_issue_note",
+   "description": "Add a new note to an existing issue thread",
+   "inputSchema": {}
+  },
+  {
+   "name": "list_issues",
+   "description": "List issues in a GitLab project with filtering options",
+   "inputSchema": {}
+  },
+  {
+   "name": "get_issue",
+   "description": "Get details of a specific issue in a GitLab project",
+   "inputSchema": {}
+  },
+  {
+   "name": "update_issue",
+   "description": "Update an issue in a GitLab project",
+   "inputSchema": {}
+  },
+  {
+   "name": "delete_issue",
+   "description": "Delete an issue from a GitLab project",
+   "inputSchema": {}
+  },
+  {
+   "name": "list_issue_links",
+   "description": "List all issue links for a specific issue",
+   "inputSchema": {}
+  },
+  {
+   "name": "list_issue_discussions",
+   "description": "List discussions for an issue in a GitLab project",
+   "inputSchema": {}
+  },
+  {
+   "name": "get_issue_link",
+   "description": "Get a specific issue link",
+   "inputSchema": {}
+  },
+  {
+   "name": "create_issue_link",
+   "description": "Create an issue link between two issues",
+   "inputSchema": {}
+  },
+  {
+   "name": "delete_issue_link",
+   "description": "Delete an issue link",
+   "inputSchema": {}
+  },
+  {
+   "name": "list_namespaces",
+   "description": "List all namespaces available to the current user",
+   "inputSchema": {}
+  },
+  {
+   "name": "get_namespace",
+   "description": "Get details of a namespace by ID or path",
+   "inputSchema": {}
+  },
+  {
+   "name": "verify_namespace",
+   "description": "Verify if a namespace path exists",
+   "inputSchema": {}
+  },
+  {
+   "name": "get_project",
+   "description": "Get details of a specific project",
+   "inputSchema": {}
+  },
+  {
+   "name": "list_projects",
+   "description": "List projects accessible by the current user",
+   "inputSchema": {}
+  },
+  {
+   "name": "list_labels",
+   "description": "List labels for a project",
+   "inputSchema": {}
+  },
+  {
+   "name": "get_label",
+   "description": "Get a single label from a project",
+   "inputSchema": {}
+  },
+  {
+   "name": "create_label",
+   "description": "Create a new label in a project",
+   "inputSchema": {}
+  },
+  {
+   "name": "update_label",
+   "description": "Update an existing label in a project",
+   "inputSchema": {}
+  },
+  {
+   "name": "delete_label",
+   "description": "Delete a label from a project",
+   "inputSchema": {}
+  },
+  {
+   "name": "list_group_projects",
+   "description": "List projects in a GitLab group with filtering options",
+   "inputSchema": {}
+  },
+  {
+   "name": "get_repository_tree",
+   "description": "Get the repository tree for a GitLab project (list files and directories)",
+   "inputSchema": {}
+  },
+  {
+   "name": "list_merge_requests",
+   "description": "List merge requests in a GitLab project with filtering options",
+   "inputSchema": {}
+  },
+  {
+   "name": "get_users",
+   "description": "Get GitLab user details by usernames",
+   "inputSchema": {}
+  },
+  {
+   "name": "list_commits",
+   "description": "List repository commits with filtering options",
+   "inputSchema": {}
+  },
+  {
+   "name": "get_commit",
+   "description": "Get details of a specific commit",
+   "inputSchema": {}
+  },
+  {
+   "name": "get_commit_diff",
+   "description": "Get changes/diffs of a specific commit",
+   "inputSchema": {}
+  }
+ ]
+}

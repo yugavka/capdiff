@@ -1,0 +1,1618 @@
+{
+ "server": "webflow",
+ "package": "webflow-mcp-server@0.6.0",
+ "tools": [
+  {
+   "name": "ask_webflow_ai",
+   "description": "Ask Webflow AI about anything related to Webflow API.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "message": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "message"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "collections_list",
+   "description": "List all CMS collections in a site. Returns collection metadata including IDs, names, and schemas.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "site_id": {
+      "type": "string",
+      "description": "Unique identifier for the Site."
+     }
+    },
+    "required": [
+     "site_id"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "collections_get",
+   "description": "Get detailed information about a specific CMS collection including its schema and field definitions.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "collection_id": {
+      "type": "string",
+      "description": "Unique identifier for the Collection."
+     }
+    },
+    "required": [
+     "collection_id"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "collections_create",
+   "description": "Create a new CMS collection in a site with specified name and schema.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "site_id": {
+      "type": "string",
+      "description": "Unique identifier for the Site."
+     },
+     "request": {
+      "type": "object",
+      "properties": {
+       "displayName": {
+        "type": "string",
+        "description": "Name of the collection. Each collection must have a unique name within the site."
+       },
+       "singularName": {
+        "type": "string",
+        "description": "Singular name of the collection."
+       },
+       "slug": {
+        "type": "string",
+        "description": "Slug of the collection in the site URL structure. "
+       }
+      },
+      "required": [
+       "displayName",
+       "singularName"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "site_id",
+     "request"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "collection_fields_create_static",
+   "description": "Create a new static field in a CMS collection (e.g., text, number, date, etc.).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "collection_id": {
+      "type": "string",
+      "description": "Unique identifier for the Collection."
+     },
+     "request": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "description": "Unique identifier for the Field."
+       },
+       "isEditable": {
+        "type": "boolean",
+        "description": "Indicates if the field is editable."
+       },
+       "isRequired": {
+        "type": "boolean",
+        "description": "Indicates if the field is required."
+       },
+       "type": {
+        "type": "string",
+        "enum": [
+         "Color",
+         "DateTime",
+         "Email",
+         "File",
+         "Image",
+         "Link",
+         "MultiImage",
+         "Number",
+         "Phone",
+         "PlainText",
+         "RichText",
+         "Switch",
+         "Video"
+        ],
+        "description": "Type of the field. Choose of these appropriate field types."
+       },
+       "displayName": {
+        "type": "string",
+        "description": "Name of the field."
+       },
+       "helpText": {
+        "type": "string",
+        "description": "Help text for the field."
+       }
+      },
+      "required": [
+       "type",
+       "displayName"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "collection_id",
+     "request"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "collection_fields_create_option",
+   "description": "Create a new option field in a CMS collection with predefined choices.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "collection_id": {
+      "type": "string",
+      "description": "Unique identifier for the Collection."
+     },
+     "request": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "description": "Unique identifier for the Field."
+       },
+       "isEditable": {
+        "type": "boolean",
+        "description": "Indicates if the field is editable."
+       },
+       "isRequired": {
+        "type": "boolean",
+        "description": "Indicates if the field is required."
+       },
+       "type": {
+        "type": "string",
+        "const": "Option",
+        "description": "Type of the field. Set this to \"Option\"."
+       },
+       "displayName": {
+        "type": "string",
+        "description": "Name of the field."
+       },
+       "helpText": {
+        "type": "string",
+        "description": "Help text for the field."
+       },
+       "metadata": {
+        "type": "object",
+        "properties": {
+         "options": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "name": {
+             "type": "string",
+             "description": "Name of the option."
+            },
+            "id": {
+             "type": "string",
+             "description": "Unique identifier for the option."
+            }
+           },
+           "required": [
+            "name"
+           ],
+           "additionalProperties": false,
+           "description": "Array of options for the field."
+          }
+         }
+        },
+        "required": [
+         "options"
+        ],
+        "additionalProperties": false
+       }
+      },
+      "required": [
+       "type",
+       "displayName",
+       "metadata"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "collection_id",
+     "request"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "collection_fields_create_reference",
+   "description": "Create a new reference field in a CMS collection that links to items in another collection.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "collection_id": {
+      "type": "string",
+      "description": "Unique identifier for the Collection."
+     },
+     "request": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "description": "Unique identifier for the Field."
+       },
+       "isEditable": {
+        "type": "boolean",
+        "description": "Indicates if the field is editable."
+       },
+       "isRequired": {
+        "type": "boolean",
+        "description": "Indicates if the field is required."
+       },
+       "type": {
+        "type": "string",
+        "enum": [
+         "MultiReference",
+         "Reference"
+        ],
+        "description": "Type of the field. Choose of these appropriate field types."
+       },
+       "displayName": {
+        "type": "string",
+        "description": "Name of the field."
+       },
+       "helpText": {
+        "type": "string",
+        "description": "Help text for the field."
+       },
+       "metadata": {
+        "type": "object",
+        "properties": {
+         "collectionId": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "collectionId"
+        ],
+        "additionalProperties": false,
+        "description": "ID of the referenced collection. Use this only for Reference and MultiReference fields."
+       }
+      },
+      "required": [
+       "type",
+       "displayName",
+       "metadata"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "collection_id",
+     "request"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "collection_fields_update",
+   "description": "Update properties of an existing field in a CMS collection.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "collection_id": {
+      "type": "string",
+      "description": "Unique identifier for the Collection."
+     },
+     "field_id": {
+      "type": "string",
+      "description": "Unique identifier for the Field."
+     },
+     "request": {
+      "type": "object",
+      "properties": {
+       "isRequired": {
+        "type": "boolean",
+        "description": "Indicates if the field is required in a collection."
+       },
+       "displayName": {
+        "type": "string",
+        "description": "Name of the field."
+       },
+       "helpText": {
+        "type": "string",
+        "description": "Help text for the field."
+       }
+      },
+      "additionalProperties": false,
+      "description": "Request schema to update collection field metadata."
+     }
+    },
+    "required": [
+     "collection_id",
+     "field_id",
+     "request"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "collections_items_create_item_live",
+   "description": "Create and publish new items in a CMS collection directly to the live site.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "collection_id": {
+      "type": "string",
+      "description": "Unique identifier for the Collection."
+     },
+     "request": {
+      "type": "object",
+      "properties": {
+       "items": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          },
+          "cmsLocaleId": {
+           "type": "string",
+           "description": "Unique identifier for the locale of the CMS Item."
+          },
+          "lastPublished": {
+           "type": "string",
+           "description": "Date when the item was last published."
+          },
+          "lastUpdated": {
+           "type": "string",
+           "description": "Date when the item was last updated."
+          },
+          "createdOn": {
+           "type": "string",
+           "description": "Date when the item was created."
+          },
+          "isArchived": {
+           "type": "boolean",
+           "description": "Indicates if the item is archived."
+          },
+          "isDraft": {
+           "type": "boolean",
+           "description": "Indicates if the item is a draft."
+          },
+          "fieldData": {
+           "allOf": [
+            {
+             "type": "object",
+             "additionalProperties": {}
+            },
+            {
+             "type": "object",
+             "properties": {
+              "name": {
+               "type": "string",
+               "description": "Name of the field."
+              },
+              "slug": {
+               "type": "string",
+               "description": "URL structure of the Item in your site. Note: Updates to an item slug will break all links referencing the old slug."
+              }
+             },
+             "required": [
+              "name",
+              "slug"
+             ]
+            }
+           ]
+          }
+         },
+         "required": [
+          "fieldData"
+         ],
+         "additionalProperties": false
+        },
+        "description": "Array of items to be created."
+       }
+      },
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "collection_id",
+     "request"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "collections_items_update_items_live",
+   "description": "Update and publish existing items in a CMS collection directly to the live site.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "collection_id": {
+      "type": "string",
+      "description": "Unique identifier for the Collection."
+     },
+     "request": {
+      "type": "object",
+      "properties": {
+       "items": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          },
+          "cmsLocaleId": {
+           "type": "string",
+           "description": "Unique identifier for the locale of the CMS Item."
+          },
+          "lastPublished": {
+           "type": "string",
+           "description": "Date when the item was last published."
+          },
+          "lastUpdated": {
+           "type": "string",
+           "description": "Date when the item was last updated."
+          },
+          "createdOn": {
+           "type": "string",
+           "description": "Date when the item was created."
+          },
+          "isArchived": {
+           "type": "boolean",
+           "description": "Indicates if the item is archived."
+          },
+          "isDraft": {
+           "type": "boolean",
+           "description": "Indicates if the item is a draft."
+          },
+          "fieldData": {
+           "allOf": [
+            {
+             "type": "object",
+             "additionalProperties": {}
+            },
+            {
+             "type": "object",
+             "properties": {
+              "name": {
+               "type": "string",
+               "description": "Name of the field."
+              },
+              "slug": {
+               "type": "string",
+               "description": "URL structure of the Item in your site. Note: Updates to an item slug will break all links referencing the old slug."
+              }
+             }
+            }
+           ],
+           "description": "Array of items to be updated."
+          }
+         },
+         "required": [
+          "id"
+         ],
+         "additionalProperties": false
+        }
+       }
+      },
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "collection_id",
+     "request"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "collections_items_list_items",
+   "description": "List items in a CMS collection with optional filtering and sorting.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "collection_id": {
+      "type": "string",
+      "description": "Unique identifier for the Collection."
+     },
+     "cmsLocaleId": {
+      "type": "string",
+      "description": "Unique identifier for the locale of the CMS Item."
+     },
+     "limit": {
+      "type": "number",
+      "description": "Maximum number of records to be returned (max limit: 100)"
+     },
+     "offset": {
+      "type": "number",
+      "description": "Offset used for pagination if the results have more than limit records."
+     },
+     "name": {
+      "type": "string",
+      "description": "Name of the field."
+     },
+     "slug": {
+      "type": "string",
+      "description": "URL structure of the Item in your site. Note: Updates to an item slug will break all links referencing the old slug."
+     },
+     "sortBy": {
+      "type": "string",
+      "enum": [
+       "lastPublished",
+       "name",
+       "slug"
+      ],
+      "description": "Field to sort the items by. Allowed values: lastPublished, name, slug."
+     },
+     "sortOrder": {
+      "type": "string",
+      "enum": [
+       "asc",
+       "desc"
+      ],
+      "description": "Order to sort the items by. Allowed values: asc, desc."
+     }
+    },
+    "required": [
+     "collection_id"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "collections_items_create_item",
+   "description": "Create new items in a CMS collection as drafts.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "collection_id": {
+      "type": "string"
+     },
+     "request": {
+      "type": "object",
+      "properties": {
+       "items": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          },
+          "cmsLocaleId": {
+           "type": "string"
+          },
+          "lastPublished": {
+           "type": "string"
+          },
+          "lastUpdated": {
+           "type": "string"
+          },
+          "createdOn": {
+           "type": "string"
+          },
+          "isArchived": {
+           "type": "boolean"
+          },
+          "isDraft": {
+           "type": "boolean"
+          },
+          "fieldData": {
+           "allOf": [
+            {
+             "type": "object",
+             "additionalProperties": {}
+            },
+            {
+             "type": "object",
+             "properties": {
+              "name": {
+               "type": "string"
+              },
+              "slug": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "name",
+              "slug"
+             ]
+            }
+           ]
+          }
+         },
+         "required": [
+          "fieldData"
+         ],
+         "additionalProperties": false
+        }
+       }
+      },
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "collection_id",
+     "request"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "collections_items_update_items",
+   "description": "Update existing items in a CMS collection as drafts.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "collection_id": {
+      "type": "string",
+      "description": "Unique identifier for the Collection."
+     },
+     "request": {
+      "type": "object",
+      "properties": {
+       "items": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string",
+           "description": "Unique identifier for the item."
+          },
+          "cmsLocaleId": {
+           "type": "string",
+           "description": "Unique identifier for the locale of the CMS Item."
+          },
+          "lastPublished": {
+           "type": "string",
+           "description": "Date when the item was last published."
+          },
+          "lastUpdated": {
+           "type": "string",
+           "description": "Date when the item was last updated."
+          },
+          "createdOn": {
+           "type": "string",
+           "description": "Date when the item was created."
+          },
+          "isArchived": {
+           "type": "boolean",
+           "description": "Indicates if the item is archived."
+          },
+          "isDraft": {
+           "type": "boolean",
+           "description": "Indicates if the item is a draft."
+          },
+          "fieldData": {
+           "allOf": [
+            {
+             "type": "object",
+             "additionalProperties": {}
+            },
+            {
+             "type": "object",
+             "properties": {
+              "name": {
+               "type": "string",
+               "description": "Name of the field."
+              },
+              "slug": {
+               "type": "string",
+               "description": "URL structure of the Item in your site. Note: Updates to an item slug will break all links referencing the old slug."
+              }
+             }
+            }
+           ]
+          }
+         },
+         "required": [
+          "id",
+          "fieldData"
+         ],
+         "additionalProperties": false,
+         "description": "Collection item update request schema."
+        }
+       }
+      },
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "collection_id",
+     "request"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "collections_items_publish_items",
+   "description": "Publish draft items in a CMS collection to make them live.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "collection_id": {
+      "type": "string",
+      "description": "Unique identifier for the Collection."
+     },
+     "itemIds": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Array of item IDs to be published."
+     }
+    },
+    "required": [
+     "collection_id",
+     "itemIds"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "collections_items_delete_item",
+   "description": "Delete an item in a CMS collection. Items will only be deleted in the primary locale unless a cmsLocaleId is included in the request. ",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "collection_id": {
+      "type": "string",
+      "description": "Unique identifier for the Collection."
+     },
+     "itemId": {
+      "type": "string",
+      "description": "Item ID to be deleted."
+     },
+     "cmsLocaleIds": {
+      "type": "string",
+      "description": "Unique identifier for the locale of the CMS Item."
+     }
+    },
+    "required": [
+     "collection_id",
+     "itemId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "components_list",
+   "description": "List all components in a site. Returns component metadata including IDs, names, and versions.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "site_id": {
+      "type": "string",
+      "description": "Unique identifier for the Site."
+     },
+     "limit": {
+      "type": "number",
+      "description": "Maximum number of records to be returned (max limit: 100)"
+     },
+     "offset": {
+      "type": "number",
+      "description": "Offset used for pagination if the results have more than limit records."
+     }
+    },
+    "required": [
+     "site_id"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "components_get_content",
+   "description": "Get the content structure and data for a specific component including text, images, and nested components.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "site_id": {
+      "type": "string",
+      "description": "Unique identifier for the Site."
+     },
+     "component_id": {
+      "type": "string",
+      "description": "Unique identifier for the Component."
+     },
+     "localeId": {
+      "type": "string",
+      "description": "Unique identifier for a specific locale. Applicable when using localization."
+     },
+     "limit": {
+      "type": "number",
+      "description": "Maximum number of records to be returned (max limit: 100)"
+     },
+     "offset": {
+      "type": "number",
+      "description": "Offset used for pagination if the results have more than limit records."
+     }
+    },
+    "required": [
+     "site_id",
+     "component_id"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "components_update_content",
+   "description": "Update content on a component in secondary locales by modifying text nodes and property overrides.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "site_id": {
+      "type": "string",
+      "description": "Unique identifier for the Site."
+     },
+     "component_id": {
+      "type": "string",
+      "description": "Unique identifier for the Component."
+     },
+     "localeId": {
+      "type": "string",
+      "description": "Unique identifier for a specific locale. Applicable when using localization."
+     },
+     "nodes": {
+      "type": "array",
+      "items": {
+       "anyOf": [
+        {
+         "type": "object",
+         "properties": {
+          "nodeId": {
+           "type": "string",
+           "description": "Unique identifier for the node."
+          },
+          "text": {
+           "type": "string",
+           "description": "HTML content of the node, including the HTML tag."
+          }
+         },
+         "required": [
+          "nodeId",
+          "text"
+         ],
+         "additionalProperties": false,
+         "description": "Text node to be updated."
+        },
+        {
+         "type": "object",
+         "properties": {
+          "nodeId": {
+           "type": "string",
+           "description": "Unique identifier for the node."
+          },
+          "propertyOverrides": {
+           "type": "array",
+           "items": {
+            "type": "object",
+            "properties": {
+             "propertyId": {
+              "type": "string",
+              "description": "Unique identifier for the property."
+             },
+             "text": {
+              "type": "string",
+              "description": "Value used to override a component property."
+             }
+            },
+            "required": [
+             "propertyId",
+             "text"
+            ],
+            "additionalProperties": false
+           },
+           "description": "Properties to override for this locale's component instances."
+          }
+         },
+         "required": [
+          "nodeId",
+          "propertyOverrides"
+         ],
+         "additionalProperties": false,
+         "description": "Update text property overrides of a component instance."
+        }
+       ]
+      }
+     }
+    },
+    "required": [
+     "site_id",
+     "component_id",
+     "localeId",
+     "nodes"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "components_get_properties",
+   "description": "Get component properties including default values and configuration for a specific component.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "site_id": {
+      "type": "string",
+      "description": "Unique identifier for the Site."
+     },
+     "component_id": {
+      "type": "string",
+      "description": "Unique identifier for the Component."
+     },
+     "localeId": {
+      "type": "string",
+      "description": "Unique identifier for a specific locale. Applicable when using localization."
+     },
+     "limit": {
+      "type": "number",
+      "description": "Maximum number of records to be returned (max limit: 100)"
+     },
+     "offset": {
+      "type": "number",
+      "description": "Offset used for pagination if the results have more than limit records."
+     }
+    },
+    "required": [
+     "site_id",
+     "component_id"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "components_update_properties",
+   "description": "Update component properties for localization to customize behavior in different languages.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "site_id": {
+      "type": "string",
+      "description": "Unique identifier for the Site."
+     },
+     "component_id": {
+      "type": "string",
+      "description": "Unique identifier for the Component."
+     },
+     "localeId": {
+      "type": "string",
+      "description": "Unique identifier for a specific locale. Applicable when using localization."
+     },
+     "properties": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "propertyId": {
+         "type": "string",
+         "description": "Unique identifier for the property."
+        },
+        "text": {
+         "type": "string",
+         "description": "New value for the property in this locale."
+        }
+       },
+       "required": [
+        "propertyId",
+        "text"
+       ],
+       "additionalProperties": false
+      },
+      "description": "Array of properties to update for this component."
+     }
+    },
+    "required": [
+     "site_id",
+     "component_id",
+     "localeId",
+     "properties"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "pages_list",
+   "description": "List all pages within a site. Returns page metadata including IDs, titles, and slugs.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "site_id": {
+      "type": "string",
+      "description": "The site\u2019s unique ID, used to list its pages."
+     },
+     "localeId": {
+      "type": "string",
+      "description": "Unique identifier for a specific locale. Applicable when using localization."
+     },
+     "limit": {
+      "type": "number",
+      "description": "Maximum number of records to be returned (max limit: 100)"
+     },
+     "offset": {
+      "type": "number",
+      "description": "Offset used for pagination if the results have more than limit records."
+     }
+    },
+    "required": [
+     "site_id"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "pages_get_metadata",
+   "description": "Get metadata for a specific page including SEO settings, Open Graph data, and page status (draft/published).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "page_id": {
+      "type": "string",
+      "description": "Unique identifier for the page."
+     },
+     "localeId": {
+      "type": "string",
+      "description": "Unique identifier for a specific locale. Applicable when using localization."
+     }
+    },
+    "required": [
+     "page_id"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "pages_update_page_settings",
+   "description": "Update page settings including SEO metadata, Open Graph data, slug, and publishing status.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "page_id": {
+      "type": "string",
+      "description": "Unique identifier for the page."
+     },
+     "localeId": {
+      "type": "string",
+      "description": "Unique identifier for a specific locale. Applicable when using localization."
+     },
+     "body": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "description": "Unique identifier for a Page."
+       },
+       "siteId": {
+        "type": "string",
+        "description": "Unique identifier for the Site."
+       },
+       "title": {
+        "type": "string",
+        "description": "Title of the page."
+       },
+       "slug": {
+        "type": "string",
+        "description": "Slug of the page (derived from title)."
+       },
+       "parentId": {
+        "type": "string",
+        "description": "Unique identifier for the parent folder."
+       },
+       "collectionId": {
+        "type": "string",
+        "description": "Unique identifier for the linked collection, NULL id the Page is not part of a collection."
+       },
+       "createdOn": {
+        "type": "string",
+        "format": "date-time",
+        "description": "Date when the page was created."
+       },
+       "lastUpdated": {
+        "type": "string",
+        "format": "date-time",
+        "description": "Date when the page was last updated."
+       },
+       "archived": {
+        "type": "boolean",
+        "description": "Indicates if the page is archived."
+       },
+       "draft": {
+        "type": "boolean",
+        "description": "Indicates if the page is a draft."
+       },
+       "canBranch": {
+        "type": "boolean",
+        "description": "Indicates if the page can be branched."
+       },
+       "isBranch": {
+        "type": "boolean",
+        "description": "Indicates if the page is Branch of another page."
+       },
+       "isMembersOnly": {
+        "type": "boolean",
+        "description": "Indicates whether the Page is restricted by Memberships Controls."
+       },
+       "seo": {
+        "type": "object",
+        "properties": {
+         "title": {
+          "type": "string",
+          "description": "The Page title shown in search engine results."
+         },
+         "description": {
+          "type": "string",
+          "description": "The Page description shown in search engine results."
+         }
+        },
+        "additionalProperties": false,
+        "description": "SEO-related fields for the page."
+       },
+       "openGraph": {
+        "type": "object",
+        "properties": {
+         "title": {
+          "type": "string",
+          "description": "The title supplied to Open Graph annotations."
+         },
+         "titleCopied": {
+          "type": "boolean",
+          "description": "Indicates the Open Graph title was copied from the SEO title."
+         },
+         "description": {
+          "type": "string",
+          "description": "The description supplied to Open Graph annotations."
+         },
+         "descriptionCopied": {
+          "type": "boolean",
+          "description": "Indicates the Open Graph description was copied from the SEO description."
+         }
+        },
+        "additionalProperties": false
+       },
+       "localeId": {
+        "type": "string",
+        "description": "Unique identifier for the page locale. Applicable when using localization."
+       },
+       "publishedPath": {
+        "type": "string",
+        "description": "Relative path of the published page."
+       }
+      },
+      "required": [
+       "id"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "page_id",
+     "body"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "pages_get_content",
+   "description": "Get the content structure and data for a specific page including all elements and their properties.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "page_id": {
+      "type": "string",
+      "description": "Unique identifier for the page."
+     },
+     "localeId": {
+      "type": "string",
+      "description": "Unique identifier for a specific locale. Applicable when using localization."
+     },
+     "limit": {
+      "type": "number",
+      "description": "Maximum number of records to be returned (max limit: 100)"
+     },
+     "offset": {
+      "type": "number",
+      "description": "Offset used for pagination if the results have more than limit records."
+     }
+    },
+    "required": [
+     "page_id"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "pages_update_static_content",
+   "description": "Update content on a static page in secondary locales by modifying text nodes and property overrides.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "page_id": {
+      "type": "string",
+      "description": "Unique identifier for the page."
+     },
+     "localeId": {
+      "type": "string",
+      "description": "Unique identifier for a specific locale. Applicable when using localization."
+     },
+     "nodes": {
+      "type": "array",
+      "items": {
+       "anyOf": [
+        {
+         "type": "object",
+         "properties": {
+          "nodeId": {
+           "type": "string",
+           "description": "Unique identifier for the node."
+          },
+          "text": {
+           "type": "string",
+           "description": "HTML content of the node, including the HTML tag. The HTML tags must be the same as what\u2019s returned from the Get Content endpoint."
+          }
+         },
+         "required": [
+          "nodeId",
+          "text"
+         ],
+         "additionalProperties": false,
+         "description": "Text node to be updated."
+        },
+        {
+         "type": "object",
+         "properties": {
+          "nodeId": {
+           "type": "string",
+           "description": "Unique identifier for the node."
+          },
+          "propertyOverrides": {
+           "type": "array",
+           "items": {
+            "type": "object",
+            "properties": {
+             "propertyId": {
+              "type": "string",
+              "description": "Unique identifier for the property."
+             },
+             "text": {
+              "type": "string",
+              "description": "Value used to override a component property; must be type-compatible to prevent errors."
+             }
+            },
+            "required": [
+             "propertyId",
+             "text"
+            ],
+            "additionalProperties": false,
+            "description": "Properties to override for this locale\u2019s component instances."
+           }
+          }
+         },
+         "required": [
+          "nodeId",
+          "propertyOverrides"
+         ],
+         "additionalProperties": false,
+         "description": "Update text property overrides of a component instance."
+        }
+       ]
+      }
+     }
+    },
+    "required": [
+     "page_id",
+     "localeId",
+     "nodes"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "site_registered_scripts_list",
+   "description": "List all registered scripts for a site. To apply a script to a site or page, first register it via the Register Script endpoints, then apply it using the relevant Site or Page endpoints.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "site_id": {
+      "type": "string",
+      "description": "Unique identifier for the site."
+     }
+    },
+    "required": [
+     "site_id"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "site_applied_scripts_list",
+   "description": "Get all scripts applied to a site by the App. To apply a script to a site or page, first register it via the Register Script endpoints, then apply it using the relevant Site or Page endpoints.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "site_id": {
+      "type": "string",
+      "description": "Unique identifier for the site."
+     }
+    },
+    "required": [
+     "site_id"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "add_inline_site_script",
+   "description": "Register an inline script for a site. Inline scripts are limited to 2000 characters. ",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "site_id": {
+      "type": "string",
+      "description": "Unique identifier for the site."
+     },
+     "request": {
+      "type": "object",
+      "properties": {
+       "sourceCode": {
+        "type": "string",
+        "description": "The inline script source code (hosted by Webflow). Inline scripts are limited to 2000 characters."
+       },
+       "version": {
+        "type": "string",
+        "description": "A Semantic Version (SemVer) string, denoting the version of the script."
+       },
+       "canCopy": {
+        "type": "boolean",
+        "description": "Indicates whether the script can be copied on site duplication and transfer."
+       },
+       "displayName": {
+        "type": "string",
+        "description": "User-facing name for the script. Must be between 1 and 50 alphanumeric characters."
+       },
+       "location": {
+        "type": "string",
+        "description": "Location where the script is applied. Allowed values: \"header\", \"footer\"."
+       },
+       "attributes": {
+        "type": "object",
+        "additionalProperties": {},
+        "description": "Developer-specified key/value pairs to be applied as attributes to the script."
+       }
+      },
+      "required": [
+       "sourceCode",
+       "version",
+       "displayName"
+      ],
+      "additionalProperties": false,
+      "description": "Request schema to register an inline script for a site."
+     }
+    },
+    "required": [
+     "site_id",
+     "request"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "delete_all_site_scripts",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "site_id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "site_id"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "sites_list",
+   "description": "List all sites accessible to the authenticated user. Returns basic site information including site ID, name, and last published date.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "sites_get",
+   "description": "Get detailed information about a specific site including its settings, domains, and publishing status.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "site_id": {
+      "type": "string",
+      "description": "Unique identifier for the site."
+     }
+    },
+    "required": [
+     "site_id"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "sites_publish",
+   "description": "Publish a site to specified domains. This will make the latest changes live on the specified domains.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "site_id": {
+      "type": "string",
+      "description": "Unique identifier for the site."
+     },
+     "customDomains": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Array of custom domains to publish the site to."
+     },
+     "publishToWebflowSubdomain": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether to publish to the Webflow subdomain."
+     }
+    },
+    "required": [
+     "site_id"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  }
+ ]
+}
