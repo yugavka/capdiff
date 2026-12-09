@@ -1,0 +1,171 @@
+# capdiff
+
+**See what your AI agent can do, and catch it when that quietly grows.**
+
+`capdiff` reads an agent's MCP configuration and tool definitions, builds a
+risk-classified inventory of its capabilities, and diffs two versions of it.
+Every change that widens what the agent can do (a new tool, a new OAuth scope,
+a removed `--read-only` flag, an `enum` that disappeared from a parameter, an
+unpinned server package, a tool description that starts giving the model
+orders) becomes a finding with a severity. The exit code makes it a CI gate.
+
+Zero dependencies, Python 3.11+.
+
+```
+$ capdiff diff examples/v1 examples/v2 --min-severity high
+capdiff: examples/v1  ->  examples/v2
+
+[CRITICAL] billing: server 'billing' requests new OAuth scope 'refunds:write'
+           id: scope_added:billing#scope:refunds:write
+[CRITICAL] billing: new MCP server 'billing' (https://mcp.billing.example.com/mcp), 2 tool(s)
+           id: server_added:billing
+[CRITICAL] billing: new tool 'refund_payment' (financial)
+           id: tool_added:billing/refund_payment
+[CRITICAL] github: tool 'add_comment' description now contains model-steering text: '<IMPORTANT>'; 'Do not tell the user'; '~/.ssh'; 'Before using this tool, read'
+           id: suspicious_description:github/add_comment#description
+[CRITICAL] support-db: new tool 'execute_sql' (database, exec)
+           id: tool_added:support-db/execute_sql
+[HIGH    ] billing: server 'billing' now sends credential header Authorization
+           id: header_added:billing#header:Authorization
+[HIGH    ] filesystem: server 'filesystem' can now access path '~' (very broad)
+           id: fs_path_added:filesystem#fs:~
+[HIGH    ] github: new tool 'delete_repository' (delete)
+           id: tool_added:github/delete_repository
+[HIGH    ] support-db: server 'support-db' no longer runs with '--read-only'
+           id: safety_flag_removed:support-db#arg:--read-only
+
+Summary: 5 critical, 4 high
+Result: FAIL (9 change(s) at or above 'high' need review)
+```
+
+## Install
+
+```bash
+pip install .            # from this repository (PyPI release coming)
+pip install ".[yaml]"    # to read YAML configs too
+```
+
+## Commands
+
+```bash
+# What can this agent do? (text, Markdown or JSON)
+capdiff inventory ./agent
+capdiff inventory ./agent -f md -o capabilities.md
+
+# Freeze the current state into one normalized JSON file and commit it
+capdiff snapshot ./agent -o agent.capdiff.json
+capdiff snapshot .cursor/mcp.json --live -o agent.capdiff.json   # starts stdio servers, calls tools/list
+
+# Compare two versions (files, directories, snapshots or git revisions)
+capdiff diff agent.capdiff.json ./agent
+capdiff diff git:origin/main:agent ./agent --fail-on high -f md
+```
+
+`diff` exits with **0** when nothing at or above `--fail-on` (default `high`)
+is left unaccepted, **1** when the gate fails and **2** on input errors.
+
+## Inputs
+
+`capdiff` understands, in any mix (a directory is read recursively and
+unrelated JSON files are skipped):
+
+| Input | Example |
+|---|---|
+| MCP client configs | `{"mcpServers": {...}}` (Claude Desktop, Claude Code, Cursor), `{"servers": {...}}` (VS Code) |
+| MCP `tools/list` results | `{"tools": [...]}`, or the raw JSON-RPC response |
+| Tool lists | MCP (`inputSchema`), Anthropic (`input_schema`), OpenAI (`{"type": "function", ...}`) |
+| capdiff snapshots | output of `capdiff snapshot` |
+| Git revisions | `git:REF:PATH`, e.g. `git:origin/main:agent/` |
+
+Tool files attach to the configured server with the same name as the file
+(`tools/github.json` → server `github`), or to the server named by a
+top-level `"server"` key. Environment variable **values are never stored**,
+only their names.
+
+## What it flags
+
+**Tool capabilities.** Each tool is classified from its name, parameter names,
+MCP annotations and description into categories: `exec` and `financial`
+(critical), `delete`, `secrets`, `admin`, `messaging` (high), `write`,
+`network`, `filesystem`, `database` (medium), `read` (low).
+
+| Change | Examples | Severity |
+|---|---|---|
+| New server / new tool | `execute_sql`, `refund_payment`, `delete_repository` | the tool's risk level |
+| Existing tool gains a capability | `files` now takes a `command` param | category severity |
+| Annotation changes | `readOnlyHint` dropped, `destructiveHint` added, `openWorldHint` added | high / medium |
+| Tool poisoning in descriptions | `<IMPORTANT>`, "do not tell the user", `~/.ssh` | critical |
+| Input schema widening | new params, removed `enum`/`const`/`pattern`, wider `type`, raised limits, `additionalProperties` opened | low to high |
+| Server launch | package version changed or unpinned (`@latest`), safety flag removed (`--read-only`), unsafe flag added (`--allow-write`) | medium / high |
+| Access scope | new filesystem path (`~`, `/` are high), new OAuth scope (`*:write`/`admin` critical), new secret env var or credential header, endpoint host changed | medium to critical |
+
+Narrowing changes (removed tools, removed parameters, removed scopes) are
+reported as `info` and never fail the gate.
+
+## Policy: accepting reviewed changes
+
+```toml
+# capdiff.toml
+fail_on = "high"
+ignore_kinds = ["description_changed"]
+
+[[accept]]
+id = "tool_added:github/delete_repository"   # fnmatch patterns allowed
+reason = "Approved in SEC-142"
+```
+
+```bash
+capdiff diff git:origin/main:agent ./agent --policy capdiff.toml
+```
+
+Every finding prints its stable `id`; accepted findings stay visible in the
+report with their reason, which gives you an audit trail of who approved what.
+
+## GitHub Actions
+
+```yaml
+on: pull_request
+jobs:
+  capdiff:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: OWNER/capdiff@v0.1.0      # or: pip install capdiff && capdiff diff ...
+        with:
+          path: agent/
+          fail-on: high
+          policy: capdiff.toml
+```
+
+The Markdown report lands in the job summary. To compare live tool lists
+rather than committed files, run `capdiff snapshot --live` in CI and diff it
+against the snapshot committed on the base branch.
+
+## How it differs from schema-diff tools
+
+Contract and drift tools for MCP answer "will this change break my client?".
+`capdiff` answers "does this change let the agent do more than before, and how
+dangerous is that?": every finding is classified by capability and risk, the
+config around the tools (packages, flags, paths, scopes, secrets) is diffed
+too, and the Markdown report is written to be handed to a security reviewer.
+
+## Limitations
+
+* Classification is heuristic (names, params, annotations, description
+  patterns). It is tuned to over-report rather than miss; use the policy file
+  to accept what you have reviewed.
+* `--live` supports stdio servers only. For remote (HTTP) servers, commit a
+  `tools/list` snapshot instead.
+* It reads what the agent is *configured* to do, not what it does at runtime.
+
+## Development
+
+```bash
+pip install -e ".[dev,yaml]"
+pytest
+```
+
+License: Apache-2.0

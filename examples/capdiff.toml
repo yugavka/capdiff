@@ -1,0 +1,14 @@
+# Example policy: fail the build on high or critical changes,
+# except the ones a reviewer has explicitly accepted.
+fail_on = "high"
+
+# Changes that never need review in this project.
+ignore_kinds = ["description_changed", "args_changed"]
+
+[[accept]]
+id = "tool_added:github/delete_repository"
+reason = "Approved in SEC-142: only enabled for the internal ops agent"
+
+[[accept]]
+id = "scope_added:billing#scope:customers:read"
+reason = "Read-only scope, approved by security review 2026-12-01"

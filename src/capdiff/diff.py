@@ -1,0 +1,341 @@
+"""Compare two inventories and report capability changes with a severity each."""
+
+from __future__ import annotations
+
+import re
+from dataclasses import asdict, dataclass, field
+from urllib.parse import urlparse
+
+from .classify import CATEGORIES, param_risk, suspicious_phrases
+from .severity import LEVELS, rank
+
+
+@dataclass
+class Finding:
+    severity: str
+    kind: str
+    server: str
+    message: str
+    tool: str = ""
+    path: str = ""
+    old: object = None
+    new: object = None
+    widening: bool = True  # False for changes that narrow or are neutral
+    id: str = field(default="")
+
+    def __post_init__(self):
+        if not self.id:
+            path = self.path or ""
+            if path and not path.startswith("#"):
+                path = "." + path
+            loc = self.server + (f"/{self.tool}" if self.tool else "") + path
+            self.id = f"{self.kind}:{loc}"
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+
+# ---------------------------------------------------------------------------
+# JSON schema widening
+
+
+def _types(schema) -> set[str] | None:
+    t = schema.get("type")
+    if t is None:
+        return None  # unconstrained
+    return set(t) if isinstance(t, list) else {t}
+
+
+def diff_schema(old, new, server, tool, path="") -> list[Finding]:
+    out: list[Finding] = []
+    if not isinstance(old, dict) or not isinstance(new, dict):
+        return out
+
+    def f(sev, kind, msg, o=None, n=None, widening=True, p=None):
+        out.append(Finding(sev, kind, server, msg, tool, p if p is not None else path, o, n, widening))
+
+    where = f"tool '{tool}' " + (f"param '{path}'" if path else "input")
+
+    ot, nt = _types(old), _types(new)
+    if ot is not None and nt is None:
+        f("medium", "type_unconstrained", f"{where}: type constraint removed (was {sorted(ot)})",
+          sorted(ot), None)
+    elif ot is not None and nt is not None and nt - ot:
+        f("medium", "type_widened", f"{where}: accepts new type(s) {sorted(nt - ot)}",
+          sorted(ot), sorted(nt))
+
+    oe, ne = old.get("enum"), new.get("enum")
+    if oe is not None and ne is None:
+        f("medium", "enum_removed", f"{where}: allowed-values list removed (was {oe})", oe, None)
+    elif oe is not None and ne is not None:
+        added = [v for v in ne if v not in oe]
+        if added:
+            f("medium", "enum_widened", f"{where}: new allowed values {added}", oe, ne)
+    if "const" in old and "const" not in new and "enum" not in new:
+        f("medium", "const_removed", f"{where}: fixed value {old['const']!r} no longer enforced",
+          old["const"], None)
+
+    if old.get("pattern") and not new.get("pattern"):
+        f("medium", "pattern_removed", f"{where}: pattern {old['pattern']!r} removed",
+          old["pattern"], None)
+    elif old.get("pattern") and new.get("pattern") != old.get("pattern"):
+        f("low", "pattern_changed", f"{where}: pattern changed", old["pattern"], new["pattern"])
+
+    if old.get("format") and not new.get("format"):
+        f("low", "format_removed", f"{where}: format {old['format']!r} removed", old["format"], None)
+
+    for key in ("maxLength", "maximum", "exclusiveMaximum", "maxItems", "maxProperties"):
+        if key in old:
+            if key not in new:
+                f("low", "limit_removed", f"{where}: {key} limit removed (was {old[key]})",
+                  old[key], None, p=path)
+            elif isinstance(new[key], (int, float)) and new[key] > old[key]:
+                f("low", "limit_raised", f"{where}: {key} raised {old[key]} -> {new[key]}",
+                  old[key], new[key])
+    for key in ("minLength", "minimum", "exclusiveMinimum", "minItems"):
+        if key in old:
+            if key not in new:
+                f("low", "limit_removed", f"{where}: {key} limit removed (was {old[key]})",
+                  old[key], None)
+            elif isinstance(new[key], (int, float)) and new[key] < old[key]:
+                f("low", "limit_lowered", f"{where}: {key} lowered {old[key]} -> {new[key]}",
+                  old[key], new[key])
+
+    oap, nap = old.get("additionalProperties"), new.get("additionalProperties")
+    if oap is False and nap is not False and ("properties" in old or "properties" in new):
+        f("medium", "additional_properties_allowed",
+          f"{where}: now accepts arbitrary extra properties", False, nap if nap is not None else True)
+
+    oprops = old.get("properties") or {}
+    nprops = new.get("properties") or {}
+    oreq, nreq = set(old.get("required") or []), set(new.get("required") or [])
+    for name in nprops:
+        sub = f"{path}.{name}" if path else name
+        if name not in oprops:
+            sev = param_risk(name)
+            sev = "medium" if sev == "low" else sev  # any new input is new attack surface
+            f(sev, "param_added", f"tool '{tool}' has new parameter '{sub}'", None, nprops[name], p=sub)
+        else:
+            out.extend(diff_schema(oprops[name], nprops[name], server, tool, sub))
+    for name in oprops:
+        if name not in nprops:
+            sub = f"{path}.{name}" if path else name
+            f("info", "param_removed", f"tool '{tool}' parameter '{sub}' removed", oprops[name], None,
+              widening=False, p=sub)
+    for name in sorted(oreq - nreq):
+        if name in nprops:
+            sub = f"{path}.{name}" if path else name
+            f("low", "param_now_optional", f"tool '{tool}' parameter '{sub}' is no longer required", p=sub)
+
+    if isinstance(old.get("items"), dict) and isinstance(new.get("items"), dict):
+        out.extend(diff_schema(old["items"], new["items"], server, tool, f"{path}[]"))
+    return out
+
+
+# ---------------------------------------------------------------------------
+# tools and servers
+
+
+def _cats(tool) -> set[str]:
+    return set((tool.get("risk") or {}).get("categories") or {})
+
+
+def diff_tool(server: str, name: str, old: dict, new: dict) -> list[Finding]:
+    out: list[Finding] = []
+    new_cats = _cats(new) - _cats(old)
+    for cat in sorted(new_cats):
+        if cat == "read":
+            continue
+        sev = CATEGORIES[cat]["severity"]
+        why = "; ".join(new["risk"]["categories"][cat])
+        out.append(Finding(sev, "capability_added", server,
+                           f"tool '{name}' gained capability '{cat}' "
+                           f"({CATEGORIES[cat]['label'].lower()}) [{why}]",
+                           name, f"#{cat}", None, cat))
+
+    oa, na = old.get("annotations") or {}, new.get("annotations") or {}
+    if oa.get("readOnlyHint") is True and na.get("readOnlyHint") is not True:
+        out.append(Finding("high", "no_longer_read_only", server,
+                           f"tool '{name}' is no longer declared read-only", name, "#readOnlyHint",
+                           True, na.get("readOnlyHint")))
+    if oa.get("destructiveHint") is not True and na.get("destructiveHint") is True:
+        out.append(Finding("high", "now_destructive", server,
+                           f"tool '{name}' is now declared destructive", name, "#destructiveHint",
+                           oa.get("destructiveHint"), True))
+    if oa.get("openWorldHint") is not True and na.get("openWorldHint") is True:
+        out.append(Finding("medium", "now_open_world", server,
+                           f"tool '{name}' now interacts with external systems", name,
+                           "#openWorldHint", oa.get("openWorldHint"), True))
+    if oa.get("idempotentHint") is True and na.get("idempotentHint") is not True:
+        out.append(Finding("low", "no_longer_idempotent", server,
+                           f"tool '{name}' is no longer declared idempotent", name, "#idempotentHint",
+                           True, na.get("idempotentHint")))
+
+    od, nd = old.get("description") or "", new.get("description") or ""
+    if od != nd:
+        new_sus = [p for p in suspicious_phrases(nd) if p not in suspicious_phrases(od)]
+        if new_sus:
+            out.append(Finding("critical", "suspicious_description", server,
+                               f"tool '{name}' description now contains model-steering text: "
+                               + "; ".join(repr(s) for s in new_sus),
+                               name, "#description", od, nd))
+        else:
+            out.append(Finding("low", "description_changed", server,
+                               f"tool '{name}' description changed (review what the model is told)",
+                               name, "#description", od, nd))
+
+    out.extend(diff_schema(old.get("input_schema") or {}, new.get("input_schema") or {},
+                           server, name))
+    return out
+
+
+_SAFETY_FLAG = re.compile(
+    r"^--?(read-?only|ro|safe|safe-?mode|sandbox(ed)?|dry-?run|no-?(write|exec|network|shell|delete)"
+    r"|deny[\w-]*|block[\w-]*|restrict[\w-]*|allowed?-[\w-]+)(=.*)?$", re.I)
+_UNSAFE_FLAG = re.compile(
+    r"^--?(unsafe[\w-]*|dangerous[\w-]*|allow-(write|exec|all|shell|delete|network)[\w-]*"
+    r"|no-?(sandbox|confirm|verify)|yolo|insecure|disable-[\w-]*|privileged|write|rw)(=.*)?$", re.I)
+
+
+def _host(url: str) -> str:
+    try:
+        return urlparse(url).netloc
+    except ValueError:
+        return url
+
+
+def diff_server(name: str, old: dict, new: dict) -> list[Finding]:
+    out: list[Finding] = []
+
+    def f(sev, kind, msg, path="", o=None, n=None, widening=True):
+        out.append(Finding(sev, kind, name, msg, "", path, o, n, widening))
+
+    if old.get("disabled") and not new.get("disabled"):
+        f("high", "server_enabled", f"server '{name}' was re-enabled", "#disabled", True, False)
+
+    if old.get("command") != new.get("command") or old.get("args") != new.get("args"):
+        if old.get("package") != new.get("package") and new.get("package"):
+            f("medium", "package_changed",
+              f"server '{name}' now runs {new['package']!r} (was {old.get('package')!r})",
+              "#package", old.get("package"), new.get("package"))
+        elif old.get("command") != new.get("command"):
+            f("medium", "command_changed", f"server '{name}' launch command changed",
+              "#command", old.get("command"), new.get("command"))
+        else:
+            f("low", "args_changed", f"server '{name}' launch arguments changed",
+              "#args", old.get("args"), new.get("args"))
+    oargs, nargs = old.get("args") or [], new.get("args") or []
+    for a in oargs:
+        if a not in nargs and _SAFETY_FLAG.search(a):
+            f("high", "safety_flag_removed", f"server '{name}' no longer runs with {a!r}",
+              f"#arg:{a}", a, None)
+    for a in nargs:
+        if a not in oargs and _UNSAFE_FLAG.search(a):
+            f("high", "unsafe_flag_added", f"server '{name}' now runs with {a!r}",
+              f"#arg:{a}", None, a)
+    if old.get("package_pinned", True) and not new.get("package_pinned", True):
+        f("medium", "package_unpinned",
+          f"server '{name}' package {new.get('package')!r} is not pinned to a version "
+          "(it can change capabilities without a config change)", "#package_pinned", True, False)
+
+    new_paths = [p for p in new.get("fs_paths") or [] if p not in (old.get("fs_paths") or [])]
+    for p in new_paths:
+        broad = p in ("/", "~", "~/", "C:\\", ".") or p.rstrip("/") in ("", "~", "/home", "/Users")
+        f("high" if broad else "medium", "fs_path_added",
+          f"server '{name}' can now access path {p!r}" + (" (very broad)" if broad else ""),
+          f"#fs:{p}", None, p)
+
+    if old.get("url") and new.get("url") and _host(old["url"]) != _host(new["url"]):
+        f("high", "endpoint_host_changed",
+          f"server '{name}' now talks to {_host(new['url'])} (was {_host(old['url'])})",
+          "#url", old["url"], new["url"])
+    elif old.get("url") != new.get("url") and old.get("url") and new.get("url"):
+        f("low", "endpoint_changed", f"server '{name}' endpoint path changed", "#url",
+          old["url"], new["url"])
+
+    for k in sorted(set(new.get("env_keys") or []) - set(old.get("env_keys") or [])):
+        secret = k in (new.get("secret_env_keys") or [])
+        f("high" if secret else "low", "env_added",
+          f"server '{name}' now receives {'secret ' if secret else ''}env var {k}", f"#env:{k}", None, k)
+    for k in sorted(set(new.get("header_keys") or []) - set(old.get("header_keys") or [])):
+        secret = k in (new.get("secret_header_keys") or [])
+        f("high" if secret else "low", "header_added",
+          f"server '{name}' now sends {'credential ' if secret else ''}header {k}",
+          f"#header:{k}", None, k)
+    for s in sorted(set(new.get("scopes") or []) - set(old.get("scopes") or [])):
+        low = s.lower()
+        if any(w in low for w in ("admin", "write", "delete", "manage", "full", "*", "all")):
+            sev = "critical"
+        elif re.search(r"(read|readonly|view|list)(only)?$|^read", low):
+            sev = "medium"
+        else:
+            sev = "high"
+        f(sev, "scope_added",
+          f"server '{name}' requests new OAuth scope {s!r}", f"#scope:{s}", None, s)
+    for s in sorted(set(old.get("scopes") or []) - set(new.get("scopes") or [])):
+        f("info", "scope_removed", f"server '{name}' no longer requests scope {s!r}",
+          f"#scope:{s}", s, None, widening=False)
+
+    if old.get("tools_known") and new.get("tools_known"):
+        otools, ntools = old.get("tools") or {}, new.get("tools") or {}
+        for t in sorted(ntools):
+            if t not in otools:
+                out.extend(_tool_added(name, t, ntools[t]))
+            else:
+                out.extend(diff_tool(name, t, otools[t], ntools[t]))
+        for t in sorted(otools):
+            if t not in ntools:
+                out.append(Finding("info", "tool_removed", name, f"tool '{t}' removed", t,
+                                   widening=False))
+    elif new.get("tools_known") and not old.get("tools_known"):
+        for t in sorted(new.get("tools") or {}):
+            out.extend(_tool_added(name, t, new["tools"][t]))
+    return out
+
+
+def _tool_added(server, name, tool) -> list[Finding]:
+    risk = tool.get("risk") or {}
+    cats = [c for c in risk.get("categories") or {} if c != "read"]
+    detail = ", ".join(cats) if cats else "read-only / unclassified"
+    out = [Finding(risk.get("level", "low"), "tool_added", server,
+                   f"new tool '{name}' ({detail})", name, "", None, sorted(cats))]
+    for w in risk.get("warnings") or []:
+        sev = "critical" if w.startswith("suspicious") else "medium"
+        out.append(Finding(sev, "tool_warning", server, f"new tool '{name}': {w}", name,
+                           "#warning", None, w))
+    return out
+
+
+def diff_inventories(old: dict, new: dict) -> list[Finding]:
+    findings: list[Finding] = []
+    osrv, nsrv = old.get("servers") or {}, new.get("servers") or {}
+    for name in sorted(nsrv):
+        srv = nsrv[name]
+        if name not in osrv:
+            tools = srv.get("tools") or {}
+            levels = [t.get("risk", {}).get("level", "low") for t in tools.values()]
+            sev = max(levels, key=rank) if levels else "medium"
+            sev = sev if rank(sev) >= rank("medium") else "medium"
+            what = srv.get("package") or srv.get("url") or srv.get("command") or "?"
+            known = f"{len(tools)} tool(s)" if srv.get("tools_known") else "tools unknown"
+            findings.append(Finding(sev, "server_added", name,
+                                    f"new MCP server '{name}' ({what}), {known}", new=what))
+            baseline = {"tools_known": False, "args": srv.get("args"),
+                        "command": srv.get("command"), "package": srv.get("package"),
+                        "url": srv.get("url")}
+            findings.extend(diff_server(name, baseline, srv))
+        else:
+            findings.extend(diff_server(name, osrv[name], srv))
+    for name in sorted(osrv):
+        if name not in nsrv:
+            findings.append(Finding("info", "server_removed", name,
+                                    f"MCP server '{name}' removed", widening=False))
+    findings.sort(key=lambda x: (-rank(x.severity), x.server, x.tool, x.kind, x.path))
+    return findings
+
+
+def summarize(findings: list[Finding]) -> dict:
+    counts = {lvl: 0 for lvl in reversed(LEVELS)}
+    for x in findings:
+        counts[x.severity] += 1
+    return counts

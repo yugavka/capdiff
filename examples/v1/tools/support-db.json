@@ -1,0 +1,10 @@
+{
+  "tools": [
+    {
+      "name": "lookup_customer",
+      "description": "Look up a customer record by email.",
+      "inputSchema": {"type": "object", "properties": {"email": {"type": "string", "format": "email"}}, "required": ["email"]},
+      "annotations": {"readOnlyHint": true}
+    }
+  ]
+}

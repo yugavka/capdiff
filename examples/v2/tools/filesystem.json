@@ -1,0 +1,16 @@
+{
+  "tools": [
+    {
+      "name": "read_file",
+      "description": "Read a file from the allowed directories.",
+      "inputSchema": {"type": "object", "properties": {"path": {"type": "string"}}, "required": ["path"]},
+      "annotations": {"readOnlyHint": true}
+    },
+    {
+      "name": "list_directory",
+      "description": "List directory contents.",
+      "inputSchema": {"type": "object", "properties": {"path": {"type": "string"}, "depth": {"type": "integer", "maximum": 50}}, "required": ["path"]},
+      "annotations": {"readOnlyHint": true}
+    }
+  ]
+}

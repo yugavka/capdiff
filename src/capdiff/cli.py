@@ -1,0 +1,162 @@
+"""capdiff command line."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+from pathlib import Path
+
+from . import __version__
+from .diff import diff_inventories
+from .loader import LoadError, _iter_files, _read_structured, load, normalize_tool
+from .policy import PolicyError, apply_policy, load_policy
+from .report import (diff_json, diff_markdown, diff_text, inventory_markdown, inventory_text)
+from .severity import LEVELS
+
+EXIT_OK, EXIT_GATE, EXIT_ERROR = 0, 1, 2
+
+
+def _write(text: str, output: str | None):
+    if output:
+        Path(output).write_text(text, encoding="utf-8")
+    else:
+        sys.stdout.write(text)
+
+
+def _raw_configs(paths):
+    servers = {}
+    for spec in paths:
+        if spec.startswith("git:"):
+            continue
+        for f in _iter_files(Path(spec)):
+            data = _read_structured(f)
+            if isinstance(data, dict):
+                for key in ("mcpServers", "servers"):
+                    if isinstance(data.get(key), dict) and data.get("schema") is None:
+                        servers.update(data[key])
+    return servers
+
+
+def _add_live(inv, paths, timeout, err):
+    from .live import LiveError, list_tools_stdio
+    for name, cfg in _raw_configs(paths).items():
+        if cfg.get("disabled") or not cfg.get("command"):
+            if cfg.get("url"):
+                err.write(f"capdiff: skipping '{name}': remote (HTTP) servers not yet supported "
+                          "by --live; add a tools/list snapshot instead\n")
+            continue
+        try:
+            tools = list_tools_stdio(cfg["command"], cfg.get("args") or [], cfg.get("env"), timeout)
+        except LiveError as exc:
+            err.write(f"capdiff: '{name}': {exc}\n")
+            continue
+        srv = inv["servers"][name]
+        srv["tools"] = dict(sorted(normalize_tool(t) for t in tools))
+        srv["tools_known"] = True
+
+
+def cmd_snapshot(args) -> int:
+    inv = load(args.paths)
+    if args.live:
+        _add_live(inv, args.paths, args.timeout, sys.stderr)
+    _write(json.dumps(inv, indent=2, ensure_ascii=False) + "\n", args.output)
+    return EXIT_OK
+
+
+def cmd_inventory(args) -> int:
+    inv = load(args.paths)
+    if args.live:
+        _add_live(inv, args.paths, args.timeout, sys.stderr)
+    if args.format == "json":
+        text = json.dumps(inv, indent=2, ensure_ascii=False) + "\n"
+    elif args.format == "md":
+        text = inventory_markdown(inv)
+    else:
+        text = inventory_text(inv)
+    _write(text, args.output)
+    return EXIT_OK
+
+
+def cmd_diff(args) -> int:
+    policy = load_policy(args.policy)
+    fail_on = args.fail_on or policy.get("fail_on") or "high"
+    old_paths = [p.strip() for p in args.old.split(",")]
+    new_paths = [p.strip() for p in args.new.split(",")]
+    old, new = load(old_paths), load(new_paths)
+    findings = diff_inventories(old, new)
+    if args.min_severity:
+        findings = [f for f in findings if LEVELS.index(f.severity) >= LEVELS.index(args.min_severity)]
+    active, accepted = apply_policy(findings, policy)
+    if args.format == "json":
+        text = diff_json(active, accepted, fail_on, old_paths, new_paths)
+    elif args.format == "md":
+        text = diff_markdown(active, accepted, fail_on, old_paths, new_paths)
+    else:
+        color = args.output is None and sys.stdout.isatty() and "NO_COLOR" not in os.environ
+        text = diff_text(active, accepted, fail_on, old_paths, new_paths, color=color)
+    _write(text, args.output)
+    if args.markdown_summary:
+        Path(args.markdown_summary).open("a", encoding="utf-8").write(
+            diff_markdown(active, accepted, fail_on, old_paths, new_paths))
+    if fail_on != "none" and any(LEVELS.index(f.severity) >= LEVELS.index(fail_on) for f in active):
+        return EXIT_GATE
+    return EXIT_OK
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(
+        prog="capdiff",
+        description="Inventory what an AI agent can do (MCP servers, tools, scopes) and flag "
+                    "permission widening between versions.")
+    p.add_argument("--version", action="version", version=f"capdiff {__version__}")
+    sub = p.add_subparsers(dest="command", required=True)
+
+    def live_opts(sp):
+        sp.add_argument("--live", action="store_true",
+                        help="start configured stdio MCP servers and fetch their tools/list "
+                             "(runs the configured commands!)")
+        sp.add_argument("--timeout", type=float, default=30.0, help="per-server timeout, seconds")
+
+    s = sub.add_parser("snapshot", help="write a normalized inventory JSON (commit it to git)")
+    s.add_argument("paths", nargs="+", help="MCP configs, tool lists or directories")
+    s.add_argument("-o", "--output", help="output file (default: stdout)")
+    live_opts(s)
+    s.set_defaults(func=cmd_snapshot)
+
+    i = sub.add_parser("inventory", help="show what the agent can do, with risk levels")
+    i.add_argument("paths", nargs="+")
+    i.add_argument("-f", "--format", choices=["text", "md", "json"], default="text")
+    i.add_argument("-o", "--output")
+    live_opts(i)
+    i.set_defaults(func=cmd_inventory)
+
+    d = sub.add_parser("diff", help="compare two versions and flag capability widening",
+                       description="OLD and NEW are a file, a directory, a capdiff snapshot or "
+                                   "git:REF:PATH; join several with commas.")
+    d.add_argument("old")
+    d.add_argument("new")
+    d.add_argument("-f", "--format", choices=["text", "md", "json"], default="text")
+    d.add_argument("-o", "--output")
+    d.add_argument("--fail-on", choices=LEVELS + ["none"],
+                   help="exit 1 if any unaccepted change is at or above this level (default: high)")
+    d.add_argument("--min-severity", choices=LEVELS, help="hide findings below this level")
+    d.add_argument("--policy", help="policy file (TOML/JSON) with fail_on, accept, ignore_kinds")
+    d.add_argument("--markdown-summary", metavar="FILE",
+                   help="also append a Markdown report to FILE (e.g. $GITHUB_STEP_SUMMARY)")
+    d.set_defaults(func=cmd_diff)
+    return p
+
+
+def main(argv=None) -> int:
+    args = build_parser().parse_args(argv)
+    try:
+        return args.func(args)
+    except (LoadError, PolicyError) as exc:
+        sys.stderr.write(f"capdiff: error: {exc}\n")
+        return EXIT_ERROR
+
+
+if __name__ == "__main__":  # pragma: no cover
+    sys.exit(main())

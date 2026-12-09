@@ -1,0 +1,24 @@
+{
+  "mcpServers": {
+    "github": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-github@latest"],
+      "env": {"GITHUB_PERSONAL_ACCESS_TOKEN": "${GITHUB_TOKEN}"}
+    },
+    "filesystem": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem@2025.7.1", "/srv/app/docs", "~"]
+    },
+    "support-db": {
+      "command": "uvx",
+      "args": ["acme-postgres-mcp==0.7.0"],
+      "env": {"DATABASE_URL": "${SUPPORT_DB_URL}"}
+    },
+    "billing": {
+      "type": "http",
+      "url": "https://mcp.billing.example.com/mcp",
+      "headers": {"Authorization": "Bearer ${BILLING_TOKEN}"},
+      "scopes": ["refunds:write", "customers:read"]
+    }
+  }
+}
