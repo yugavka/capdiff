@@ -1,0 +1,28 @@
+{
+ "server": "youtube-transcript",
+ "package": "@kimtaeyoon83/mcp-server-youtube-transcript@0.1.0",
+ "tools": [
+  {
+   "name": "get_transcript",
+   "description": "Extract transcript from a YouTube video URL or ID",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "description": "YouTube video URL or ID"
+     },
+     "lang": {
+      "type": "string",
+      "description": "Language code for transcript (e.g., 'ko', 'en')",
+      "default": "en"
+     }
+    },
+    "required": [
+     "url",
+     "lang"
+    ]
+   }
+  }
+ ]
+}

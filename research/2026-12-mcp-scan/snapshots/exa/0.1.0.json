@@ -1,0 +1,28 @@
+{
+ "server": "exa",
+ "package": "exa-mcp-server@0.1.0",
+ "tools": [
+  {
+   "name": "search",
+   "description": "Search the web using Exa AI",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "Search query"
+     },
+     "numResults": {
+      "type": "number",
+      "description": "Number of results to return (default: 10)",
+      "minimum": 1,
+      "maximum": 50
+     }
+    },
+    "required": [
+     "query"
+    ]
+   }
+  }
+ ]
+}

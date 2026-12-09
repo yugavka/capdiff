@@ -1,0 +1,46 @@
+{
+ "server": "circleci",
+ "package": "@circleci/mcp-server-circleci@0.1.0",
+ "tools": [
+  {
+   "name": "get_build_failure_logs",
+   "description": "\n    This tool helps debug CircleCI build failures by retrieving failure logs.\n\n    Input options (EXACTLY ONE of these two options must be used):\n\n    Option 1 - Direct URL (provide ONE of these):\n    - failedJobURL: The URL of the failed CircleCI job (must be provided by the user)\n    - failedPipelineURL: The URL of the failed CircleCI pipeline (must be provided by the user)\n\n    Option 2 - Project Detection (ALL of these must be provided together):\n    - workspaceRoot: The absolute path to the workspace root\n    - gitRemoteURL: The URL of the git remote repository\n    - branch: The name of the current branch\n\n    IMPORTANT:\n    - Never call this tool with incomplete parameters\n    - If using Option 1, the URLs MUST be provided by the user - do not attempt to construct or guess URLs\n    - If using Option 2, ALL THREE parameters (workspaceRoot, gitRemoteURL, branch) must be provided\n    - If neither option can be fully satisfied, ask the user for the missing information before making the tool call\n    ",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "params": {
+      "type": "object",
+      "properties": {
+       "workspaceRoot": {
+        "type": "string",
+        "description": "The absolute path to the root directory of your project workspace. This should be the top-level folder containing your source code, configuration files, and dependencies. For example: \"/home/user/my-project\" or \"C:\\Users\\user\\my-project\""
+       },
+       "gitRemoteURL": {
+        "type": "string",
+        "description": "The URL of the remote git repository. This should be the URL of the repository that you cloned to your local workspace. For example: \"https://github.com/user/my-project.git\""
+       },
+       "branch": {
+        "type": "string",
+        "description": "The name of the branch currently checked out in local workspace. This should match local git branch. For example: \"feature/my-branch\", \"bugfix/123\", \"main\", \"master\" etc."
+       },
+       "failedPipelineURL": {
+        "type": "string",
+        "description": "The URL of the failed CircleCI pipeline. This should be a link to the pipeline in the CircleCI web app."
+       },
+       "failedJobURL": {
+        "type": "string",
+        "description": "The URL of the failed CircleCI job. This should be a link to the job in the CircleCI web app."
+       }
+      },
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "params"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   }
+  }
+ ]
+}

@@ -1,0 +1,18 @@
+{
+ "server": "puppeteer-ref",
+ "package": "@modelcontextprotocol/server-puppeteer@0.1.0",
+ "tools": [
+  {
+   "name": "navigate",
+   "description": "Navigate to a URL",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string"
+     }
+    }
+   }
+  }
+ ]
+}

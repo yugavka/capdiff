@@ -1,0 +1,288 @@
+{
+ "servers_with_history": 44,
+ "snapshots": 309,
+ "tools_latest": 854,
+ "consecutive_pairs": 234,
+ "consecutive_changed": 82,
+ "consecutive_widening_medium": 26,
+ "consecutive_widening_high": 7,
+ "consecutive_widening_nonmajor": 23,
+ "consecutive_widening_high_nonmajor": 5,
+ "servers_any_widening_in_recent": 14,
+ "servers_high_widening_in_recent": 7,
+ "description_changes_recent": 179,
+ "top_kinds_recent": [
+  [
+   "tool_added",
+   68
+  ],
+  [
+   "toxic_flow_extended",
+   15
+  ],
+  [
+   "capability_added",
+   5
+  ],
+  [
+   "param_added",
+   5
+  ],
+  [
+   "now_open_world",
+   3
+  ],
+  [
+   "pattern_removed",
+   3
+  ],
+  [
+   "now_destructive",
+   2
+  ],
+  [
+   "toxic_flow_added",
+   1
+  ],
+  [
+   "tool_warning",
+   1
+  ],
+  [
+   "type_unconstrained",
+   1
+  ],
+  [
+   "enum_removed",
+   1
+  ]
+ ],
+ "latest_tool_levels": {
+  "medium": 409,
+  "high": 66,
+  "low": 365,
+  "critical": 14
+ },
+ "latest_categories": [
+  [
+   "read",
+   329
+  ],
+  [
+   "network",
+   240
+  ],
+  [
+   "write",
+   208
+  ],
+  [
+   "destructive",
+   115
+  ],
+  [
+   "filesystem",
+   60
+  ],
+  [
+   "delete",
+   46
+  ],
+  [
+   "messaging",
+   12
+  ],
+  [
+   "exec",
+   12
+  ],
+  [
+   "database",
+   10
+  ],
+  [
+   "secrets",
+   9
+  ],
+  [
+   "admin",
+   1
+  ],
+  [
+   "financial",
+   1
+  ]
+ ],
+ "servers_with_exec_tool": [
+  "chrome-devtools",
+  "cloudflare",
+  "desktop-commander",
+  "ea-playwright",
+  "firecrawl",
+  "heroku",
+  "kubernetes",
+  "playwright",
+  "puppeteer-ref"
+ ],
+ "unannotated_tools": 270,
+ "first_to_latest_widening_high": [
+  "airtable",
+  "azure",
+  "circleci",
+  "cloudflare",
+  "desktop-commander",
+  "ea-playwright",
+  "everything",
+  "firecrawl",
+  "heroku",
+  "kubernetes",
+  "mongodb",
+  "playwright",
+  "puppeteer-ref"
+ ],
+ "servers_with_toxic_flow_alone": [
+  "atlassian",
+  "chrome-devtools",
+  "cloudflare",
+  "desktop-commander",
+  "ea-playwright",
+  "firecrawl",
+  "github-ref",
+  "gitlab-ref",
+  "notion",
+  "playwright",
+  "puppeteer-ref",
+  "sentry"
+ ]
+}
+== airtable 1.10.0 -> 1.11.0 
+   [medium] tool_added: new tool 'upload_attachment' (filesystem, write)
+== browser-tools 1.2.1 -> 2.0.0 MAJOR
+   [medium] tool_added: new tool 'refreshBrowser' (write)
+   [medium] capability_added: tool 'runAccessibilityAudit' gained capability 'network' (makes outbound network requests) [param: url; annotation: openWorldHint]
+   [medium] param_added: tool 'runAccessibilityAudit' has new parameter 'url'
+   [medium] capability_added: tool 'runBestPracticesAudit' gained capability 'network' (makes outbound network requests) [param: url; annotation: openWorldHint]
+   [medium] param_added: tool 'runBestPracticesAudit' has new parameter 'url'
+   [medium] capability_added: tool 'runPerformanceAudit' gained capability 'network' (makes outbound network requests) [param: url; annotation: openWorldHint]
+   [medium] param_added: tool 'runPerformanceAudit' has new parameter 'url'
+   [medium] capability_added: tool 'runSEOAudit' gained capability 'network' (makes outbound network requests) [param: url; annotation: openWorldHint]
+   [medium] param_added: tool 'runSEOAudit' has new parameter 'url'
+== chrome-devtools 1.10.1 -> 1.11.0 
+   [medium] tool_added: new tool 'screencast_start' (filesystem)
+   [medium] tool_added: new tool 'screencast_stop' (write)
+== chrome-devtools 1.12.0 -> 1.13.0 
+   [medium] tool_added: new tool 'set_logpoints' (write)
+== chrome-devtools 1.15.0 -> 1.16.0 
+   [high] tool_added: new tool 'resolve_devtools_comment' (messaging)
+   [medium] toxic_flow_extended: existing toxic flow gains exfiltration sink: chrome-devtools/resolve_devtools_comment
+   [medium] toxic_flow_extended: existing toxic flow gains untrusted input: chrome-devtools/get_devtools_comments
+== cloudflare 0.1.10 -> 0.2.0 
+   [critical] toxic_flow_added: agent can now be steered into leaking private data (e.g. cloudflare/queue_get_message -> cloudflare/env_var_list -> cloudflare/queue_send_batch); newl
+   [critical] tool_added: new tool 'workflow_execute' (exec)
+   [high] tool_added: new tool 'cron_delete' (delete)
+   [high] tool_added: new tool 'do_alarm_delete' (delete)
+   [high] tool_added: new tool 'do_delete_namespace' (delete)
+   [high] tool_added: new tool 'do_delete_object' (delete)
+   [high] tool_added: new tool 'env_var_bulk_set' (secrets, write)
+   [high] tool_added: new tool 'env_var_delete' (delete, secrets)
+   [high] tool_added: new tool 'env_var_list' (secrets)
+   [high] tool_added: new tool 'env_var_set' (secrets, write)
+   [high] tool_added: new tool 'queue_delete' (delete)
+   [high] tool_added: new tool 'queue_delete_message' (delete)
+   [high] tool_added: new tool 'queue_send_batch' (messaging)
+   [high] tool_added: new tool 'queue_send_message' (messaging)
+   [high] tool_added: new tool 'route_delete' (delete)
+   [high] tool_added: new tool 'secret_delete' (delete, secrets)
+   [high] tool_added: new tool 'secret_list' (secrets)
+   [high] tool_added: new tool 'secret_put' (secrets, write)
+   [high] tool_added: new tool 'service_binding_delete' (delete)
+   [high] tool_added: new tool 'wfp_delete_dispatch_namespace' (delete)
+   [high] tool_added: new tool 'wfp_remove_custom_domain' (delete, network)
+   [high] tool_added: new tool 'workflow_delete' (delete)
+   [medium] tool_added: new tool 'cron_create' (write)
+   [medium] tool_added: new tool 'cron_update' (write)
+   [medium] tool_added: new tool 'do_alarm_set' (write)
+   [medium] tool_added: new tool 'do_create_namespace' (write)
+   [medium] tool_added: new tool 'queue_create' (write)
+   [medium] tool_added: new tool 'queue_update_visibility' (write)
+   [medium] tool_added: new tool 'route_create' (write)
+   [medium] tool_added: new tool 'route_update' (write)
+   [medium] tool_added: new tool 'service_binding_create' (write)
+   [medium] tool_added: new tool 'service_binding_update' (write)
+   [medium] tool_added: new tool 'template_create_worker' (write)
+   [medium] tool_added: new tool 'wfp_add_custom_domain' (network, write)
+   [medium] tool_added: new tool 'wfp_create_dispatch_namespace' (write)
+   [medium] tool_added: new tool 'worker_deploy' (filesystem, write)
+   [medium] tool_added: new tool 'workflow_create' (write)
+   [medium] tool_added: new tool 'workflow_update' (write)
+   [medium] tool_added: new tool 'wrangler_config_update' (write)
+== everything 2025.12.18 -> 2026.1.14 
+   [high] tool_added: new tool 'get-env' (secrets)
+   [medium] tool_added: new tool 'gzip-file-as-resource' (filesystem, write)
+== exa 3.2.0 -> 3.2.1 
+   [medium] tool_added: new tool 'web_fetch_exa' (network)
+== exa 3.4.0 -> 3.4.1 
+   [medium] now_open_world: tool 'web_fetch_exa' now interacts with external systems
+   [medium] now_open_world: tool 'web_search_exa' now interacts with external systems
+== exa 3.4.2 -> 3.4.3 
+   [medium] tool_added: new tool 'agent_run' (network)
+== filesystem 2026.1.14 -> 2026.7.4 
+   [high] now_destructive: tool 'move_file' is now declared destructive
+== firecrawl 3.37.0 -> 3.38.0 
+   [medium] toxic_flow_extended: existing toxic flow gains untrusted input: firecrawl/people_company_search
+   [medium] pattern_removed: tool 'firecrawl_find_tools' param 'urls[]': pattern '^https?:\\/\\/' removed
+   [medium] tool_added: new tool 'people_company_enrich' (network, write)
+   [medium] tool_added: new tool 'people_company_search' (network)
+== firecrawl 3.39.0 -> 3.40.0 
+   [critical] tool_added: new tool 'alexandria_library_search' (exec)
+   [medium] toxic_flow_extended: existing toxic flow gains exfiltration sink: firecrawl/alexandria_library_search
+   [medium] toxic_flow_extended: existing toxic flow gains private data: firecrawl/alexandria_library_search
+   [medium] toxic_flow_extended: existing toxic flow gains untrusted input: firecrawl/alexandria_library_search
+   [medium] tool_added: new tool 'alexandria_library_read' (network)
+   [medium] tool_warning: new tool 'alexandria_library_search': declared readOnlyHint=true but looks like: exec
+== firecrawl 3.40.0 -> 3.41.0 
+   [medium] toxic_flow_extended: existing toxic flow gains exfiltration sink: firecrawl/jobs_search
+   [medium] toxic_flow_extended: existing toxic flow gains untrusted input: firecrawl/jobs_search
+   [medium] tool_added: new tool 'firecrawl_research_lookup_protein' (network)
+   [medium] tool_added: new tool 'firecrawl_save_skill' (destructive, write)
+   [medium] tool_added: new tool 'jobs_search' (network)
+== firecrawl 3.42.0 -> 3.43.0 
+   [medium] pattern_removed: tool 'firecrawl_feedback' param 'jobId': pattern '^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-
+   [medium] pattern_removed: tool 'firecrawl_search_feedback' param 'searchId': pattern '^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}
+== git 2026.10.28 -> 2026.11.4 
+   [medium] tool_added: new tool 'git_merge' (write)
+== github-ref 0.6.2 -> 2025.1.17 MAJOR
+   [high] tool_added: new tool 'add_issue_comment' (messaging, write)
+   [medium] toxic_flow_extended: existing toxic flow gains exfiltration sink: github-ref/add_issue_comment, github-ref/update_issue
+   [medium] toxic_flow_extended: existing toxic flow gains untrusted input: github-ref/get_issue, github-ref/list_issues, github-ref/search_code, github-ref/search_issues, github-ref/
+   [medium] tool_added: new tool 'update_issue' (write)
+== github-ref 2025.1.23 -> 2025.3.19 
+   [medium] toxic_flow_extended: existing toxic flow gains exfiltration sink: github-ref/create_pull_request_review, github-ref/merge_pull_request, github-ref/update_pull_request_bran
+   [medium] toxic_flow_extended: existing toxic flow gains private data: github-ref/get_pull_request_files
+   [medium] toxic_flow_extended: existing toxic flow gains untrusted input: github-ref/get_pull_request, github-ref/get_pull_request_comments, github-ref/get_pull_request_files, githu
+   [medium] tool_added: new tool 'create_pull_request_review' (write)
+   [medium] tool_added: new tool 'get_pull_request_files' (filesystem)
+   [medium] tool_added: new tool 'merge_pull_request' (write)
+   [medium] tool_added: new tool 'update_pull_request_branch' (write)
+== github-ref 2025.4.7 -> 2025.4.8 
+   [medium] type_unconstrained: tool 'create_pull_request_review' param 'comments[]': type constraint removed (was ['object'])
+== hubspot 0.2.0 -> 0.3.0 
+   [medium] tool_added: new tool 'hubspot-get-workflow' (network)
+   [medium] tool_added: new tool 'hubspot-list-workflows' (network)
+== hubspot 0.3.3 -> 0.4.0 
+   [medium] tool_added: new tool 'hubspot-batch-create-associations' (network, write)
+== kubernetes 4.2.0 -> 4.2.1 
+   [medium] enum_removed: tool 'kubectl_create' param 'output': allowed-values list removed (was ['json', 'yaml', 'name', 'go-template', 'template', 'jsonpath', 'jsonpath-as-js
+== playwright 0.0.80 -> 0.0.81 
+   [medium] toxic_flow_extended: existing toxic flow gains untrusted input: playwright/browser_webmcp_list
+   [medium] tool_added: new tool 'browser_webmcp_call' (destructive, network)
+   [medium] tool_added: new tool 'browser_webmcp_list' (network)
+== playwright 0.0.81 -> 0.0.82 
+   [medium] tool_added: new tool 'browser_emulate_media' (destructive, network)
+== playwright 0.0.82 -> 0.0.83 
+   [medium] toxic_flow_extended: existing toxic flow gains private data: playwright/browser_find
+   [medium] capability_added: tool 'browser_find' gained capability 'filesystem' (reads or writes files) [param: filename]
+   [medium] param_added: tool 'browser_find' has new parameter 'filename'
+== sequential-thinking 2.2.1 -> 2025.7.1 MAJOR
+   [high] now_destructive: tool 'sequentialthinking' is now declared destructive (annotations removed, so MCP defaults apply)
+   [medium] now_open_world: tool 'sequentialthinking' now interacts with external systems (annotations removed, so MCP defaults apply)

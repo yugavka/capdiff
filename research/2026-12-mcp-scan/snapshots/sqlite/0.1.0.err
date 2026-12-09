@@ -1,0 +1,1 @@
+uvx exited before answering:     server = McpServer(db_path) |   File "/tmp/scanhome/.cache/uv/archive-v0/PdojWbX3V8rrKQs5/lib/python3.13/site-packages/mcp_server_sqlite/server.py", line 91, in __init__ |     @self.list_resources() |      ^^^^^^^^^^^^^^^^^^^ | AttributeError: 'McpServer' object has no attribute 'list_resources'

@@ -1,0 +1,1 @@
+npx exited before answering: rt.c/ImportImageCommand/346. | import-im6.q16: unable to open X server `' @ error/import.c/ImportImageCommand/346. | import-im6.q16: unable to open X server `' @ error/import.c/ImportImageCommand/346. | /tmp/scanhome/.npm/_npx/aad7030fdeeeed4f/node_modules/.bin/magic: 5: Syntax error: "(" unexpected

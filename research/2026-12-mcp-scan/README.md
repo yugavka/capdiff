@@ -1,0 +1,65 @@
+# MCP server release scan (December 2026)
+
+Raw data and scripts behind the report *Silent scope creep: how MCP server
+updates widen what AI agents can do*.
+
+For 55 widely used public MCP servers we installed the first published
+version and the seven most recent stable versions from npm or PyPI, started
+each one over stdio with placeholder credentials, saved its `tools/list`
+response, and diffed adjacent versions with capdiff.
+
+## Headline numbers (capdiff 0.7.0; same as 0.6.0)
+
+| Measure | Value |
+|---|---|
+| Servers with at least two captured versions | 44 |
+| Versions captured | 309 |
+| Tools in latest versions | 854 (558 in first versions) |
+| Consecutive release pairs analysed | 234 |
+| Releases that widened capabilities (medium or higher) | 26 (11%), 3 of them annotation-only |
+| ...of which shipped as minor or patch versions | 23 |
+| Releases with a high or critical widening | 7 |
+| Servers that form a complete toxic flow on their own | 12 |
+| Tools with no MCP annotations | 270 (32%) |
+
+`stats.txt` has the full output, including every widening finding.
+
+## Files
+
+| Path | What it is |
+|---|---|
+| `servers.py` | The server list: runner, package, launch args, placeholder env |
+| `harvest.py` | Installs each version and records `tools/list` into `snapshots/` |
+| `snapshots/<server>/<version>.json` | Captured tool lists (`.err` = the version failed to start) |
+| `snapshots/<server>/_versions.json` | The versions that were sampled |
+| `analyze.py` | Diffs adjacent versions; `findings` and `inventory` modes print details |
+| `stats.py` | Computes the numbers above; `-v` lists every widening release |
+
+## Reproduce
+
+```bash
+pip install -e ../..        # capdiff from this repository
+pip install packaging
+python stats.py -v          # recompute from the committed snapshots
+python analyze.py findings  # every finding for every version pair
+```
+
+To re-harvest (needs Node.js with `npx` and `uv`), run `python harvest.py`
+or `python harvest.py <server> ...`. It starts third-party packages, so run
+it in a throwaway container. Package lifecycle scripts are disabled, the
+servers get a temporary `HOME` and placeholder keys, and credential-looking
+variables are removed from their environment.
+
+## Caveats
+
+* Classification is heuristic. Every high and critical finding was reviewed
+  by hand; medium findings were spot-checked.
+* Old versions were installed with today's transitive dependencies, which can
+  change their tool schemas (see `server-filesystem` 2025.7.1 to 2025.8.21).
+* Tools are matched by name, so a rename counts as a new tool. The
+  `server-everything` 2026.1.14 rewrite (`printEnv` → `get-env`, `zip` →
+  `gzip-file-as-resource`) is one such release; without it the totals are
+  25 widening and 6 high or critical.
+* A toxic flow means the three ingredients are present, not that a leak is
+  possible in a given deployment.
+* None of the findings is a vulnerability disclosure.
