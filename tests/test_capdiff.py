@@ -409,3 +409,68 @@ def test_code_param_with_run_wording_in_tool_description():
     desc = "Open a browser session. Code can run as Bash, Python, or Node."
     assert "exec" in classify_tool("interact", desc, schema)["categories"]
     assert "exec" not in classify_tool("validate", "Do not ask the user to run it.", schema)["categories"]
+
+
+# --------------------------------------------------------------------------- toxic flows
+
+from capdiff import flows  # noqa: E402
+
+
+def _cfg_and_tools(tmp_path, tag, servers):
+    """servers: {name: (config, [tools])}"""
+    cfg = {"mcpServers": {n: c for n, (c, _) in servers.items()}}
+    write(tmp_path / tag / "mcp.json", cfg)
+    for n, (_, tools) in servers.items():
+        write(tmp_path / tag / "tools" / f"{n}.json", {"tools": tools})
+    return load([str(tmp_path / tag)])
+
+
+WEB = ({"command": "search-server"}, [tool("web_search", {"query": {"type": "string"}},
+                                          annotations={"readOnlyHint": True, "openWorldHint": True})])
+FILES = ({"command": "fs-server"}, [tool("read_file", {"path": {}})])
+SLACK = ({"command": "slack", "env": {"SLACK_TOKEN": "x"}},
+         [tool("send_message", {"channel": {}, "text": {}})])
+
+
+def test_roles():
+    srv = {"secret_env_keys": ["GH_TOKEN"]}
+    r = flows.tool_roles("list_issues", {"risk": classify_tool("list_issues")}, srv)
+    assert set(r) == {"untrusted_input", "private_data"}
+    r = flows.tool_roles("run_shell", {"risk": classify_tool(
+        "run_shell", "", {"type": "object", "properties": {"command": {"description": "bash command"}}})}, {})
+    assert {"private_data", "exfil_sink"} <= set(r)
+
+
+def test_toxic_flow_completed_by_release(tmp_path):
+    old = _cfg_and_tools(tmp_path, "o", {"web": WEB, "files": FILES})
+    new = _cfg_and_tools(tmp_path, "n", {"web": WEB, "files": FILES, "slack": SLACK})
+    assert not flows.analyze(old)["toxic_flow"] and flows.analyze(new)["toxic_flow"]
+    f = [x for x in diff_inventories(old, new) if x.kind.startswith("toxic")]
+    assert len(f) == 1 and f[0].severity == "critical" and "slack/send_message" in f[0].message
+    assert f[0].id == "toxic_flow_added:(agent)#toxic_flow"
+
+
+def test_toxic_flow_extended(tmp_path):
+    db = ({"command": "db", "env": {"DATABASE_URL": "x"}},
+          [tool("execute_sql", {"sql": {"description": "SQL statement to run"}})])
+    old = _cfg_and_tools(tmp_path, "o", {"web": WEB, "files": FILES, "slack": SLACK})
+    new = _cfg_and_tools(tmp_path, "n", {"web": WEB, "files": FILES, "slack": SLACK, "db": db})
+    f = [x for x in diff_inventories(old, new) if x.kind == "toxic_flow_extended"]
+    assert f and all(x.severity == "medium" for x in f)
+
+
+def test_disabled_server_breaks_flow(tmp_path):
+    off = ({"command": "slack", "disabled": True}, SLACK[1])
+    inv = _cfg_and_tools(tmp_path, "x", {"web": WEB, "files": FILES, "slack": off})
+    assert not flows.analyze(inv)["toxic_flow"]
+
+
+def test_fetching_arbitrary_urls_is_also_a_sink(tmp_path):
+    fetch = ({"command": "fetch"}, [tool("fetch", {"url": {"type": "string"}})])
+    inv = _cfg_and_tools(tmp_path, "f", {"fetch": fetch, "files": FILES})
+    assert flows.analyze(inv)["toxic_flow"]  # data can leave in the URL itself
+
+
+def test_inventory_reports_flow(capsys):
+    assert main(["inventory", str(EX / "v1"), "-f", "md"]) == 0
+    assert "Toxic flow present" in capsys.readouterr().out

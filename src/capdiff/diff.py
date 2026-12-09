@@ -6,6 +6,7 @@ import re
 from dataclasses import asdict, dataclass, field
 from urllib.parse import urlparse
 
+from . import flows
 from .classify import CATEGORIES, param_risk, suspicious_phrases, tokenize
 from .severity import LEVELS, rank
 
@@ -372,8 +373,46 @@ def diff_inventories(old: dict, new: dict) -> list[Finding]:
         if name not in nsrv:
             findings.append(Finding("info", "server_removed", name,
                                     f"MCP server '{name}' removed", widening=False))
+    findings.extend(diff_flows(old, new))
     findings.sort(key=lambda x: (-rank(x.severity), x.server, x.tool, x.kind, x.path))
     return findings
+
+
+AGENT = "(agent)"
+
+
+def diff_flows(old: dict, new: dict) -> list[Finding]:
+    """Report when a release completes or extends a prompt-injection exfiltration path."""
+    oa, na = flows.analyze(old), flows.analyze(new)
+    if not na["toxic_flow"]:
+        return []
+
+    def keyset(a, role):
+        return {(i["server"], i["tool"]) for i in a["roles"][role]}
+
+    if not oa["toxic_flow"]:
+        missing = [r for r in flows.ROLES if not oa["roles"][r]]
+        added = []
+        for role in missing:
+            items = na["roles"][role]
+            added.append(f"{flows.ROLE_LABELS[role]}: "
+                         + ", ".join(f"{i['server']}/{i['tool']}" for i in items[:4])
+                         + (f" (+{len(items) - 4})" if len(items) > 4 else ""))
+        return [Finding("critical", "toxic_flow_added", AGENT,
+                        "agent can now be steered into leaking private data "
+                        f"(e.g. {flows.example_path(na)}); newly added: " + "; ".join(added),
+                        path="#toxic_flow", old=False, new=True)]
+    out = []
+    for role in flows.ROLES:
+        new_items = sorted(keyset(na, role) - keyset(oa, role))
+        if new_items:
+            names = ", ".join(f"{s}/{t}" for s, t in new_items[:5])
+            more = f" (+{len(new_items) - 5})" if len(new_items) > 5 else ""
+            out.append(Finding("medium", "toxic_flow_extended", AGENT,
+                               f"existing toxic flow gains {flows.ROLE_SHORT[role]}: "
+                               f"{names}{more}", path=f"#toxic_flow:{role}",
+                               new=[f"{s}/{t}" for s, t in new_items]))
+    return out
 
 
 def summarize(findings: list[Finding]) -> dict:

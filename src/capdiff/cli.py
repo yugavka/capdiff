@@ -70,7 +70,8 @@ def cmd_inventory(args) -> int:
     if args.live:
         _add_live(inv, args.paths, args.timeout, sys.stderr)
     if args.format == "json":
-        text = json.dumps(inv, indent=2, ensure_ascii=False) + "\n"
+        from .flows import analyze
+        text = json.dumps(dict(inv, flows=analyze(inv)), indent=2, ensure_ascii=False) + "\n"
     elif args.format == "md":
         text = inventory_markdown(inv)
     else:

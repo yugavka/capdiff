@@ -6,6 +6,7 @@ import json
 
 from . import __version__
 from .classify import CATEGORIES
+from . import flows
 from .diff import summarize
 from .severity import LEVELS, at_least, rank
 
@@ -147,6 +148,20 @@ def inventory_text(inv) -> str:
     n_tools = sum(totals.values())
     lines.append(f"{len(inv['servers'])} server(s), {n_tools} tool(s): "
                  + ", ".join(f"{n} {lvl}" for lvl, n in totals.items() if n))
+    fa = flows.analyze(inv)
+    lines.append("")
+    if fa["toxic_flow"]:
+        lines.append("TOXIC FLOW: untrusted input + private data + a way out are all available, "
+                     f"e.g. {flows.example_path(fa)}")
+    else:
+        missing = [flows.ROLE_LABELS[r] for r in flows.ROLES if not fa["roles"][r]]
+        lines.append("No toxic flow (nothing that " + " / ".join(missing) + ")")
+    for role in flows.ROLES:
+        items = fa["roles"][role]
+        if items:
+            lines.append(f"  {flows.ROLE_LABELS[role]}: "
+                         + ", ".join(f"{i['server']}/{i['tool']}" for i in items[:8])
+                         + (f" (+{len(items) - 8})" if len(items) > 8 else ""))
     return "\n".join(lines) + "\n"
 
 
@@ -179,6 +194,20 @@ def inventory_markdown(inv) -> str:
                    f"{', '.join((srv.get('secret_env_keys') or []) + (srv.get('secret_header_keys') or [])) or '-'} | "
                    f"{', '.join(srv.get('fs_paths') or []) or '-'} | "
                    f"{len(srv.get('tools') or {}) if srv.get('tools_known') else 'unknown'} |")
+    fa = flows.analyze(inv)
+    out += ["", "### Data exfiltration paths (prompt injection)", ""]
+    if fa["toxic_flow"]:
+        out.append("**Toxic flow present.** Text from an untrusted source can instruct the agent to "
+                   "read private data and send it out, e.g. `" + flows.example_path(fa) + "`.")
+    else:
+        out.append("No complete toxic flow: the agent has no tool that "
+                   + " / ".join(flows.ROLE_LABELS[r] for r in flows.ROLES if not fa["roles"][r]) + ".")
+    out += ["", "| Role | Tools |", "|---|---|"]
+    for role in flows.ROLES:
+        items = fa["roles"][role]
+        cell = ", ".join(f"`{i['server']}/{i['tool']}`" for i in items[:10])
+        cell += f" (+{len(items) - 10})" if len(items) > 10 else ""
+        out.append(f"| {flows.ROLE_LABELS[role].capitalize()} | {cell or '-'} |")
     warnings = [(s, t, w) for s, t, tool in _tool_rows(inv) for w in tool["risk"].get("warnings") or []]
     if warnings:
         out += ["", "### Warnings", ""]
