@@ -13,6 +13,17 @@ from .severity import LEVELS, at_least, rank
 ICON = {"critical": "🔴", "high": "🟠", "medium": "🟡", "low": "🔵", "info": "⚪"}
 
 
+def _why(entry) -> str:
+    """One-line approval note from a policy [[accept]] entry."""
+    if not isinstance(entry, dict):
+        return str(entry or "")
+    bits = [str(entry.get("reason") or "")]
+    who = ", ".join(str(entry[k]) for k in ("approved_by", "date", "ticket") if entry.get(k))
+    if who:
+        bits.append(f"[{who}]")
+    return " ".join(b for b in bits if b)
+
+
 def _verdict(active, fail_on):
     if fail_on == "none":
         return "PASS", "gate disabled"
@@ -36,24 +47,28 @@ def diff_json(active, accepted, fail_on, old_src, new_src) -> str:
         "summary": summarize(active),
         "widening_changes": len(widening),
         "findings": [f.to_dict() for f in active],
-        "accepted": [dict(f.to_dict(), accept_reason=r) for f, r in accepted],
+        "accepted": [dict(f.to_dict(), accept_reason=_why(e),
+                          approval={k: str(v) for k, v in e.items() if k != "id"} if isinstance(e, dict) else {})
+                     for f, e in accepted],
     }, indent=2, ensure_ascii=False, default=str)
 
 
-def diff_text(active, accepted, fail_on, old_src, new_src, color=False) -> str:
+def diff_text(active, accepted, fail_on, old_src, new_src, color=False, header=None,
+              empty="No capability changes.") -> str:
     def c(code, s):
         return f"\033[{code}m{s}\033[0m" if color else s
     colors = {"critical": "1;31", "high": "31", "medium": "33", "low": "36", "info": "2"}
-    lines = [f"capdiff: {', '.join(old_src)}  ->  {', '.join(new_src)}", ""]
+    lines = [header or f"capdiff: {', '.join(old_src)}  ->  {', '.join(new_src)}", ""]
     if not active and not accepted:
-        lines.append("No capability changes.")
+        lines.append(empty)
     for f in active:
         tag = c(colors[f.severity], f"[{f.severity.upper():8}]")
         lines.append(f"{tag} {f.server}: {f.message}")
         lines.append(c("2", f"           id: {f.id}"))
     if accepted:
         lines += ["", f"Accepted by policy ({len(accepted)}):"]
-        for f, reason in accepted:
+        for f, entry in accepted:
+            reason = _why(entry)
             lines.append(f"  [{f.severity}] {f.server}: {f.message}" + (f"  ({reason})" if reason else ""))
     counts = summarize(active)
     lines += ["", "Summary: " + ", ".join(f"{n} {lvl}" for lvl, n in counts.items() if n) if active
@@ -79,13 +94,14 @@ def text_diff(old: str, new: str) -> str:
     return "\n".join(lines) or "  (whitespace only)"
 
 
-def diff_markdown(active, accepted, fail_on, old_src, new_src) -> str:
+def diff_markdown(active, accepted, fail_on, old_src, new_src, title="Agent capability change report",
+                  scope=None) -> str:
     status, reason = _verdict(active, fail_on)
     counts = summarize(active)
-    out = ["## Agent capability change report", ""]
+    out = [f"## {title}", ""]
     out.append(f"**Result: {'❌ ' if status == 'FAIL' else '✅ '}{status}** ({reason})")
     out.append("")
-    out.append(f"Compared `{', '.join(old_src)}` → `{', '.join(new_src)}`.")
+    out.append(scope or f"Compared `{', '.join(old_src)}` → `{', '.join(new_src)}`.")
     out.append("")
     out.append("| Severity | Changes |")
     out.append("|---|---|")
@@ -123,7 +139,8 @@ def diff_markdown(active, accepted, fail_on, old_src, new_src) -> str:
     if accepted:
         out.append(f"<details><summary>Accepted by policy ({len(accepted)})</summary>")
         out.append("")
-        for f, r in accepted:
+        for f, e in accepted:
+            r = _why(e)
             out.append(f"- {ICON[f.severity]} `{f.id}`: {f.message}" + (f" ({r})" if r else ""))
         out.append("")
         out.append("</details>")
@@ -183,6 +200,12 @@ def inventory_text(inv) -> str:
         secrets = (srv.get("secret_env_keys") or []) + (srv.get("secret_header_keys") or [])
         if secrets:
             notes.append("secrets: " + ", ".join(secrets))
+        if srv.get("hardcoded_secrets"):
+            notes.append("LITERAL CREDENTIAL in config: " + ", ".join(srv["hardcoded_secrets"])
+                         + " (move it to an environment variable and rotate it)")
+        if srv.get("auto_approve"):
+            notes.append("runs without confirmation: " + ("all tools" if srv["auto_approve"] is True
+                                                          else ", ".join(srv["auto_approve"])))
         if srv.get("fs_paths"):
             notes.append("paths: " + ", ".join(srv["fs_paths"]))
         if srv.get("scopes"):
@@ -258,6 +281,17 @@ def inventory_markdown(inv) -> str:
                    f"{', '.join((srv.get('secret_env_keys') or []) + (srv.get('secret_header_keys') or [])) or '-'} | "
                    f"{', '.join(srv.get('fs_paths') or []) or '-'} | "
                    f"{len(srv.get('tools') or {}) if srv.get('tools_known') else 'unknown'} |")
+    warn = [(n, s) for n, s in inv["servers"].items() if s.get("hardcoded_secrets") or s.get("auto_approve")]
+    if warn:
+        out += ["", "**Config hygiene:**", ""]
+        for n, srv in warn:
+            if srv.get("hardcoded_secrets"):
+                out.append(f"- 🔴 `{n}`: literal credential committed in "
+                           f"{', '.join(srv['hardcoded_secrets'])} (value redacted). Move it to an "
+                           "environment variable and rotate it.")
+            if srv.get("auto_approve"):
+                what = "all tools" if srv["auto_approve"] is True else ", ".join(srv["auto_approve"])
+                out.append(f"- 🟠 `{n}`: runs {what} without user confirmation.")
     fa = flows.analyze(inv)
     out += ["", "### Data exfiltration paths (prompt injection)", ""]
     if fa["toxic_flow"]:

@@ -6,6 +6,13 @@
     [[accept]]                        # reviewed and approved changes
     id = "tool_added:github/create_issue"   # fnmatch patterns allowed
     reason = "approved in SEC-142"
+    approved_by = "jane@acme.com"     # optional, shown in the audit trail
+    date = 2026-12-01                 # optional
+    ticket = "SEC-142"                # optional
+
+    [[rule]]                          # see capdiff.rules for all keys
+    name = "No code execution in production"
+    deny_capabilities = ["exec"]
 """
 
 from __future__ import annotations
@@ -24,7 +31,7 @@ class PolicyError(Exception):
 
 def load_policy(path: str | None) -> dict:
     if not path:
-        return {"accept": [], "ignore_kinds": []}
+        return {"accept": [], "ignore_kinds": [], "rule": []}
     p = Path(path)
     try:
         raw = p.read_bytes()
@@ -37,6 +44,11 @@ def load_policy(path: str | None) -> dict:
     for entry in data.get("accept") or []:
         if "id" not in entry:
             raise PolicyError(f"{path}: every [[accept]] entry needs an id")
+    from .rules import RuleError, validate_rules
+    try:
+        data["rule"] = validate_rules(data.get("rule") or [], path)
+    except RuleError as exc:
+        raise PolicyError(str(exc)) from exc
     data.setdefault("accept", [])
     data.setdefault("ignore_kinds", [])
     return data
@@ -51,7 +63,7 @@ def apply_policy(findings, policy) -> tuple[list, list]:
         match = next((a for a in policy.get("accept", [])
                       if fnmatch.fnmatchcase(f.id, a["id"])), None)
         if match:
-            accepted.append((f, match.get("reason", "")))
+            accepted.append((f, match))
         else:
             active.append(f)
     return active, accepted

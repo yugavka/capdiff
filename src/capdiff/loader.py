@@ -31,6 +31,12 @@ from .classify import classify_tool
 INVENTORY_SCHEMA = "capdiff/inventory@1"
 
 _SECRET_ENV = re.compile(r"(TOKEN|SECRET|PASSWORD|PASSWD|API_?KEY|PRIVATE|CREDENTIAL|AUTH|DATABASE_URL|DSN|COOKIE)", re.I)
+_TOKEN_PREFIX = re.compile(r"(ghp_|gho_|ghs_|github_pat_|glpat-|sk-ant-|sk-proj-|sk-[A-Za-z0-9]{20}|xox[abposr]-|"
+                           r"AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{30}|ntn_|secret_[A-Za-z0-9]{20}|"
+                           r"lin_api_|sbp_[0-9a-f]{20}|figd_|ctx7sk-|pk_live_|sk_live_|rk_live_|npm_[A-Za-z0-9]{30}|hf_[A-Za-z]{20}|"
+                           r"eyJ[A-Za-z0-9_-]{10,}\.eyJ)")
+_PLACEHOLDER = re.compile(r"(\$\{|\{\{|<|your|xxx|\.\.\.|placeholder|example|changeme|replace|insert|"
+                          r"dummy|fake|test|todo|here|input:|env:|secret_name)", re.I)
 _RUNNERS = {"npx", "pnpx", "bunx", "uvx", "pipx", "docker", "podman", "deno", "uv"}
 
 
@@ -43,7 +49,7 @@ class LoadError(Exception):
 
 
 def _read_structured(path: Path):
-    text = path.read_text(encoding="utf-8")
+    text = path.read_text(encoding="utf-8-sig")
     if path.suffix.lower() == ".toml":
         import tomllib
         try:
@@ -59,7 +65,39 @@ def _read_structured(path: Path):
     try:
         return json.loads(text)
     except json.JSONDecodeError as exc:
-        raise LoadError(f"{path}: invalid JSON ({exc})") from exc
+        try:  # VS Code, Gemini CLI and Claude Code accept comments and trailing commas
+            return json.loads(strip_jsonc(text))
+        except json.JSONDecodeError:
+            raise LoadError(f"{path}: invalid JSON ({exc})") from exc
+
+
+def strip_jsonc(text: str) -> str:
+    """Remove // and /* */ comments and trailing commas outside strings (JSONC)."""
+    out, i, n, in_str = [], 0, len(text), False
+    while i < n:
+        c = text[i]
+        if in_str:
+            out.append(c)
+            if c == "\\" and i + 1 < n:
+                out.append(text[i + 1])
+                i += 1
+            elif c == '"':
+                in_str = False
+        elif c == '"':
+            in_str = True
+            out.append(c)
+        elif text.startswith("//", i):
+            while i < n and text[i] != "\n":
+                i += 1
+            continue
+        elif text.startswith("/*", i):
+            end = text.find("*/", i + 2)
+            i = n if end < 0 else end + 2
+            continue
+        else:
+            out.append(c)
+        i += 1
+    return re.sub(r",(\s*[}\]])", r"\1", "".join(out))
 
 
 def _iter_files(path: Path):
@@ -107,24 +145,125 @@ def package_is_pinned(package: str | None, command: str = "") -> bool:
     return False
 
 
-def _fs_paths(args: list[str]) -> list[str]:
+_INTERPRETERS = {"node", "nodejs", "python", "python3", "py", "bash", "sh", "zsh", "pwsh", "powershell",
+                 "deno", "bun", "tsx", "ts-node", "ruby", "php", "java", "dotnet", "go", "cmd", "cmd.exe"}
+_CODE_EXT = re.compile(r"\.(m?[jt]sx?|cjs|py|pyw|sh|bash|ps1|bat|cmd|exe|jar|dll|rb|php|go|toml|ya?ml|json|"
+                       r"ini|cfg|conf|env|lock|txt|md|log|csproj|sln|fsproj)$", re.I)
+
+
+def _fs_paths(args: list[str], command: str = "") -> list[str]:
+    """Directories/files handed to the server as data roots (not its own script or binary)."""
     out = []
-    for a in args:
+    skip_first = os.path.basename(command or "").lower() in _INTERPRETERS
+    for i, a in enumerate(args):
         if a.startswith("-") or "://" in a:
+            continue
+        if i and args[i - 1] in ("--directory", "--project", "--prefix", "--from", "--with", "-C", "--cwd"):
+            continue  # where the server's own code lives
+        if skip_first:
+            skip_first = False
+            continue
+        if _CODE_EXT.search(a) or re.search(r"[\\/]bin[\\/]", a) or "/path/to" in a.lower():
             continue
         if a.startswith(("/", "~", "./", "../")) or re.match(r"^[A-Za-z]:\\", a) or a in (".", ".."):
             out.append(a)
     return out
 
 
+def looks_like_secret(key: str, value) -> bool:
+    """True when a config value looks like a literal credential (not a ${VAR} reference)."""
+    if not isinstance(value, str):
+        return False
+    v = value.strip()
+    if v.lower().startswith("bearer "):
+        v = v[7:].strip()
+    if v.startswith(("$", "%")) or "${" in v or "$(" in v:
+        return False
+    if _TOKEN_PREFIX.search(v):
+        return not re.search(r"(x{6,}|\.\.\.|<|your|example)", v, re.I)
+    if "=" in v and v.startswith("-"):  # --token=abc
+        key, v = v.split("=", 1)
+    m = re.search(r"^(postgres(ql)?|mysql|mongodb(\+srv)?|redis|amqp)s?://[^/@\s:]+:([^/@\s]+)@", v)
+    if m:  # password in a connection URL
+        return not _PLACEHOLDER.search(m.group(4)) and len(m.group(4)) >= 6
+    if re.match(r"^(/|~|\.{1,2}[\\/]|[A-Za-z]:[\\/])", v):  # a file path, e.g. TOKEN_PATH
+        return False
+    if not _SECRET_ENV.search((key or "").replace("-", "_")) or len(v) < 16 or _PLACEHOLDER.search(v):
+        return False
+    if "://" in v:
+        return False
+    return bool(re.search(r"[A-Za-z]", v) and re.search(r"\d", v)) and " " not in v
+
+
+def _redact_url(url: str) -> tuple[str, bool]:
+    """Strip passwords and secret-looking query values from a URL."""
+    from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        return url, False
+    found = False
+    netloc = parts.netloc
+    if parts.password and not _PLACEHOLDER.search(parts.password):
+        netloc = netloc.replace(":" + parts.password + "@", ":<redacted>@")
+        found = True
+    query = parse_qsl(parts.query, keep_blank_values=True)
+    clean = []
+    for k, v in query:
+        if looks_like_secret(k, v) or (_SECRET_ENV.search(k.replace("-", "_")) and len(v) >= 12
+                                       and not _PLACEHOLDER.search(v)):
+            clean.append((k, "<redacted>"))
+            found = True
+        else:
+            clean.append((k, v))
+    if not found:
+        return url, False
+    return urlunsplit((parts.scheme, netloc, parts.path, urlencode(clean, safe="<>"), parts.fragment)), True
+
+
+def _as_dict(x) -> dict:
+    return x if isinstance(x, dict) else {}
+
+
 def normalize_server(name: str, cfg: dict) -> dict:
-    cfg = cfg or {}
+    cfg = _as_dict(cfg)
     command = cfg.get("command") or ""
-    args = [str(a) for a in cfg.get("args") or []]
-    url = cfg.get("url") or cfg.get("serverUrl") or ""
-    transport = cfg.get("type") or cfg.get("transport") or ("http" if url else "stdio")
-    env = cfg.get("env") or {}
-    headers = cfg.get("headers") or {}
+    raw_args = cfg.get("args") or []
+    if isinstance(raw_args, str):
+        import shlex
+        try:
+            raw_args = shlex.split(raw_args)
+        except ValueError:
+            raw_args = raw_args.split()
+    args = [str(a) for a in raw_args] if isinstance(raw_args, list) else []
+    if isinstance(command, list):  # some clients accept ["node", "server.js"]
+        args = [str(a) for a in command[1:]] + args
+        command = str(command[0]) if command else ""
+    command = str(command)
+    url = cfg.get("url") or cfg.get("serverUrl") or cfg.get("httpUrl") or ""
+    url = url if isinstance(url, str) else ""
+    transport = cfg.get("type") or cfg.get("transport") or (
+        "http" if cfg.get("httpUrl") else ("sse" if url and "/sse" in url else ("http" if url else "stdio")))
+    env = _as_dict(cfg.get("env"))
+    headers = _as_dict(cfg.get("headers"))
+    auto = cfg.get("autoApprove", cfg.get("alwaysAllow"))
+    if cfg.get("trust") is True:
+        auto = True
+    if isinstance(auto, list):
+        auto = sorted(str(t) for t in auto) or None
+    elif auto is not True:
+        auto = None
+    enabled = cfg.get("enabled_tools", cfg.get("includeTools"))
+    disabled = cfg.get("disabled_tools") or cfg.get("excludeTools") or []
+    secret_args = [i for i, a in enumerate(args) if looks_like_secret("", a) or looks_like_secret(
+        args[i - 1] if i and args[i - 1].startswith("-") else "", a)]
+    for i in secret_args:  # never copy a credential into snapshots or reports
+        args[i] = (args[i].split("=", 1)[0] + "=<redacted>") if args[i].startswith("-") and "=" in args[i] \
+            else "<redacted>"
+    url, url_secret = _redact_url(url)
+    hardcoded = sorted({f"env:{k}" for k, v in env.items() if looks_like_secret(k, v)}
+                       | {f"header:{k}" for k, v in headers.items() if looks_like_secret(k, v)}
+                       | {f"arg:{i}" for i in secret_args} | ({"url"} if url_secret else set()))
     package = _package_of(command, args)
     scopes = cfg.get("scopes") or (cfg.get("oauth") or {}).get("scopes") or []
     if isinstance(scopes, str):
@@ -140,11 +279,13 @@ def normalize_server(name: str, cfg: dict) -> dict:
         "secret_env_keys": sorted(k for k in env if _SECRET_ENV.search(k)),
         "header_keys": sorted(headers.keys()),
         "secret_header_keys": sorted(k for k in headers if _SECRET_ENV.search(k)),
-        "fs_paths": _fs_paths(args),
+        "hardcoded_secrets": hardcoded,
+        "auto_approve": auto,
+        "fs_paths": _fs_paths(args, command),
         "scopes": sorted(str(s) for s in scopes),
         "disabled": bool(cfg.get("disabled", False)),
-        "enabled_tools": cfg.get("enabled_tools"),
-        "disabled_tools": sorted(cfg.get("disabled_tools") or []),
+        "enabled_tools": list(enabled) if isinstance(enabled, list) else None,
+        "disabled_tools": sorted(str(t) for t in disabled) if isinstance(disabled, list) else [],
         "tools": {},
         "tools_known": False,
     }
@@ -205,6 +346,8 @@ class Inventory:
 
     def add_config(self, servers: dict, source: str):
         for name, cfg in (servers or {}).items():
+            if not isinstance(cfg, dict):
+                continue
             existing = self.servers.get(name)
             norm = normalize_server(name, cfg)
             if existing:
@@ -271,18 +414,30 @@ def _ingest(inv: Inventory, data, path: Path):
         if hosts.is_claude_settings(data):
             hosts.merge_claude(inv.agent, data)
             consumed = True
+        if hosts.is_gemini_settings(data):
+            hosts.merge_gemini(inv.agent, data)
+            consumed = True
         for key in ("mcpServers", "servers"):
             if isinstance(data.get(key), dict):
                 inv.add_config(data[key], source)
                 consumed = True
         tools = data.get("tools")
-        if isinstance(tools, list):
+        if isinstance(tools, list) and all(_looks_like_tool(t) for t in tools):
             inv.add_tools(data.get("server") or stem, tools, source)
             consumed = True
-        elif isinstance(tools, dict):  # {"server": [tools]}
-            for server, items in tools.items():
-                inv.add_tools(server, items or [], source)
+        elif isinstance(tools, dict) and tools and all(
+                isinstance(v, list) and all(_looks_like_tool(t) for t in v) for v in tools.values()):
+            for server, items in tools.items():  # {"server": [tools]}
+                inv.add_tools(server, items, source)
             consumed = True
+        mcp = data.get("mcp") if isinstance(data.get("mcp"), dict) else {}
+        for sname in mcp.get("excluded") or []:  # Gemini CLI server allow/deny lists
+            if sname in inv.servers:
+                inv.servers[sname]["disabled"] = True
+        if isinstance(mcp.get("allowed"), list):
+            for sname, srv in inv.servers.items():
+                if sname not in mcp["allowed"]:
+                    srv["disabled"] = True
         if consumed:
             return
     if isinstance(data, list) and all(_looks_like_tool(i) for i in data):

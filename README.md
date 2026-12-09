@@ -19,7 +19,7 @@ servers (309 versions, 854 tools) through capdiff:
 
 * 26 of 234 consecutive releases (11%) widened what a connected agent can do,
   and 23 of those shipped as minor or patch versions;
-* 6 releases added a high or critical capability, such as secret management,
+* 7 releases added a high or critical capability, such as secret management,
   delete tools or code execution;
 * 12 of the 44 servers contain, on their own, all three ingredients of a
   prompt-injection data leak (untrusted input, private data, a way out);
@@ -77,6 +77,12 @@ capdiff snapshot .cursor/mcp.json --live -o agent.capdiff.json   # starts stdio 
 # Compare two versions (files, directories, snapshots or git revisions)
 capdiff diff agent.capdiff.json ./agent
 capdiff diff git:origin/main:agent ./agent --fail-on high -f md
+
+# Check one version against your rules ("no exec tools in production")
+capdiff check ./agent --policy rules.toml
+
+# Which granted tools did the agent actually use? (OpenTelemetry traces)
+capdiff usage ./agent --traces otel-export.jsonl --fail-on-unused high
 ```
 
 `diff` exits with **0** when nothing at or above `--fail-on` (default `high`)
@@ -94,13 +100,21 @@ unrelated JSON files are skipped):
 | Tool lists | MCP (`inputSchema`), Anthropic (`input_schema`), OpenAI (`{"type": "function", ...}`) |
 | capdiff snapshots | output of `capdiff snapshot` |
 | Claude Code settings | `.claude/settings.json`: `permissions.allow/ask/deny`, `defaultMode`, `enableAllProjectMcpServers` |
-| Codex config | `config.toml`: `[mcp_servers.*]` (incl. `enabled_tools`/`disabled_tools`), `sandbox_mode`, `approval_policy`, `sandbox_workspace_write` |
+| Codex config | `config.toml`: `[mcp_servers.*]` (incl. `enabled_tools`/`disabled_tools`, `default_tools_approval_mode`, per-tool `approval_mode`), `sandbox_mode`, `approval_policy`, `sandbox_workspace_write` |
+| Gemini CLI settings | `.gemini/settings.json`: `mcpServers` (`httpUrl`, `trust`, `includeTools`/`excludeTools`), `tools.allowed`/`tools.exclude`, `mcp.allowed`/`mcp.excluded`, `general.defaultApprovalMode` |
 | Git revisions | `git:REF:PATH`, e.g. `git:origin/main:agent/` |
 
 Tool files attach to the configured server with the same name as the file
 (`tools/github.json` → server `github`), or to the server named by a
-top-level `"server"` key. Environment variable **values are never stored**,
-only their names.
+top-level `"server"` key. JSON with comments and trailing commas (JSONC, as
+VS Code, Gemini CLI and Claude Code accept) and a UTF-8 BOM are fine.
+
+Environment variable and header **values are never stored**, only their
+names. A value that looks like a literal credential (a known token prefix such
+as `ghp_`, `sk-ant-`, `xoxb-`, `AKIA`, `sbp_`, a password in a database URL,
+or a long random string under a `*_TOKEN`/`*_KEY` name) is reported by
+location only and redacted from snapshots and reports, including command-line
+arguments and URL query strings.
 
 ## What it flags
 
@@ -120,6 +134,8 @@ MCP annotations and description into categories: `exec` and `financial`
 | Access scope | new filesystem path (`~`, `/` are high), new OAuth scope (`*:write`/`admin` critical), new secret env var or credential header, endpoint host changed | medium to critical |
 | Agent host settings | Claude Code: new `allow` rules (`Bash(curl:*)` high, bare `Bash` critical), removed `deny` rules, looser `defaultMode`; Codex: wider `sandbox_mode`, `approval_policy = never`, sandbox network on, new writable roots | medium to critical |
 | Toxic flow | a release completes untrusted input + private data + exfiltration sink | critical |
+| No confirmation | Gemini `trust: true`, Codex `approval_mode = "approve"`, Cline `autoApprove` | high; critical when the tool runs code or SQL |
+| Literal credential committed | `"GITHUB_TOKEN": "ghp_…"` in `.cursor/mcp.json` | high |
 
 Narrowing changes (removed tools, removed parameters, removed scopes) are
 reported as `info` and never fail the gate. Tools hidden by the host config
@@ -163,6 +179,91 @@ capdiff diff git:origin/main:agent ./agent --policy capdiff.toml
 Every finding prints its stable `id`; accepted findings stay visible in the
 report with their reason, which gives you an audit trail of who approved what.
 
+## Policy rules: "no exec in production"
+
+`[[rule]]` entries in the same policy file state what a version may never
+contain. `capdiff check` tests one version against them; `diff` with the same
+`--policy` reports only the violations a change introduces, so an old,
+already-accepted exception does not fail every pull request.
+
+```toml
+[[rule]]
+name = "No code execution in production"
+severity = "critical"                  # default "high"
+deny_capabilities = ["exec", "financial"]
+
+[[rule]]
+name = "Approved servers only"
+allow_servers = ["github", "billing"]
+require_pinned = true                  # no @latest / unpinned packages
+deny_tools = ["*delete*"]              # glob on "server/tool" or tool name
+max_tool_risk = "high"
+deny_toxic_flow = true                 # no prompt-injection data-leak path
+deny_hardcoded_secrets = true          # no literal credentials in committed config
+deny_auto_approve = true               # nothing runs without user confirmation
+
+[[rule]]
+name = "Host hardening"
+deny_permissions = ["Bash", "WebFetch"]   # Claude Code permissions.allow
+max_sandbox = "workspace-write"           # Codex sandbox_mode
+require_approvals = true                  # no approval_policy=never / bypassPermissions
+
+[[accept]]   # a reviewed exception to a rule
+id = "policy_violation:github/delete_repository#rule:Approved servers only"
+reason = "Ops agent only"
+```
+
+See [examples/rules.toml](examples/rules.toml). `capdiff report --policy`
+shows rule violations even without a baseline.
+
+## Least privilege from real usage
+
+Agents are usually granted far more tools than they call. `capdiff usage`
+reads tool-call telemetry and lists tools that were granted but never used,
+ordered by risk, plus calls to tools the inventory does not know about, and
+prints ready-to-paste Codex `enabled_tools` and Claude Code `permissions.deny`
+entries that remove the unused ones.
+
+```bash
+capdiff usage ./agent --traces ./otel-export/ -f md
+```
+
+It reads OTLP JSON or JSON Lines (the OpenTelemetry Collector `file`
+exporter), or a plain list of spans:
+
+- MCP / GenAI semantic conventions: spans with `mcp.method.name = tools/call`
+  or `gen_ai.operation.name = execute_tool`, tool in `gen_ai.tool.name`;
+  the server is matched by `server.address`, a `mcp__server__tool` name, or
+  the only server that has that tool.
+- Claude Code telemetry: `claude_code.tool` spans and `claude_code.tool_result`
+  log events (set `OTEL_LOG_TOOL_DETAILS=1` for MCP server names).
+- OpenLLMetry (`traceloop.span.kind = tool`), which is what the PyPI package
+  `opentelemetry-instrumentation-mcp` emits today, and OpenInference
+  (`openinference.span.kind = TOOL`).
+
+`--fail-on-unused high` exits 1 while high-risk tools stay granted but unused.
+A tool that was not called during the trace window may still be needed
+rarely, so treat the output as a review list.
+
+## Release report for security reviewers
+
+Enterprise customers ask what an AI agent can do and who approved changes
+to it. `capdiff report` answers that in one self-contained HTML page (no
+external assets, prints cleanly to PDF):
+
+```bash
+capdiff report ./agent --baseline git:v1.3:agent --policy capdiff.toml \
+  --product "Acme Support Agent" --release v1.4 -o capability-report.html
+```
+
+It contains the release verdict, SHA-256 hashes of both capability
+snapshots (re-run `capdiff snapshot` to verify), every change with its review
+status, what the agent can do by capability, prompt-injection data-leak
+paths, connected servers and the credentials they receive (names only), the
+approval log from the policy file and the full tool list. Policy entries can
+carry `approved_by`, `date` and `ticket`. `-f json` writes the same evidence
+as machine-readable JSON.
+
 ## GitHub Actions
 
 ```yaml
@@ -175,7 +276,7 @@ jobs:
         with: { fetch-depth: 0 }
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - uses: yugavka/capdiff@v0.3.0    # or: pip install git+https://github.com/yugavka/capdiff
+      - uses: yugavka/capdiff@v0.6.0    # or: pip install git+https://github.com/yugavka/capdiff
         with:
           path: agent/
           fail-on: high

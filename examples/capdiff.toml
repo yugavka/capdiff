@@ -7,8 +7,14 @@ ignore_kinds = ["description_changed", "args_changed"]
 
 [[accept]]
 id = "tool_added:github/delete_repository"
-reason = "Approved in SEC-142: only enabled for the internal ops agent"
+reason = "Only enabled for the internal ops agent"
+approved_by = "security@acme.example"
+date = 2026-12-01
+ticket = "SEC-142"
 
 [[accept]]
 id = "scope_added:billing#scope:customers:read"
-reason = "Read-only scope, approved by security review 2026-12-01"
+reason = "Read-only scope"
+approved_by = "security@acme.example"
+date = 2026-12-01
+ticket = "SEC-143"

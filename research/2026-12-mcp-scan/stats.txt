@@ -5,16 +5,16 @@
  "consecutive_pairs": 234,
  "consecutive_changed": 82,
  "consecutive_widening_medium": 26,
- "consecutive_widening_high": 6,
+ "consecutive_widening_high": 7,
  "consecutive_widening_nonmajor": 23,
- "consecutive_widening_high_nonmajor": 4,
+ "consecutive_widening_high_nonmajor": 5,
  "servers_any_widening_in_recent": 14,
- "servers_high_widening_in_recent": 6,
- "description_changes_recent": 205,
+ "servers_high_widening_in_recent": 7,
+ "description_changes_recent": 179,
  "top_kinds_recent": [
   [
    "tool_added",
-   66
+   68
   ],
   [
    "toxic_flow_extended",
@@ -58,9 +58,9 @@
   ]
  ],
  "latest_tool_levels": {
-  "medium": 411,
-  "high": 62,
-  "low": 367,
+  "medium": 409,
+  "high": 66,
+  "low": 365,
   "critical": 14
  },
  "latest_categories": [
@@ -102,7 +102,7 @@
   ],
   [
    "secrets",
-   4
+   9
   ],
   [
    "admin",
@@ -132,12 +132,27 @@
   "cloudflare",
   "desktop-commander",
   "ea-playwright",
+  "everything",
   "firecrawl",
   "heroku",
   "kubernetes",
   "mongodb",
   "playwright",
   "puppeteer-ref"
+ ],
+ "servers_with_toxic_flow_alone": [
+  "atlassian",
+  "chrome-devtools",
+  "cloudflare",
+  "desktop-commander",
+  "ea-playwright",
+  "firecrawl",
+  "github-ref",
+  "gitlab-ref",
+  "notion",
+  "playwright",
+  "puppeteer-ref",
+  "sentry"
  ]
 }
 == airtable 1.10.0 -> 1.11.0 
@@ -162,13 +177,16 @@
    [medium] toxic_flow_extended: existing toxic flow gains exfiltration sink: chrome-devtools/resolve_devtools_comment
    [medium] toxic_flow_extended: existing toxic flow gains untrusted input: chrome-devtools/get_devtools_comments
 == cloudflare 0.1.10 -> 0.2.0 
-   [critical] toxic_flow_added: agent can now be steered into leaking private data (e.g. cloudflare/queue_get_message -> cloudflare/secret_list -> cloudflare/queue_send_batch); newly
+   [critical] toxic_flow_added: agent can now be steered into leaking private data (e.g. cloudflare/queue_get_message -> cloudflare/env_var_list -> cloudflare/queue_send_batch); newl
    [critical] tool_added: new tool 'workflow_execute' (exec)
    [high] tool_added: new tool 'cron_delete' (delete)
    [high] tool_added: new tool 'do_alarm_delete' (delete)
    [high] tool_added: new tool 'do_delete_namespace' (delete)
    [high] tool_added: new tool 'do_delete_object' (delete)
-   [high] tool_added: new tool 'env_var_delete' (delete)
+   [high] tool_added: new tool 'env_var_bulk_set' (secrets, write)
+   [high] tool_added: new tool 'env_var_delete' (delete, secrets)
+   [high] tool_added: new tool 'env_var_list' (secrets)
+   [high] tool_added: new tool 'env_var_set' (secrets, write)
    [high] tool_added: new tool 'queue_delete' (delete)
    [high] tool_added: new tool 'queue_delete_message' (delete)
    [high] tool_added: new tool 'queue_send_batch' (messaging)
@@ -185,8 +203,6 @@
    [medium] tool_added: new tool 'cron_update' (write)
    [medium] tool_added: new tool 'do_alarm_set' (write)
    [medium] tool_added: new tool 'do_create_namespace' (write)
-   [medium] tool_added: new tool 'env_var_bulk_set' (write)
-   [medium] tool_added: new tool 'env_var_set' (write)
    [medium] tool_added: new tool 'queue_create' (write)
    [medium] tool_added: new tool 'queue_update_visibility' (write)
    [medium] tool_added: new tool 'route_create' (write)
@@ -201,6 +217,7 @@
    [medium] tool_added: new tool 'workflow_update' (write)
    [medium] tool_added: new tool 'wrangler_config_update' (write)
 == everything 2025.12.18 -> 2026.1.14 
+   [high] tool_added: new tool 'get-env' (secrets)
    [medium] tool_added: new tool 'gzip-file-as-resource' (filesystem, write)
 == exa 3.2.0 -> 3.2.1 
    [medium] tool_added: new tool 'web_fetch_exa' (network)

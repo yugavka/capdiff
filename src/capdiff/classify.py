@@ -42,10 +42,11 @@ CATEGORIES: dict[str, dict] = {
         "severity": "high",
         "label": "Touches secrets or credentials",
         "tokens": {"secret", "secrets", "token", "tokens", "password", "passwords", "credential",
-                   "credentials", "apikey", "vault", "keychain", "ssh", "oauth"},
+                   "credentials", "apikey", "vault", "keychain", "ssh", "oauth", "env", "envs", "dotenv"},
         "params": {"password", "secret", "api_key", "apikey", "private_key", "credentials"},
         "desc": [r"\b(reads?|returns?|retrieves?|lists?|exposes?|reveals?|exports?|fetch(es)?)\b"
-                 r"[^.]{0,30}\b(secrets|credentials|passwords|api keys|private keys|access tokens)\b"],
+                 r"[^.]{0,30}\b(secrets|credentials|passwords|api keys|private keys|access tokens|"
+                 r"environment variables|env vars)\b"],
     },
     "admin": {
         "severity": "high",

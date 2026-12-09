@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "capdiff"
-version = "0.3.0"
+version = "0.6.0"
 description = "Inventory what an AI agent can do and flag permission widening between versions (MCP-aware CI gate)"
 readme = "README.md"
 requires-python = ">=3.11"

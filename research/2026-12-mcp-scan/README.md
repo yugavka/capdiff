@@ -8,7 +8,7 @@ version and the seven most recent stable versions from npm or PyPI, started
 each one over stdio with placeholder credentials, saved its `tools/list`
 response, and diffed adjacent versions with capdiff.
 
-## Headline numbers (capdiff 0.3.0)
+## Headline numbers (capdiff 0.6.0)
 
 | Measure | Value |
 |---|---|
@@ -18,7 +18,7 @@ response, and diffed adjacent versions with capdiff.
 | Consecutive release pairs analysed | 234 |
 | Releases that widened capabilities (medium or higher) | 26 (11%), 3 of them annotation-only |
 | ...of which shipped as minor or patch versions | 23 |
-| Releases with a high or critical widening | 6 |
+| Releases with a high or critical widening | 7 |
 | Servers that form a complete toxic flow on their own | 12 |
 | Tools with no MCP annotations | 270 (32%) |
 
@@ -56,6 +56,10 @@ variables are removed from their environment.
   by hand; medium findings were spot-checked.
 * Old versions were installed with today's transitive dependencies, which can
   change their tool schemas (see `server-filesystem` 2025.7.1 to 2025.8.21).
+* Tools are matched by name, so a rename counts as a new tool. The
+  `server-everything` 2026.1.14 rewrite (`printEnv` → `get-env`, `zip` →
+  `gzip-file-as-resource`) is one such release; without it the totals are
+  25 widening and 6 high or critical.
 * A toxic flow means the three ingredients are present, not that a leak is
   possible in a given deployment.
 * None of the findings is a vulnerability disclosure.
