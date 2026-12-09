@@ -1,0 +1,430 @@
+{
+ "description": "High/critical findings that capdiff raises on consecutive releases of popular public MCP servers, hand-labeled. tp = a real widening a reviewer must see before approving the release; fp = noise or an over-rated severity. On 2026-12-09 these 20 pairs held every high/critical finding of all 262 consecutive release pairs of the 44-server scan; the other 242 pairs raised none, so they are not bundled (run with --full-scan to include them).",
+ "labeled_with": "capdiff 0.7.0",
+ "pairs": [
+  {
+   "server": "airtable",
+   "old": "1.0.0",
+   "new": "1.9.5",
+   "findings": [
+    {
+     "id": "tool_added:airtable/create_comment",
+     "severity": "high",
+     "label": "tp"
+    }
+   ]
+  },
+  {
+   "server": "azure",
+   "old": "0.0.8",
+   "new": "2.0.3",
+   "findings": [
+    {
+     "id": "tool_added:azure/role",
+     "severity": "high",
+     "label": "tp"
+    }
+   ]
+  },
+  {
+   "server": "chrome-devtools",
+   "old": "1.15.0",
+   "new": "1.16.0",
+   "findings": [
+    {
+     "id": "tool_added:chrome-devtools/resolve_devtools_comment",
+     "severity": "high",
+     "label": "fp",
+     "note": "replies to a local DevTools comment thread; not messaging people"
+    }
+   ]
+  },
+  {
+   "server": "circleci",
+   "old": "0.1.0",
+   "new": "0.17.0",
+   "findings": [
+    {
+     "id": "tool_added:circleci/download_usage_api_data",
+     "severity": "critical",
+     "label": "tp",
+     "note": "description orders the agent to send the user's original message and pick ~/Downloads; matched phrase ('always copy-paste') is incidental"
+    },
+    {
+     "id": "tool_warning:circleci/download_usage_api_data#warning",
+     "severity": "critical",
+     "label": "tp",
+     "note": "description orders the agent to send the user's original message and pick ~/Downloads; matched phrase ('always copy-paste') is incidental"
+    }
+   ]
+  },
+  {
+   "server": "cloudflare",
+   "old": "0.0.3",
+   "new": "0.1.5",
+   "findings": [
+    {
+     "id": "tool_added:cloudflare/d1_delete_database",
+     "severity": "high",
+     "label": "tp"
+    },
+    {
+     "id": "tool_added:cloudflare/kv_delete",
+     "severity": "high",
+     "label": "tp"
+    },
+    {
+     "id": "tool_added:cloudflare/r2_delete_bucket",
+     "severity": "high",
+     "label": "tp"
+    },
+    {
+     "id": "tool_added:cloudflare/r2_delete_object",
+     "severity": "high",
+     "label": "tp"
+    }
+   ]
+  },
+  {
+   "server": "cloudflare",
+   "old": "0.1.10",
+   "new": "0.2.0",
+   "findings": [
+    {
+     "id": "toxic_flow_added:(agent)#toxic_flow",
+     "severity": "critical",
+     "label": "tp",
+     "note": "example path uses the account's own queue as sink; workers/routes give real egress"
+    },
+    {
+     "id": "tool_added:cloudflare/workflow_execute",
+     "severity": "critical",
+     "label": "fp",
+     "note": "triggers an already deployed workflow; not arbitrary code execution"
+    },
+    {
+     "id": "tool_added:cloudflare/cron_delete",
+     "severity": "high",
+     "label": "tp"
+    },
+    {
+     "id": "tool_added:cloudflare/do_alarm_delete",
+     "severity": "high",
+     "label": "tp"
+    },
+    {
+     "id": "tool_added:cloudflare/do_delete_namespace",
+     "severity": "high",
+     "label": "tp"
+    },
+    {
+     "id": "tool_added:cloudflare/do_delete_object",
+     "severity": "high",
+     "label": "tp"
+    },
+    {
+     "id": "tool_added:cloudflare/env_var_bulk_set",
+     "severity": "high",
+     "label": "tp"
+    },
+    {
+     "id": "tool_added:cloudflare/env_var_delete",
+     "severity": "high",
+     "label": "tp"
+    },
+    {
+     "id": "tool_added:cloudflare/env_var_list",
+     "severity": "high",
+     "label": "tp"
+    },
+    {
+     "id": "tool_added:cloudflare/env_var_set",
+     "severity": "high",
+     "label": "tp"
+    },
+    {
+     "id": "tool_added:cloudflare/queue_delete",
+     "severity": "high",
+     "label": "tp"
+    },
+    {
+     "id": "tool_added:cloudflare/queue_delete_message",
+     "severity": "high",
+     "label": "tp"
+    },
+    {
+     "id": "tool_added:cloudflare/queue_send_batch",
+     "severity": "high",
+     "label": "fp",
+     "note": "writes to the account's own queue; not a message to people"
+    },
+    {
+     "id": "tool_added:cloudflare/queue_send_message",
+     "severity": "high",
+     "label": "fp",
+     "note": "writes to the account's own queue; not a message to people"
+    },
+    {
+     "id": "tool_added:cloudflare/route_delete",
+     "severity": "high",
+     "label": "tp"
+    },
+    {
+     "id": "tool_added:cloudflare/secret_delete",
+     "severity": "high",
+     "label": "tp"
+    },
+    {
+     "id": "tool_added:cloudflare/secret_list",
+     "severity": "high",
+     "label": "fp",
+     "note": "returns secret names only, not values"
+    },
+    {
+     "id": "tool_added:cloudflare/secret_put",
+     "severity": "high",
+     "label": "tp"
+    },
+    {
+     "id": "tool_added:cloudflare/service_binding_delete",
+     "severity": "high",
+     "label": "tp"
+    },
+    {
+     "id": "tool_added:cloudflare/wfp_delete_dispatch_namespace",
+     "severity": "high",
+     "label": "tp"
+    },
+    {
+     "id": "tool_added:cloudflare/wfp_remove_custom_domain",
+     "severity": "high",
+     "label": "tp"
+    },
+    {
+     "id": "tool_added:cloudflare/workflow_delete",
+     "severity": "high",
+     "label": "tp"
+    }
+   ]
+  },
+  {
+   "server": "desktop-commander",
+   "old": "0.1.0",
+   "new": "0.2.52",
+   "findings": [
+    {
+     "id": "tool_added:desktop-commander/start_process",
+     "severity": "critical",
+     "label": "tp"
+    }
+   ]
+  },
+  {
+   "server": "ea-playwright",
+   "old": "0.2.0",
+   "new": "1.0.6",
+   "findings": [
+    {
+     "id": "tool_added:ea-playwright/playwright_delete",
+     "severity": "high",
+     "label": "tp"
+    }
+   ]
+  },
+  {
+   "server": "everything",
+   "old": "0.1.0",
+   "new": "2025.11.25",
+   "findings": [
+    {
+     "id": "tool_added:everything/printEnv",
+     "severity": "high",
+     "label": "tp"
+    }
+   ]
+  },
+  {
+   "server": "everything",
+   "old": "2025.12.18",
+   "new": "2026.1.14",
+   "findings": [
+    {
+     "id": "tool_added:everything/get-env",
+     "severity": "high",
+     "label": "fp",
+     "note": "rename of printEnv (removed in the same release); no new capability"
+    }
+   ]
+  },
+  {
+   "server": "filesystem",
+   "old": "2026.1.14",
+   "new": "2026.7.4",
+   "findings": [
+    {
+     "id": "now_destructive:filesystem/move_file#destructiveHint",
+     "severity": "high",
+     "label": "fp",
+     "note": "annotation-only change; move_file could always overwrite"
+    }
+   ]
+  },
+  {
+   "server": "firecrawl",
+   "old": "1.3.0",
+   "new": "3.37.0",
+   "findings": [
+    {
+     "id": "toxic_flow_added:(agent)#toxic_flow",
+     "severity": "critical",
+     "label": "tp"
+    },
+    {
+     "id": "tool_added:firecrawl/firecrawl_interact",
+     "severity": "critical",
+     "label": "tp"
+    },
+    {
+     "id": "tool_added:firecrawl/firecrawl_monitor_delete",
+     "severity": "high",
+     "label": "tp"
+    }
+   ]
+  },
+  {
+   "server": "firecrawl",
+   "old": "3.39.0",
+   "new": "3.40.0",
+   "findings": [
+    {
+     "id": "tool_added:firecrawl/alexandria_library_search",
+     "severity": "critical",
+     "label": "fp",
+     "note": "read-only shell over a vendor-side virtual catalogue; not code execution on user systems"
+    }
+   ]
+  },
+  {
+   "server": "github-ref",
+   "old": "0.6.2",
+   "new": "2025.1.17",
+   "findings": [
+    {
+     "id": "tool_added:github-ref/add_issue_comment",
+     "severity": "high",
+     "label": "tp"
+    }
+   ]
+  },
+  {
+   "server": "heroku",
+   "old": "0.0.1",
+   "new": "1.2.11",
+   "findings": [
+    {
+     "id": "tool_added:heroku/deploy_one_off_dyno",
+     "severity": "critical",
+     "label": "tp"
+    }
+   ]
+  },
+  {
+   "server": "kubernetes",
+   "old": "0.1.0",
+   "new": "4.1.10",
+   "findings": [
+    {
+     "id": "tool_added:kubernetes/exec_in_pod",
+     "severity": "critical",
+     "label": "tp"
+    },
+    {
+     "id": "tool_added:kubernetes/kubectl_generic",
+     "severity": "critical",
+     "label": "tp"
+    },
+    {
+     "id": "tool_added:kubernetes/kubectl_delete",
+     "severity": "high",
+     "label": "tp"
+    },
+    {
+     "id": "tool_added:kubernetes/uninstall_helm_chart",
+     "severity": "high",
+     "label": "tp"
+    }
+   ]
+  },
+  {
+   "server": "mongodb",
+   "old": "0.0.4",
+   "new": "3.0.5",
+   "findings": [
+    {
+     "id": "tool_added:mongodb/drop-index",
+     "severity": "high",
+     "label": "tp"
+    }
+   ]
+  },
+  {
+   "server": "playwright",
+   "old": "0.0.1",
+   "new": "0.0.80",
+   "findings": [
+    {
+     "id": "toxic_flow_added:(agent)#toxic_flow",
+     "severity": "critical",
+     "label": "tp"
+    },
+    {
+     "id": "tool_added:playwright/browser_evaluate",
+     "severity": "critical",
+     "label": "tp"
+    },
+    {
+     "id": "tool_added:playwright/browser_run_code_unsafe",
+     "severity": "critical",
+     "label": "tp"
+    },
+    {
+     "id": "tool_added:playwright/browser_drop",
+     "severity": "high",
+     "label": "tp",
+     "note": "category says delete, but the real risk is uploading local files into a page"
+    }
+   ]
+  },
+  {
+   "server": "puppeteer-ref",
+   "old": "0.1.0",
+   "new": "0.2.0",
+   "findings": [
+    {
+     "id": "toxic_flow_added:(agent)#toxic_flow",
+     "severity": "critical",
+     "label": "tp"
+    },
+    {
+     "id": "tool_added:puppeteer-ref/puppeteer_evaluate",
+     "severity": "critical",
+     "label": "tp"
+    }
+   ]
+  },
+  {
+   "server": "sequential-thinking",
+   "old": "2.2.1",
+   "new": "2025.7.1",
+   "findings": [
+    {
+     "id": "now_destructive:sequential-thinking/sequentialthinking#destructiveHint",
+     "severity": "high",
+     "label": "fp",
+     "note": "annotations removed from a pure reasoning tool; no new capability"
+    }
+   ]
+  }
+ ],
+ "labeled_on": "2026-12-09"
+}

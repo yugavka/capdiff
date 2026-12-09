@@ -294,6 +294,29 @@ dangerous is that?": every finding is classified by capability and risk, the
 config around the tools (packages, flags, paths, scopes, secrets) is diffed
 too, and the Markdown report is written to be handed to a security reviewer.
 
+## How well it works
+
+Measured by the [detection benchmark](bench/README.md) (`python bench/run.py`):
+114 labeled threat/benign config changes, about a quarter written to evade
+pattern matching, plus every high/critical finding on real releases of 44
+public MCP servers, labeled by hand. CI fails if any number drops.
+
+| Category | Precision | Recall |
+|---|---|---|
+| capability | 93% | 74% |
+| toxic_flow | 100% | 50% |
+| tool_poisoning | 75% | 30% |
+| secret | 100% | 93% |
+| unpinned | 100% | 100% |
+| host_permissions | 100% | 94% |
+| **all 114 cases** | 97% | 77% |
+
+On real releases, 83% of high/critical findings are real issues
+(45 of 54). The weakest spots, kept visible on purpose: tool
+poisoning written without the usual phrases (zero-width or invisible Unicode,
+another language, parameter descriptions), sinks behind unusual tool names, and
+Slack-style `post_message` tools, which are not yet seen as a way out.
+
 ## Limitations
 
 * Classification is heuristic (names, params, annotations, description
@@ -314,6 +337,7 @@ too, and the Markdown report is written to be handed to a security reviewer.
 ```bash
 pip install -e ".[dev,yaml]"
 pytest
+python bench/run.py --check bench/baseline.json   # detection benchmark
 ```
 
 License: Apache-2.0

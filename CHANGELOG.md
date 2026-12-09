@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- Detection benchmark in `bench/`: 114 labeled threat/benign cases across six
+  categories (capability widening, toxic flows, tool poisoning, leaked secrets,
+  unpinned packages, host permissions), basic and adversarial, plus hand labels
+  for every high/critical finding on real releases of 44 public MCP servers.
+  `bench/run.py` reports precision/recall/F1 per category and `--check` fails
+  on any regression, on a credential leaking into output, or on an unlabeled
+  finding on real releases. capdiff 0.7.0: precision 97%, recall 77% on the
+  cases; 83% precision on real releases.
+
 ## 0.7.0: precision
 
 Measured on the same corpus of 2,900 public agent configs: of 60 randomly
