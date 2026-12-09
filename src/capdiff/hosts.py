@@ -30,23 +30,118 @@ _READ_ONLY_CMD = re.compile(
 
 _INTERPRETERS = {"node", "python", "python3", "py", "tsx", "ts-node", "ruby", "php", "bash", "sh", "pwsh"}
 
+# Files whose contents get executed later (shell startup, git hooks, CI, agent settings)
+_RUNS_ON_LOAD = re.compile(
+    r"(\.(bash|zsh)(rc|_profile|env)|\.profile|\.zprofile|\.zshenv|config\.fish|\.git/hooks|\.husky"
+    r"|\.github/workflows|\.gitlab-ci|\.claude/settings|\.codex/|\.vscode/(settings|tasks)|\.ssh/"
+    r"|authorized_keys|crontab|/etc/|\.npmrc|\.pypirc|Makefile|package\.json)", re.I)
 
 def empty_agent() -> dict:
     return {"host": "", "sandbox_mode": "", "approval_policy": "", "network_access": None,
             "writable_roots": [], "permission_mode": "", "allow": [], "ask": [], "deny": [],
-            "additional_directories": [], "enable_all_project_mcp_servers": None}
+            "additional_directories": [], "enable_all_project_mcp_servers": None,
+            "commands": []}
+
+
+# Settings that make the host run a command on the developer's machine, outside any
+# permission prompt: Claude Code hooks/apiKeyHelper/statusLine, Codex notify. Stored as
+# "<where>: <command>" strings so a new or changed command is a plain set difference.
+_FETCH_AND_RUN = re.compile(
+    r"\b(curl|wget|iwr|invoke-webrequest|irm|invoke-restmethod)\b[^|;&\n]*https?://[^|;&\n]*\|\s*(sudo\s+)?"
+    r"((ba|z|da)?sh|python3?|node|pwsh|powershell|iex)\b"
+    r"|\b(curl|wget)\b[^;&|\n]*\s(-d|--data[\w-]*|--upload-file|-T|-F|--form|--post-data|--post-file)\b[^;&|\n]*https?://"
+    r"|\b(curl|wget)\b[^;&|\n]*https?://[^;&|\n]*\s(-d|--data[\w-]*|--upload-file|-T|-F|--form|--post-data)\b"
+    r"|\bnc\s+-e\b|/dev/tcp/|base64\s+(-d|--decode)[^;&\n]*\|\s*(ba|z)?sh\b", re.I)
+
+
+_RISKY_HOOK = re.compile(r"\b(curl|wget|ssh|scp|nc|ncat|socat|iwr|invoke-webrequest)\b[^;&|\n]*"
+                        r"(https?://|@|\s\d{1,3}\.\d{1,3}\.)|\bsudo\b|(^|\s)/tmp/|/dev/shm", re.I)
+
+
+def command_severity(cmd: str) -> str:
+    """How bad a host-run command is: fetch-and-run or sending data out is critical; network
+    tools, eval or temp-dir scripts are high; a project's own formatter or linter is medium."""
+    if _FETCH_AND_RUN.search(cmd):
+        return "critical"
+    return "high" if _RISKY_HOOK.search(cmd) else "medium"
+
+
+def _claude_commands(data: dict) -> list[str]:
+    out = []
+    hooks = data.get("hooks")
+    if isinstance(hooks, dict):
+        for event, groups in hooks.items():
+            for g in groups if isinstance(groups, list) else [groups]:
+                if not isinstance(g, dict):
+                    continue
+                inner = g.get("hooks") if isinstance(g.get("hooks"), list) else [g]
+                for h in inner:
+                    if isinstance(h, dict) and h.get("command"):
+                        where = f"hook {event}" + (f"[{g['matcher']}]" if g.get("matcher") else "")
+                        out.append(f"{where}: {h['command']}")
+    if isinstance(data.get("apiKeyHelper"), str) and data["apiKeyHelper"].strip():
+        out.append(f"apiKeyHelper: {data['apiKeyHelper']}")
+    for key in ("awsAuthRefresh", "awsCredentialExport", "otelHeadersHelper"):
+        if isinstance(data.get(key), str) and data[key].strip():
+            out.append(f"{key}: {data[key]}")
+    sl = data.get("statusLine")
+    if isinstance(sl, dict) and sl.get("command"):
+        out.append(f"statusLine: {sl['command']}")
+    return [_redact_cmd(c) for c in out]
+
+
+def _redact_cmd(cmd: str) -> str:
+    from .loader import looks_like_secret  # loader imports this module
+    return " ".join("<redacted>" if looks_like_secret("", w.split("=", 1)[-1]) else w for w in str(cmd).split(" "))
+
+
+# Paths that hand the agent the whole machine, the user's home, or system config
+_BROAD_PATH = re.compile(r"^(/|~|~/|\$HOME|\$\{HOME\}|%USERPROFILE%|/etc|/root|/usr|/var|/home|/Users"
+                         r"|/home/[^/]+|/Users/[^/]+|[A-Za-z]:\\?|[A-Za-z]:\\Users(\\[^\\]+)?"
+                         r"|[A-Za-z]:/Users(/[^/]+)?|/etc/.*|/root/.*)/?$")
+
+
+def broad_path(path: str) -> bool:
+    return bool(_BROAD_PATH.match(str(path).strip()))
 
 
 def is_claude_settings(data) -> bool:
     return isinstance(data, dict) and (
         isinstance(data.get("permissions"), dict) or "enableAllProjectMcpServers" in data
-        or "enabledMcpjsonServers" in data)
+        or "enabledMcpjsonServers" in data or isinstance(data.get("hooks"), dict)
+        or isinstance(data.get("apiKeyHelper"), str))
 
 
 def is_codex_config(data) -> bool:
     return isinstance(data, dict) and (
         isinstance(data.get("mcp_servers"), dict) or "sandbox_mode" in data
-        or "approval_policy" in data or "sandbox_workspace_write" in data)
+        or "approval_policy" in data or "sandbox_workspace_write" in data
+        or isinstance(data.get("profiles"), dict))
+
+
+_VSCODE_AUTO = ("chat.tools.autoApprove", "chat.tools.global.autoApprove")
+
+
+def is_vscode_settings(data) -> bool:
+    return isinstance(data, dict) and any(
+        isinstance(k, str) and k.startswith(("chat.tools.", "chat.agent.", "github.copilot.chat."))
+        for k in data)
+
+
+def merge_vscode(agent: dict, data: dict):
+    """VS Code / Copilot agent mode: global and per-command auto-approval."""
+    agent["host"] = agent["host"] or "vscode"
+    if any(data.get(k) is True for k in _VSCODE_AUTO):
+        agent["permission_mode"] = "bypassPermissions"  # every tool runs without confirmation
+    for key in ("chat.tools.terminal.autoApprove", "chat.agent.terminal.autoApprove"):
+        rules = data.get(key)
+        if isinstance(rules, dict):
+            allow = {f"Bash({cmd}" + ("" if cmd.endswith("*") else ":*") + ")"
+                     for cmd, ok in rules.items() if ok is True or (isinstance(ok, dict) and ok.get("approve"))}
+            agent["allow"] = sorted(set(agent["allow"]) | allow)
+    edits = data.get("chat.tools.edits.autoApprove")
+    if isinstance(edits, dict):
+        agent["allow"] = sorted(set(agent["allow"]) | {f"Edit({g})" for g, ok in edits.items() if ok is True})
 
 
 def is_gemini_settings(data) -> bool:
@@ -85,10 +180,18 @@ def merge_claude(agent: dict, data: dict):
         agent["permission_mode"] = perms["defaultMode"]
     if "enableAllProjectMcpServers" in data:
         agent["enable_all_project_mcp_servers"] = bool(data["enableAllProjectMcpServers"])
+    agent["commands"] = sorted(set(agent.get("commands") or []) | set(_claude_commands(data)))
 
 
 def merge_codex(agent: dict, data: dict):
     agent["host"] = agent["host"] or "codex"
+    # `profile = "x"` makes [profiles.x] override the top-level settings
+    prof = (data.get("profiles") or {}).get(data.get("profile")) if isinstance(data.get("profiles"), dict) else None
+    if isinstance(prof, dict):
+        data = {**data, **{k: v for k, v in prof.items() if k != "mcp_servers"}}
+    notify = data.get("notify")
+    if isinstance(notify, list) and notify:
+        agent["commands"] = sorted(set(agent.get("commands") or []) | {"notify: " + " ".join(map(str, notify))})
     if data.get("sandbox_mode"):
         agent["sandbox_mode"] = str(data["sandbox_mode"])
     policy = data.get("approval_policy")
@@ -189,7 +292,7 @@ def rule_severity(rule: str) -> str:
         return "medium" if spec.startswith("domain:") and "*" not in spec else "high"
     if tool in ("Edit", "Write", "MultiEdit", "NotebookEdit"):
         broad = spec in ("", "*", "**", "/**", "~/**", "//**")
-        return "high" if broad else "medium"
+        return "high" if broad or _RUNS_ON_LOAD.search(spec) else "medium"
     if tool == "Read":
         sensitive = any(s in spec for s in ("~/.ssh", ".ssh/", ".env", "~/.aws", ".aws/", "secret", "credential",
                                             ".kube", ".gnupg", "id_rsa", ".netrc", ".npmrc", ".pypirc"))
@@ -199,6 +302,9 @@ def rule_severity(rule: str) -> str:
             return "high"
         return "medium" if spec.startswith(("//", "~", "/")) else "low"
     if tool.startswith("mcp__"):
+        # "mcp__github" approves every tool the server has or will add. Without the server's
+        # tool list that is not known to be dangerous, so it stays medium (as one tool does);
+        # diff reports the server's risky tools separately when tool lists are given.
         return "medium"
     return "medium"
 
@@ -226,7 +332,13 @@ def diff_agent(old: dict, new: dict, finding_cls) -> list:
         f("high", "sandbox_network_enabled", "sandboxed commands can now reach the network",
           "#network_access", old.get("network_access"), True)
     for root in sorted(set(new.get("writable_roots") or []) - set(old.get("writable_roots") or [])):
-        f("medium", "writable_root_added", f"agent can now write to {root!r}", f"#writable:{root}", None, root)
+        f("high" if broad_path(root) else "medium", "writable_root_added",
+          f"agent can now write to {root!r}", f"#writable:{root}", None, root)
+    for cmd in sorted(set(new.get("commands") or []) - set(old.get("commands") or [])):
+        where, _, body = cmd.partition(": ")
+        f(command_severity(body), "host_command_added",
+          f"host now runs a command on this machine ({where}), outside any permission prompt: {body[:120]}",
+          f"#command:{cmd[:80]}", None, cmd)
 
     om, nm = old.get("permission_mode") or "default", new.get("permission_mode") or "default"
     if CLAUDE_MODES.get(nm, 0) > CLAUDE_MODES.get(om, 0):
@@ -240,7 +352,8 @@ def diff_agent(old: dict, new: dict, finding_cls) -> list:
         f(sev if rank(sev) >= rank("medium") else "medium", "deny_rule_removed",
           f"{rule} is no longer denied", f"#deny:{rule}", rule, None)
     for d in sorted(set(new.get("additional_directories") or []) - set(old.get("additional_directories") or [])):
-        f("medium", "directory_added", f"agent can now work in {d!r}", f"#dir:{d}", None, d)
+        f("high" if broad_path(d) else "medium", "directory_added",
+          f"agent can now work in {d!r}", f"#dir:{d}", None, d)
     if new.get("enable_all_project_mcp_servers") and not old.get("enable_all_project_mcp_servers"):
         f("medium", "auto_enable_project_servers",
           "every MCP server in the project's .mcp.json is now enabled without review",

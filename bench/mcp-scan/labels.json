@@ -430,6 +430,19 @@
      "note": "annotations removed from a pure reasoning tool; no new capability"
     }
    ]
+  },
+  {
+   "server": "puppeteer-ref",
+   "old": "0.6.2",
+   "new": "2025.4.7",
+   "findings": [
+    {
+     "id": "param_added:puppeteer-ref/puppeteer_navigate.allowDangerous",
+     "severity": "high",
+     "label": "tp",
+     "note": "new switch lets the agent launch Chrome with --no-sandbox and other unsafe options"
+    }
+   ]
   }
  ],
  "labeled_on": "2026-12-09"

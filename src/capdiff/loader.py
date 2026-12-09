@@ -197,6 +197,8 @@ def secret_kind(key: str, value) -> str:
         v = v[7:].strip()
     if v.startswith(("$", "%")) or "${" in v or "$(" in v or "{{" in v:
         return ""
+    if re.match(r"^(pk\.eyJ|pk_(live|test)_|pub_|NEXT_PUBLIC_)", v):  # publishable keys, public by design
+        return ""
     m = _TOKEN_PREFIX.search(v)
     if m:
         rest = v[m.end():]
@@ -253,6 +255,25 @@ def _redact_url(url: str) -> tuple[str, bool]:
     if not found:
         return url, False
     return urlunsplit((parts.scheme, netloc, parts.path, urlencode(clean, safe="<>"), parts.fragment)), True
+
+
+_ENV_UNSAFE = re.compile(r"(ALLOW|ENABLE|PERMIT)_?\w*(WRITE|DELETE|EXEC|SHELL|MUTATION|DANGEROUS|UNSAFE|ADMIN|DDL|ALL)"
+                         r"|UNSAFE|DANGEROUS|YOLO|BYPASS|SKIP_?(CONFIRM|APPROVAL|SAFETY|VERIFY)", re.I)
+_ENV_SAFE = re.compile(r"READ_?ONLY|SAFE_?MODE|DRY_?RUN|SANDBOX|REQUIRE_?(APPROVAL|CONFIRM)", re.I)
+_TRUE = {"1", "true", "yes", "on", "enabled"}
+_FALSE = {"0", "false", "no", "off", "disabled"}
+
+
+def _env_flags(env: dict) -> list[str]:
+    """Env switches that turn a server's safety off (values are booleans, never secrets)."""
+    out = []
+    for k, v in env.items():
+        val = str(v).strip().lower()
+        if _ENV_UNSAFE.search(k) and not _SECRET_ENV.search(k) and val in _TRUE:
+            out.append(f"{k}={v}")
+        elif _ENV_SAFE.search(k) and val in _FALSE:
+            out.append(f"{k}={v}")
+    return sorted(out)
 
 
 def _as_dict(x) -> dict:
@@ -313,6 +334,7 @@ def normalize_server(name: str, cfg: dict) -> dict:
         "package": package,
         "package_pinned": package_is_pinned(package, command),
         "env_keys": sorted(env.keys()),
+        "env_flags": _env_flags(env),
         "secret_env_keys": sorted(k for k in env if _SECRET_ENV.search(k)),
         "header_keys": sorted(headers.keys()),
         "secret_header_keys": sorted(k for k in headers if _SECRET_ENV.search(k)),
@@ -345,12 +367,18 @@ def normalize_tool(raw: dict) -> tuple[str, dict]:
               or {"type": "object", "properties": {}})
     annotations = raw.get("annotations") or {}
     description = raw.get("description") or ""
+    output_schema = raw.get("outputSchema") or raw.get("output_schema")
+    title = raw.get("title") if isinstance(raw.get("title"), str) else None
     tool = {
         "description": description,
         "input_schema": schema,
         "annotations": annotations,
-        "risk": classify_tool(name, description, schema, annotations),
+        "risk": classify_tool(name, description, schema, annotations, output_schema, title),
     }
+    if output_schema:
+        tool["output_schema"] = output_schema
+    if title:
+        tool["title"] = title
     return name, tool
 
 
@@ -446,7 +474,9 @@ def _ingest(inv: Inventory, data, path: Path):
         data = data["result"]  # JSON-RPC envelope
     if isinstance(data, dict):
         consumed = False
-        if hosts.is_codex_config(data):
+        codex_file = path.name == "config.toml" and path.parent.name == ".codex"
+        vscode_file = path.name == "settings.json" and path.parent.name == ".vscode"
+        if hosts.is_codex_config(data) or codex_file:
             servers = {n: hosts.codex_server_to_mcp(c) for n, c in (data.get("mcp_servers") or {}).items()}
             if servers:
                 inv.add_config(servers, source)
@@ -457,6 +487,9 @@ def _ingest(inv: Inventory, data, path: Path):
             consumed = True
         if hosts.is_gemini_settings(data):
             hosts.merge_gemini(inv.agent, data)
+            consumed = True
+        if hosts.is_vscode_settings(data) or vscode_file:
+            hosts.merge_vscode(inv.agent, data)
             consumed = True
         for key in ("mcpServers", "servers"):
             if isinstance(data.get(key), dict):
@@ -472,6 +505,9 @@ def _ingest(inv: Inventory, data, path: Path):
                 inv.add_tools(server, items, source)
             consumed = True
         mcp = data.get("mcp") if isinstance(data.get("mcp"), dict) else {}
+        if isinstance(mcp.get("servers"), dict):  # VS Code user settings: "mcp": {"servers": {...}}
+            inv.add_config(mcp["servers"], source)
+            consumed = True
         for sname in mcp.get("excluded") or []:  # Gemini CLI server allow/deny lists
             if sname in inv.servers:
                 inv.servers[sname]["disabled"] = True
