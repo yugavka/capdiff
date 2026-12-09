@@ -4,12 +4,12 @@
  "tools_latest": 854,
  "consecutive_pairs": 234,
  "consecutive_changed": 82,
- "consecutive_widening_medium": 26,
- "consecutive_widening_high": 2,
+ "consecutive_widening_medium": 27,
+ "consecutive_widening_high": 3,
  "consecutive_widening_nonmajor": 23,
  "consecutive_widening_high_nonmajor": 1,
- "servers_any_widening_in_recent": 14,
- "servers_high_widening_in_recent": 2,
+ "servers_any_widening_in_recent": 15,
+ "servers_high_widening_in_recent": 3,
  "description_changes_recent": 184,
  "top_kinds_recent": [
   [
@@ -21,11 +21,11 @@
    15
   ],
   [
-   "capability_added",
-   5
+   "param_added",
+   6
   ],
   [
-   "param_added",
+   "capability_added",
    5
   ],
   [
@@ -58,9 +58,9 @@
   ]
  ],
  "latest_tool_levels": {
-  "medium": 414,
+  "medium": 416,
   "high": 64,
-  "low": 364,
+  "low": 362,
   "critical": 12
  },
  "latest_categories": [
@@ -74,7 +74,7 @@
   ],
   [
    "write",
-   212
+   216
   ],
   [
    "destructive",
@@ -281,5 +281,7 @@
    [medium] toxic_flow_extended: existing toxic flow gains private data: playwright/browser_find
    [medium] capability_added: tool 'browser_find' gained capability 'filesystem' (reads or writes files) [param: filename]
    [medium] param_added: tool 'browser_find' has new parameter 'filename'
+== puppeteer-ref 0.6.2 -> 2025.4.7 MAJOR
+   [high] param_added: tool 'puppeteer_navigate' has new parameter 'allowDangerous'
 == sequential-thinking 2.2.1 -> 2025.7.1 MAJOR
    [medium] now_open_world: tool 'sequentialthinking' now interacts with external systems (annotations removed, so MCP defaults apply)

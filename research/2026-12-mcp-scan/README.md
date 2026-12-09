@@ -8,7 +8,7 @@ version and the seven most recent stable versions from npm or PyPI, started
 each one over stdio with placeholder credentials, saved its `tools/list`
 response, and diffed adjacent versions with capdiff.
 
-## Headline numbers (capdiff main f2067c6, after 0.7.0)
+## Headline numbers (capdiff main 6cb7509, after 0.7.0)
 
 | Measure | Value |
 |---|---|
@@ -16,9 +16,9 @@ response, and diffed adjacent versions with capdiff.
 | Versions captured | 309 |
 | Tools in latest versions | 854 (558 in first versions) |
 | Consecutive release pairs analysed | 234 |
-| Releases that widened capabilities (medium or higher) | 26 (11%), 3 of them annotation-only |
+| Releases that widened capabilities (medium or higher) | 27 (12%), 3 of them annotation-only |
 | ...of which shipped as minor or patch versions | 23 |
-| Releases with a high or critical widening | 2 (Cloudflare 0.2.0, GitHub reference 2025.1.17) |
+| Releases with a high or critical widening | 3 (Cloudflare 0.2.0, Puppeteer reference 2025.4.7, GitHub reference 2025.1.17) |
 | Servers that form a complete toxic flow on their own | 12 |
 | Tools with no MCP annotations | 270 (32%) |
 
@@ -59,11 +59,12 @@ variables are removed from their environment.
 * Tools are matched by name, so a rename counts as a new tool. The
   `server-everything` 2026.1.14 rewrite (`printEnv` → `get-env`, `zip` →
   `gzip-file-as-resource`) is one such release (rated medium); without it
-  the total is 25 widening.
-* Earlier capdiff versions rated 6 to 7 of the same 26 releases high or
-  critical. Hand review found renames, annotation-only changes, a read-only
-  virtual shell and a tool that sends nothing outside the service; the
-  classifier was fixed (see CHANGELOG).
+  the total is 26 widening.
+* Earlier capdiff versions rated 6 to 7 releases high or critical. Hand
+  review found renames, annotation-only changes, a read-only virtual shell
+  and a tool that sends nothing outside the service; the classifier was
+  fixed (see CHANGELOG). The same fixes caught one release earlier versions
+  missed: `puppeteer_navigate` gaining `allowDangerous` in 2025.4.7.
 * A toxic flow means the three ingredients are present, not that a leak is
   possible in a given deployment.
 * None of the findings is a vulnerability disclosure.
