@@ -66,7 +66,7 @@ def test_hardcoded_secrets_are_flagged_and_redacted(tmp_path):
     cfg = {"mcpServers": {"gh": {"command": "npx", "args": ["-y", "@x/gh@1.0.0", "--token", "Zq7" * 8],
                                  "env": {"GITHUB_TOKEN": fake_gh, "API_KEY": "${API_KEY}",
                                          "DB_PASSWORD": "your-password-here", "AWS": "AKIAIOSFODNN7EXAMPLE"}},
-                          "db": {"command": "uvx", "args": ["pg-mcp==1.0", "postgresql://app:Pr0dPass99@db:5432/x"]},
+                          "db": {"command": "uvx", "args": ["pg-mcp==1.0", "postgresql://app:Pr0dPass99@db.prod.example.com:5432/x"]},
                           "remote": {"url": "https://m.example.com/mcp?api_key=k9" + "x7Y" * 6,
                                      "headers": {"Authorization": "Bearer ${TOKEN}"}}}}
     path = w(tmp_path, "mcp.json", json.dumps(cfg))
@@ -78,6 +78,10 @@ def test_hardcoded_secrets_are_flagged_and_redacted(tmp_path):
     assert inv["servers"]["remote"]["hardcoded_secrets"] == ["url"]
     empty = load([w(tmp_path, "e/mcp.json", json.dumps({"mcpServers": {}}))])
     assert sum(f.kind == "hardcoded_secret" for f in diff_inventories(empty, inv)) == 4
+    assert not looks_like_secret("DATABASE_URL", "postgresql://postgres:Sup3rpass@localhost:5432/app")
+    local = load([w(tmp_path, "l/mcp.json", json.dumps({"mcpServers": {"pg": {"command": "uvx", "args": [
+        "pg-mcp==1.0", "postgresql://postgres:Sup3rpass@localhost:5432/app"]}}}))])
+    assert local["servers"]["pg"]["hardcoded_secrets"] == [] and "Sup3rpass" not in json.dumps(local)
     for v in ("$GITHUB_TOKEN", "%TOKEN%", "sk-...", "<your key>", "xxxxxxxxxxxxxxxxxxxx"):
         assert not looks_like_secret("TOKEN", v)
 

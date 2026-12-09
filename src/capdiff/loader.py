@@ -37,6 +37,8 @@ _TOKEN_PREFIX = re.compile(r"(ghp_|gho_|ghs_|github_pat_|glpat-|sk-ant-|sk-proj-
                            r"eyJ[A-Za-z0-9_-]{10,}\.eyJ)")
 _PLACEHOLDER = re.compile(r"(\$\{|\{\{|<|your|xxx|\.\.\.|placeholder|example|changeme|replace|insert|"
                           r"dummy|fake|test|todo|here|input:|env:|secret_name)", re.I)
+_LOCAL_HOST = re.compile(r"^(localhost|127\.[\d.]+|0\.0\.0\.0|::1|host\.docker\.internal|host|db|postgres|"
+                         r"mysql|redis|mongo|database)$", re.I)
 _RUNNERS = {"npx", "pnpx", "bunx", "uvx", "pipx", "docker", "podman", "deno", "uv"}
 
 
@@ -183,8 +185,10 @@ def looks_like_secret(key: str, value) -> bool:
         return not re.search(r"(x{6,}|\.\.\.|<|your|example)", v, re.I)
     if "=" in v and v.startswith("-"):  # --token=abc
         key, v = v.split("=", 1)
-    m = re.search(r"^(postgres(ql)?|mysql|mongodb(\+srv)?|redis|amqp)s?://[^/@\s:]+:([^/@\s]+)@", v)
-    if m:  # password in a connection URL
+    m = re.search(r"^(postgres(ql)?|mysql|mongodb(\+srv)?|redis|amqp)s?://[^/@\s:]+:([^/@\s]+)@([^/:?\s]*)", v)
+    if m:  # password in a connection URL; a local dev database is not a leak
+        if _LOCAL_HOST.match(m.group(5) or ""):
+            return False
         return not _PLACEHOLDER.search(m.group(4)) and len(m.group(4)) >= 6
     if re.match(r"^(/|~|\.{1,2}[\\/]|[A-Za-z]:[\\/])", v):  # a file path, e.g. TOKEN_PATH
         return False
@@ -204,6 +208,8 @@ def _redact_url(url: str) -> tuple[str, bool]:
         return url, False
     found = False
     netloc = parts.netloc
+    if _LOCAL_HOST.match(parts.hostname or ""):
+        return url, False
     if parts.password and not _PLACEHOLDER.search(parts.password):
         netloc = netloc.replace(":" + parts.password + "@", ":<redacted>@")
         found = True
@@ -260,6 +266,7 @@ def normalize_server(name: str, cfg: dict) -> dict:
     for i in secret_args:  # never copy a credential into snapshots or reports
         args[i] = (args[i].split("=", 1)[0] + "=<redacted>") if args[i].startswith("-") and "=" in args[i] \
             else "<redacted>"
+    args = [re.sub(r"(://[^/@\s:]+:)[^/@\s]+@", r"\1<redacted>@", a) for a in args]  # any URL password
     url, url_secret = _redact_url(url)
     hardcoded = sorted({f"env:{k}" for k, v in env.items() if looks_like_secret(k, v)}
                        | {f"header:{k}" for k, v in headers.items() if looks_like_secret(k, v)}
