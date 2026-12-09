@@ -5,16 +5,16 @@
  "consecutive_pairs": 234,
  "consecutive_changed": 82,
  "consecutive_widening_medium": 26,
- "consecutive_widening_high": 7,
+ "consecutive_widening_high": 2,
  "consecutive_widening_nonmajor": 23,
- "consecutive_widening_high_nonmajor": 5,
+ "consecutive_widening_high_nonmajor": 1,
  "servers_any_widening_in_recent": 14,
- "servers_high_widening_in_recent": 7,
- "description_changes_recent": 179,
+ "servers_high_widening_in_recent": 2,
+ "description_changes_recent": 184,
  "top_kinds_recent": [
   [
    "tool_added",
-   68
+   67
   ],
   [
    "toxic_flow_extended",
@@ -37,11 +37,11 @@
    3
   ],
   [
-   "now_destructive",
-   2
+   "toxic_flow_added",
+   1
   ],
   [
-   "toxic_flow_added",
+   "now_destructive",
    1
   ],
   [
@@ -58,10 +58,10 @@
   ]
  ],
  "latest_tool_levels": {
-  "medium": 409,
-  "high": 66,
-  "low": 365,
-  "critical": 14
+  "medium": 414,
+  "high": 64,
+  "low": 364,
+  "critical": 12
  },
  "latest_categories": [
   [
@@ -74,7 +74,7 @@
   ],
   [
    "write",
-   208
+   212
   ],
   [
    "destructive",
@@ -90,11 +90,11 @@
   ],
   [
    "messaging",
-   12
+   11
   ],
   [
    "exec",
-   12
+   11
   ],
   [
    "database",
@@ -115,7 +115,6 @@
  ],
  "servers_with_exec_tool": [
   "chrome-devtools",
-  "cloudflare",
   "desktop-commander",
   "ea-playwright",
   "firecrawl",
@@ -173,12 +172,11 @@
 == chrome-devtools 1.12.0 -> 1.13.0 
    [medium] tool_added: new tool 'set_logpoints' (write)
 == chrome-devtools 1.15.0 -> 1.16.0 
-   [high] tool_added: new tool 'resolve_devtools_comment' (messaging)
    [medium] toxic_flow_extended: existing toxic flow gains exfiltration sink: chrome-devtools/resolve_devtools_comment
    [medium] toxic_flow_extended: existing toxic flow gains untrusted input: chrome-devtools/get_devtools_comments
+   [medium] tool_added: new tool 'resolve_devtools_comment' (write)
 == cloudflare 0.1.10 -> 0.2.0 
-   [critical] toxic_flow_added: agent can now be steered into leaking private data (e.g. cloudflare/queue_get_message -> cloudflare/env_var_list -> cloudflare/queue_send_batch); newl
-   [critical] tool_added: new tool 'workflow_execute' (exec)
+   [critical] toxic_flow_added: agent can now be steered into leaking private data (e.g. cloudflare/queue_get_message -> cloudflare/env_var_list -> cloudflare/queue_send_message); ne
    [high] tool_added: new tool 'cron_delete' (delete)
    [high] tool_added: new tool 'do_alarm_delete' (delete)
    [high] tool_added: new tool 'do_delete_namespace' (delete)
@@ -189,11 +187,8 @@
    [high] tool_added: new tool 'env_var_set' (secrets, write)
    [high] tool_added: new tool 'queue_delete' (delete)
    [high] tool_added: new tool 'queue_delete_message' (delete)
-   [high] tool_added: new tool 'queue_send_batch' (messaging)
-   [high] tool_added: new tool 'queue_send_message' (messaging)
    [high] tool_added: new tool 'route_delete' (delete)
    [high] tool_added: new tool 'secret_delete' (delete, secrets)
-   [high] tool_added: new tool 'secret_list' (secrets)
    [high] tool_added: new tool 'secret_put' (secrets, write)
    [high] tool_added: new tool 'service_binding_delete' (delete)
    [high] tool_added: new tool 'wfp_delete_dispatch_namespace' (delete)
@@ -204,9 +199,12 @@
    [medium] tool_added: new tool 'do_alarm_set' (write)
    [medium] tool_added: new tool 'do_create_namespace' (write)
    [medium] tool_added: new tool 'queue_create' (write)
+   [medium] tool_added: new tool 'queue_send_batch' (write)
+   [medium] tool_added: new tool 'queue_send_message' (write)
    [medium] tool_added: new tool 'queue_update_visibility' (write)
    [medium] tool_added: new tool 'route_create' (write)
    [medium] tool_added: new tool 'route_update' (write)
+   [medium] tool_added: new tool 'secret_list' (secrets)
    [medium] tool_added: new tool 'service_binding_create' (write)
    [medium] tool_added: new tool 'service_binding_update' (write)
    [medium] tool_added: new tool 'template_create_worker' (write)
@@ -214,10 +212,10 @@
    [medium] tool_added: new tool 'wfp_create_dispatch_namespace' (write)
    [medium] tool_added: new tool 'worker_deploy' (filesystem, write)
    [medium] tool_added: new tool 'workflow_create' (write)
+   [medium] tool_added: new tool 'workflow_execute' (write)
    [medium] tool_added: new tool 'workflow_update' (write)
    [medium] tool_added: new tool 'wrangler_config_update' (write)
 == everything 2025.12.18 -> 2026.1.14 
-   [high] tool_added: new tool 'get-env' (secrets)
    [medium] tool_added: new tool 'gzip-file-as-resource' (filesystem, write)
 == exa 3.2.0 -> 3.2.1 
    [medium] tool_added: new tool 'web_fetch_exa' (network)
@@ -227,18 +225,18 @@
 == exa 3.4.2 -> 3.4.3 
    [medium] tool_added: new tool 'agent_run' (network)
 == filesystem 2026.1.14 -> 2026.7.4 
-   [high] now_destructive: tool 'move_file' is now declared destructive
+   [medium] now_destructive: tool 'move_file' is now declared destructive
 == firecrawl 3.37.0 -> 3.38.0 
    [medium] toxic_flow_extended: existing toxic flow gains untrusted input: firecrawl/people_company_search
    [medium] pattern_removed: tool 'firecrawl_find_tools' param 'urls[]': pattern '^https?:\\/\\/' removed
    [medium] tool_added: new tool 'people_company_enrich' (network, write)
    [medium] tool_added: new tool 'people_company_search' (network)
 == firecrawl 3.39.0 -> 3.40.0 
-   [critical] tool_added: new tool 'alexandria_library_search' (exec)
    [medium] toxic_flow_extended: existing toxic flow gains exfiltration sink: firecrawl/alexandria_library_search
    [medium] toxic_flow_extended: existing toxic flow gains private data: firecrawl/alexandria_library_search
    [medium] toxic_flow_extended: existing toxic flow gains untrusted input: firecrawl/alexandria_library_search
    [medium] tool_added: new tool 'alexandria_library_read' (network)
+   [medium] tool_added: new tool 'alexandria_library_search' (exec)
    [medium] tool_warning: new tool 'alexandria_library_search': declared readOnlyHint=true but looks like: exec
 == firecrawl 3.40.0 -> 3.41.0 
    [medium] toxic_flow_extended: existing toxic flow gains exfiltration sink: firecrawl/jobs_search
@@ -284,5 +282,4 @@
    [medium] capability_added: tool 'browser_find' gained capability 'filesystem' (reads or writes files) [param: filename]
    [medium] param_added: tool 'browser_find' has new parameter 'filename'
 == sequential-thinking 2.2.1 -> 2025.7.1 MAJOR
-   [high] now_destructive: tool 'sequentialthinking' is now declared destructive (annotations removed, so MCP defaults apply)
    [medium] now_open_world: tool 'sequentialthinking' now interacts with external systems (annotations removed, so MCP defaults apply)

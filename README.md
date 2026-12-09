@@ -19,8 +19,8 @@ servers (309 versions, 854 tools) through capdiff:
 
 * 26 of 234 consecutive releases (11%) widened what a connected agent can do,
   and 23 of those shipped as minor or patch versions;
-* 7 releases added a high or critical capability, such as secret management,
-  delete tools or code execution;
+* 2 releases added a high or critical capability, such as secret management
+  and delete tools;
 * 12 of the 44 servers contain, on their own, all three ingredients of a
   prompt-injection data leak (untrusted input, private data, a way out);
 * tool descriptions, which the model reads as instructions, changed in 19% of
