@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.7.0: precision
+
+Measured on the same corpus of 2,900 public agent configs: of 60 randomly
+sampled high/critical findings, about 40% were real threats before this release
+and about 97% after (432 high+ findings down to 180).
+
+- Every finding has a `confidence` (high, medium, low) and a
+  `confidence_note`. Low-confidence findings stay visible as accepted with the
+  reason but never fail the gate; set `min_confidence` in the policy or
+  `--min-confidence` on `diff` to change that.
+  - configs under test/fixture/example/template/docs paths (relative to the
+    path you pass) are low confidence;
+  - credentials for a server on localhost are low confidence;
+  - a credential matched only by its name and randomness is medium; a known
+    provider token format is high.
+- Not reported as leaks: passwords of local development databases
+  (`localhost`, `127.0.0.1`, docker-compose service names), low-entropy
+  values (`ghp_111…`, `aaaa1111…`), template references (`{{ }}`, `$VAR`,
+  `%VAR%`). Values are still redacted.
+- Policy `ignore_servers = ["playground-*"]` for servers you do not ship.
+- Severity tuned on real configs: passing a credential by reference
+  (`env_added`, `header_added`) is medium; a project script
+  (`node tools/x.js *`, `python -m module`) or a named runner tool
+  (`npx tsc *`) is medium while inline code (`node -e`, `python3 -c`) and any
+  package (`npx:*`) stay high; reading a specific absolute directory is medium,
+  the whole disk or home is high; setting Codex `sandbox_mode =
+  "workspace-write"` from unset is medium; a re-enabled server takes its
+  tools' risk; endpoint changes with an empty host are ignored.
+
 ## 0.6.0
 
 Tested against the git history of 2,900 agent config files in 2,831 public

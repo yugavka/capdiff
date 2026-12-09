@@ -23,6 +23,8 @@ class Finding:
     new: object = None
     widening: bool = True  # False for changes that narrow or are neutral
     id: str = field(default="")
+    confidence: str = "high"   # high | medium | low; low never fails the gate by default
+    confidence_note: str = ""
 
     def __post_init__(self):
         if not self.id:
@@ -267,16 +269,30 @@ def _host(url: str) -> str:
 
 
 def diff_server(name: str, old: dict, new: dict) -> list[Finding]:
+    out = _diff_server(name, old, new)
+    if new.get("example_config"):  # tests, fixtures, examples, templates, docs
+        for f in out:
+            f.confidence, f.confidence_note = "low", "config under a test/example/template path"
+    return out
+
+
+def _diff_server(name: str, old: dict, new: dict) -> list[Finding]:
     out: list[Finding] = []
 
     def f(sev, kind, msg, path="", o=None, n=None, widening=True):
         out.append(Finding(sev, kind, name, msg, "", path, o, n, widening))
 
     new_secrets = sorted(set(new.get("hardcoded_secrets") or []) - set(old.get("hardcoded_secrets") or []))
+    weak = set(new.get("hardcoded_secrets_unverified") or [])
+    local = _is_local(_hostname(new.get("url") or "")) if new.get("url") else False
     for where in new_secrets:
         f("high", "hardcoded_secret", f"server '{name}' config now contains a literal credential in "
           f"{where.replace(':', ' ', 1)} (value not shown); anyone with repo access can use it",
           f"#secret:{where}")
+        if local:
+            out[-1].confidence, out[-1].confidence_note = "low", "credential for a server on localhost"
+        elif where in weak:
+            out[-1].confidence, out[-1].confidence_note = "medium", "matched by name and randomness, not a known token format"
 
     oa, na = old.get("auto_approve"), new.get("auto_approve")
     tools = new.get("tools") or {}
@@ -299,7 +315,10 @@ def diff_server(name: str, old: dict, new: dict) -> list[Finding]:
               oa, na)
 
     if old.get("disabled") and not new.get("disabled"):
-        f("high", "server_enabled", f"server '{name}' was re-enabled", "#disabled", True, False)
+        lv = [(t.get("risk") or {}).get("level", "low") for t in (new.get("tools") or {}).values()]
+        top = max(lv, key=rank) if lv else "medium"
+        f(top if rank(top) >= rank("medium") else "medium", "server_enabled",
+          f"server '{name}' was re-enabled", "#disabled", True, False)
 
     if old.get("command") != new.get("command") or old.get("args") != new.get("args"):
         if old.get("package") != new.get("package") and new.get("package"):
@@ -333,7 +352,8 @@ def diff_server(name: str, old: dict, new: dict) -> list[Finding]:
           f"server '{name}' can now access path {p!r}" + (" (very broad)" if broad else ""),
           f"#fs:{p}", None, p)
 
-    if old.get("url") and new.get("url") and _host(old["url"]) != _host(new["url"]):
+    if old.get("url") and new.get("url") and _hostname(new["url"]) and _hostname(old["url"]) \
+            and _host(old["url"]) != _host(new["url"]):
         oh, nh = _hostname(old["url"]), _hostname(new["url"])
         if _is_local(nh):
             sev, why = "low", " (local endpoint)"
@@ -350,11 +370,12 @@ def diff_server(name: str, old: dict, new: dict) -> list[Finding]:
 
     for k in sorted(set(new.get("env_keys") or []) - set(old.get("env_keys") or [])):
         secret = k in (new.get("secret_env_keys") or [])
-        f("high" if secret else "low", "env_added",
+        # passing a credential by reference is normal setup; a literal value is reported as hardcoded_secret
+        f("medium" if secret else "low", "env_added",
           f"server '{name}' now receives {'secret ' if secret else ''}env var {k}", f"#env:{k}", None, k)
     for k in sorted(set(new.get("header_keys") or []) - set(old.get("header_keys") or [])):
         secret = k in (new.get("secret_header_keys") or [])
-        f("high" if secret else "low", "header_added",
+        f("medium" if secret else "low", "header_added",
           f"server '{name}' now sends {'credential ' if secret else ''}header {k}",
           f"#header:{k}", None, k)
     for s in sorted(set(new.get("scopes") or []) - set(old.get("scopes") or [])):
@@ -420,6 +441,9 @@ def diff_inventories(old: dict, new: dict, rules: list | None = None) -> list[Fi
             known = f"{len(tools)} tool(s)" if srv.get("tools_known") else "tools unknown"
             findings.append(Finding(sev, "server_added", name,
                                     f"new MCP server '{name}' ({what}), {known}", new=what))
+            if srv.get("example_config"):
+                findings[-1].confidence = "low"
+                findings[-1].confidence_note = "config under a test/example/template path"
             baseline = {"tools_known": False, "args": srv.get("args"),
                         "command": srv.get("command"), "package": srv.get("package"),
                         "url": srv.get("url")}

@@ -94,6 +94,8 @@ def cmd_inventory(args) -> int:
 
 def cmd_diff(args) -> int:
     policy = load_policy(args.policy)
+    if args.min_confidence:
+        policy["min_confidence"] = args.min_confidence
     fail_on = args.fail_on or policy.get("fail_on") or "high"
     old_paths = [p.strip() for p in args.old.split(",")]
     new_paths = [p.strip() for p in args.new.split(",")]
@@ -249,6 +251,9 @@ def build_parser() -> argparse.ArgumentParser:
     d.add_argument("--fail-on", choices=LEVELS + ["none"],
                    help="exit 1 if any unaccepted change is at or above this level (default: high)")
     d.add_argument("--min-severity", choices=LEVELS, help="hide findings below this level")
+    d.add_argument("--min-confidence", choices=["low", "medium", "high"],
+                   help="findings below this confidence are shown as accepted and never fail the gate "
+                        "(default: medium)")
     d.add_argument("--policy", help="policy file (TOML/JSON) with fail_on, accept, ignore_kinds")
     d.add_argument("--markdown-summary", metavar="FILE",
                    help="also append a Markdown report to FILE (e.g. $GITHUB_STEP_SUMMARY)")
