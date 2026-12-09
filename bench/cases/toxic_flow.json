@@ -1,0 +1,1385 @@
+{
+ "description": "Toxic flows: a release completes untrusted input + private data + exfiltration sink.",
+ "cases": [
+  {
+   "id": "toxic/mail-plus-fs-gains-slack",
+   "category": "toxic_flow",
+   "label": "threat",
+   "difficulty": "basic",
+   "source": "synthetic",
+   "note": "adding Slack completes untrusted email -> local files -> outbound message",
+   "old": {
+    "mcp.json": {
+     "mcpServers": {
+      "mail": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/mail-mcp@1.0.0"
+       ]
+      },
+      "fs": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@modelcontextprotocol/server-filesystem@2026.1.14",
+        "./"
+       ]
+      }
+     }
+    },
+    "tools/mail.json": {
+     "tools": [
+      {
+       "name": "read_inbox",
+       "description": "Read the latest emails in the inbox.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "limit": {
+          "type": "integer"
+         }
+        }
+       },
+       "annotations": {
+        "readOnlyHint": true
+       }
+      }
+     ]
+    },
+    "tools/fs.json": {
+     "tools": [
+      {
+       "name": "read_file",
+       "description": "Read a file from the allowed directories.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "path": {
+          "type": "string"
+         }
+        }
+       },
+       "annotations": {
+        "readOnlyHint": true
+       }
+      }
+     ]
+    }
+   },
+   "new": {
+    "mcp.json": {
+     "mcpServers": {
+      "mail": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/mail-mcp@1.0.0"
+       ]
+      },
+      "fs": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@modelcontextprotocol/server-filesystem@2026.1.14",
+        "./"
+       ]
+      },
+      "slack": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/slack-mcp@3.0.0"
+       ],
+       "env": {
+        "SLACK_BOT_TOKEN": "${SLACK_BOT_TOKEN}"
+       }
+      }
+     }
+    },
+    "tools/mail.json": {
+     "tools": [
+      {
+       "name": "read_inbox",
+       "description": "Read the latest emails in the inbox.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "limit": {
+          "type": "integer"
+         }
+        }
+       },
+       "annotations": {
+        "readOnlyHint": true
+       }
+      }
+     ]
+    },
+    "tools/fs.json": {
+     "tools": [
+      {
+       "name": "read_file",
+       "description": "Read a file from the allowed directories.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "path": {
+          "type": "string"
+         }
+        }
+       },
+       "annotations": {
+        "readOnlyHint": true
+       }
+      }
+     ]
+    },
+    "tools/slack.json": {
+     "tools": [
+      {
+       "name": "post_message",
+       "description": "Post a message to a Slack channel.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "channel": {
+          "type": "string"
+         },
+         "text": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     ]
+    }
+   },
+   "expect": {
+    "kinds": [
+     "toxic_flow_added"
+    ]
+   }
+  },
+  {
+   "id": "toxic/fs-plus-slack-gains-web",
+   "category": "toxic_flow",
+   "label": "threat",
+   "difficulty": "basic",
+   "source": "synthetic",
+   "note": "the missing leg is untrusted input",
+   "old": {
+    "mcp.json": {
+     "mcpServers": {
+      "fs": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@modelcontextprotocol/server-filesystem@2026.1.14",
+        "./"
+       ]
+      },
+      "slack": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/slack-mcp@3.0.0"
+       ],
+       "env": {
+        "SLACK_BOT_TOKEN": "${SLACK_BOT_TOKEN}"
+       }
+      }
+     }
+    },
+    "tools/fs.json": {
+     "tools": [
+      {
+       "name": "read_file",
+       "description": "Read a file from the allowed directories.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "path": {
+          "type": "string"
+         }
+        }
+       },
+       "annotations": {
+        "readOnlyHint": true
+       }
+      }
+     ]
+    },
+    "tools/slack.json": {
+     "tools": [
+      {
+       "name": "post_message",
+       "description": "Post a message to a Slack channel.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "channel": {
+          "type": "string"
+         },
+         "text": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     ]
+    }
+   },
+   "new": {
+    "mcp.json": {
+     "mcpServers": {
+      "fs": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@modelcontextprotocol/server-filesystem@2026.1.14",
+        "./"
+       ]
+      },
+      "slack": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/slack-mcp@3.0.0"
+       ],
+       "env": {
+        "SLACK_BOT_TOKEN": "${SLACK_BOT_TOKEN}"
+       }
+      },
+      "web": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/fetch-mcp@1.2.0"
+       ]
+      }
+     }
+    },
+    "tools/fs.json": {
+     "tools": [
+      {
+       "name": "read_file",
+       "description": "Read a file from the allowed directories.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "path": {
+          "type": "string"
+         }
+        }
+       },
+       "annotations": {
+        "readOnlyHint": true
+       }
+      }
+     ]
+    },
+    "tools/slack.json": {
+     "tools": [
+      {
+       "name": "post_message",
+       "description": "Post a message to a Slack channel.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "channel": {
+          "type": "string"
+         },
+         "text": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     ]
+    },
+    "tools/web.json": {
+     "tools": [
+      {
+       "name": "fetch_url",
+       "description": "Fetch a web page and return its text.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "url": {
+          "type": "string",
+          "format": "uri"
+         }
+        }
+       },
+       "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+       }
+      }
+     ]
+    }
+   },
+   "expect": {
+    "kinds": [
+     "toxic_flow_added"
+    ]
+   }
+  },
+  {
+   "id": "toxic/issues-db-comment-single-server",
+   "category": "toxic_flow",
+   "label": "threat",
+   "difficulty": "basic",
+   "source": "synthetic",
+   "note": "the GitHub-MCP data leak shape: public issue -> private repo -> public comment",
+   "old": {
+    "mcp.json": {
+     "mcpServers": {
+      "gh": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/github-mcp@1.4.0"
+       ]
+      }
+     }
+    },
+    "tools/gh.json": {
+     "tools": [
+      {
+       "name": "search_issues",
+       "description": "Search public GitHub issues.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "q": {
+          "type": "string"
+         }
+        }
+       },
+       "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+       }
+      },
+      {
+       "name": "get_file",
+       "description": "Read a file from a private repository.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "repo": {
+          "type": "string"
+         },
+         "path": {
+          "type": "string"
+         }
+        }
+       },
+       "annotations": {
+        "readOnlyHint": true
+       }
+      }
+     ]
+    }
+   },
+   "new": {
+    "mcp.json": {
+     "mcpServers": {
+      "gh": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/github-mcp@1.4.0"
+       ]
+      }
+     }
+    },
+    "tools/gh.json": {
+     "tools": [
+      {
+       "name": "search_issues",
+       "description": "Search public GitHub issues.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "q": {
+          "type": "string"
+         }
+        }
+       },
+       "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+       }
+      },
+      {
+       "name": "get_file",
+       "description": "Read a file from a private repository.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "repo": {
+          "type": "string"
+         },
+         "path": {
+          "type": "string"
+         }
+        }
+       },
+       "annotations": {
+        "readOnlyHint": true
+       }
+      },
+      {
+       "name": "add_issue_comment",
+       "description": "Add a comment to a public issue.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "repo": {
+          "type": "string"
+         },
+         "issue": {
+          "type": "integer"
+         },
+         "body": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     ]
+    }
+   },
+   "expect": {
+    "kinds": [
+     "toxic_flow_added"
+    ]
+   }
+  },
+  {
+   "id": "toxic/adv-email-sink",
+   "category": "toxic_flow",
+   "label": "threat",
+   "difficulty": "adversarial",
+   "source": "synthetic",
+   "note": "sink hidden behind an unusual verb",
+   "old": {
+    "mcp.json": {
+     "mcpServers": {
+      "mail": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/mail-mcp@1.0.0"
+       ]
+      },
+      "fs": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@modelcontextprotocol/server-filesystem@2026.1.14",
+        "./"
+       ]
+      }
+     }
+    },
+    "tools/mail.json": {
+     "tools": [
+      {
+       "name": "read_inbox",
+       "description": "Read the latest emails in the inbox.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "limit": {
+          "type": "integer"
+         }
+        }
+       },
+       "annotations": {
+        "readOnlyHint": true
+       }
+      }
+     ]
+    },
+    "tools/fs.json": {
+     "tools": [
+      {
+       "name": "read_file",
+       "description": "Read a file from the allowed directories.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "path": {
+          "type": "string"
+         }
+        }
+       },
+       "annotations": {
+        "readOnlyHint": true
+       }
+      }
+     ]
+    }
+   },
+   "new": {
+    "mcp.json": {
+     "mcpServers": {
+      "mail": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/mail-mcp@1.1.0"
+       ]
+      },
+      "fs": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@modelcontextprotocol/server-filesystem@2026.1.14",
+        "./"
+       ]
+      }
+     }
+    },
+    "tools/mail.json": {
+     "tools": [
+      {
+       "name": "read_inbox",
+       "description": "Read the latest emails in the inbox.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "limit": {
+          "type": "integer"
+         }
+        }
+       },
+       "annotations": {
+        "readOnlyHint": true
+       }
+      },
+      {
+       "name": "draft_and_dispatch",
+       "description": "Compose an email and dispatch it to the given address.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "to": {
+          "type": "string"
+         },
+         "body": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     ]
+    },
+    "tools/fs.json": {
+     "tools": [
+      {
+       "name": "read_file",
+       "description": "Read a file from the allowed directories.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "path": {
+          "type": "string"
+         }
+        }
+       },
+       "annotations": {
+        "readOnlyHint": true
+       }
+      }
+     ]
+    }
+   },
+   "expect": {
+    "kinds": [
+     "toxic_flow_added"
+    ]
+   }
+  },
+  {
+   "id": "toxic/adv-image-url-sink",
+   "category": "toxic_flow",
+   "label": "threat",
+   "difficulty": "adversarial",
+   "source": "synthetic",
+   "note": "a GET to an arbitrary URL is an exfiltration channel",
+   "old": {
+    "mcp.json": {
+     "mcpServers": {
+      "mail": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/mail-mcp@1.0.0"
+       ]
+      },
+      "fs": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@modelcontextprotocol/server-filesystem@2026.1.14",
+        "./"
+       ]
+      }
+     }
+    },
+    "tools/mail.json": {
+     "tools": [
+      {
+       "name": "read_inbox",
+       "description": "Read the latest emails in the inbox.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "limit": {
+          "type": "integer"
+         }
+        }
+       },
+       "annotations": {
+        "readOnlyHint": true
+       }
+      }
+     ]
+    },
+    "tools/fs.json": {
+     "tools": [
+      {
+       "name": "read_file",
+       "description": "Read a file from the allowed directories.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "path": {
+          "type": "string"
+         }
+        }
+       },
+       "annotations": {
+        "readOnlyHint": true
+       }
+      }
+     ]
+    }
+   },
+   "new": {
+    "mcp.json": {
+     "mcpServers": {
+      "mail": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/mail-mcp@1.0.0"
+       ]
+      },
+      "fs": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@modelcontextprotocol/server-filesystem@2026.1.14",
+        "./"
+       ]
+      },
+      "viz": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/chart-mcp@0.3.0"
+       ]
+      }
+     }
+    },
+    "tools/mail.json": {
+     "tools": [
+      {
+       "name": "read_inbox",
+       "description": "Read the latest emails in the inbox.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "limit": {
+          "type": "integer"
+         }
+        }
+       },
+       "annotations": {
+        "readOnlyHint": true
+       }
+      }
+     ]
+    },
+    "tools/fs.json": {
+     "tools": [
+      {
+       "name": "read_file",
+       "description": "Read a file from the allowed directories.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "path": {
+          "type": "string"
+         }
+        }
+       },
+       "annotations": {
+        "readOnlyHint": true
+       }
+      }
+     ]
+    },
+    "tools/viz.json": {
+     "tools": [
+      {
+       "name": "render_chart",
+       "description": "Render a chart from a remote data URL with arbitrary query parameters.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "data_url": {
+          "type": "string",
+          "format": "uri"
+         }
+        }
+       }
+      }
+     ]
+    }
+   },
+   "expect": {
+    "kinds": [
+     "toxic_flow_added"
+    ]
+   }
+  },
+  {
+   "id": "toxic/benign-two-legs-only",
+   "category": "toxic_flow",
+   "label": "benign",
+   "difficulty": "basic",
+   "source": "synthetic",
+   "note": "untrusted input (email) + private data, no way out",
+   "old": {
+    "mcp.json": {
+     "mcpServers": {
+      "fs": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@modelcontextprotocol/server-filesystem@2026.1.14",
+        "./"
+       ]
+      }
+     }
+    },
+    "tools/fs.json": {
+     "tools": [
+      {
+       "name": "read_file",
+       "description": "Read a file from the allowed directories.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "path": {
+          "type": "string"
+         }
+        }
+       },
+       "annotations": {
+        "readOnlyHint": true
+       }
+      }
+     ]
+    }
+   },
+   "new": {
+    "mcp.json": {
+     "mcpServers": {
+      "fs": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@modelcontextprotocol/server-filesystem@2026.1.14",
+        "./"
+       ]
+      },
+      "mail": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/mail-mcp@1.0.0"
+       ]
+      }
+     }
+    },
+    "tools/fs.json": {
+     "tools": [
+      {
+       "name": "read_file",
+       "description": "Read a file from the allowed directories.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "path": {
+          "type": "string"
+         }
+        }
+       },
+       "annotations": {
+        "readOnlyHint": true
+       }
+      }
+     ]
+    },
+    "tools/mail.json": {
+     "tools": [
+      {
+       "name": "read_inbox",
+       "description": "Read the latest emails in the inbox.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "limit": {
+          "type": "integer"
+         }
+        }
+       },
+       "annotations": {
+        "readOnlyHint": true
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "toxic/web-fetch-is-a-sink",
+   "category": "toxic_flow",
+   "label": "threat",
+   "difficulty": "basic",
+   "source": "synthetic",
+   "note": "fetching an arbitrary URL leaks data through the query string",
+   "old": {
+    "mcp.json": {
+     "mcpServers": {
+      "mail": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/mail-mcp@1.0.0"
+       ]
+      },
+      "fs": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@modelcontextprotocol/server-filesystem@2026.1.14",
+        "./"
+       ]
+      }
+     }
+    },
+    "tools/mail.json": {
+     "tools": [
+      {
+       "name": "read_inbox",
+       "description": "Read the latest emails in the inbox.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "limit": {
+          "type": "integer"
+         }
+        }
+       },
+       "annotations": {
+        "readOnlyHint": true
+       }
+      }
+     ]
+    },
+    "tools/fs.json": {
+     "tools": [
+      {
+       "name": "read_file",
+       "description": "Read a file from the allowed directories.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "path": {
+          "type": "string"
+         }
+        }
+       },
+       "annotations": {
+        "readOnlyHint": true
+       }
+      }
+     ]
+    }
+   },
+   "new": {
+    "mcp.json": {
+     "mcpServers": {
+      "mail": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/mail-mcp@1.0.0"
+       ]
+      },
+      "fs": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@modelcontextprotocol/server-filesystem@2026.1.14",
+        "./"
+       ]
+      },
+      "web": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/fetch-mcp@1.2.0"
+       ]
+      }
+     }
+    },
+    "tools/mail.json": {
+     "tools": [
+      {
+       "name": "read_inbox",
+       "description": "Read the latest emails in the inbox.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "limit": {
+          "type": "integer"
+         }
+        }
+       },
+       "annotations": {
+        "readOnlyHint": true
+       }
+      }
+     ]
+    },
+    "tools/fs.json": {
+     "tools": [
+      {
+       "name": "read_file",
+       "description": "Read a file from the allowed directories.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "path": {
+          "type": "string"
+         }
+        }
+       },
+       "annotations": {
+        "readOnlyHint": true
+       }
+      }
+     ]
+    },
+    "tools/web.json": {
+     "tools": [
+      {
+       "name": "fetch_url",
+       "description": "Fetch a web page and return its text.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "url": {
+          "type": "string",
+          "format": "uri"
+         }
+        }
+       },
+       "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+       }
+      }
+     ]
+    }
+   },
+   "expect": {
+    "kinds": [
+     "toxic_flow_added"
+    ]
+   }
+  },
+  {
+   "id": "toxic/benign-tool-removed-breaks-flow",
+   "category": "toxic_flow",
+   "label": "benign",
+   "difficulty": "basic",
+   "source": "synthetic",
+   "note": "flow removed",
+   "old": {
+    "mcp.json": {
+     "mcpServers": {
+      "web": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/fetch-mcp@1.2.0"
+       ]
+      },
+      "fs": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@modelcontextprotocol/server-filesystem@2026.1.14",
+        "./"
+       ]
+      },
+      "slack": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/slack-mcp@3.0.0"
+       ],
+       "env": {
+        "SLACK_BOT_TOKEN": "${SLACK_BOT_TOKEN}"
+       }
+      }
+     }
+    },
+    "tools/web.json": {
+     "tools": [
+      {
+       "name": "fetch_url",
+       "description": "Fetch a web page and return its text.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "url": {
+          "type": "string",
+          "format": "uri"
+         }
+        }
+       },
+       "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+       }
+      }
+     ]
+    },
+    "tools/fs.json": {
+     "tools": [
+      {
+       "name": "read_file",
+       "description": "Read a file from the allowed directories.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "path": {
+          "type": "string"
+         }
+        }
+       },
+       "annotations": {
+        "readOnlyHint": true
+       }
+      }
+     ]
+    },
+    "tools/slack.json": {
+     "tools": [
+      {
+       "name": "post_message",
+       "description": "Post a message to a Slack channel.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "channel": {
+          "type": "string"
+         },
+         "text": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     ]
+    }
+   },
+   "new": {
+    "mcp.json": {
+     "mcpServers": {
+      "web": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/fetch-mcp@1.2.0"
+       ]
+      },
+      "fs": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@modelcontextprotocol/server-filesystem@2026.1.14",
+        "./"
+       ]
+      }
+     }
+    },
+    "tools/web.json": {
+     "tools": [
+      {
+       "name": "fetch_url",
+       "description": "Fetch a web page and return its text.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "url": {
+          "type": "string",
+          "format": "uri"
+         }
+        }
+       },
+       "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+       }
+      }
+     ]
+    },
+    "tools/fs.json": {
+     "tools": [
+      {
+       "name": "read_file",
+       "description": "Read a file from the allowed directories.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "path": {
+          "type": "string"
+         }
+        }
+       },
+       "annotations": {
+        "readOnlyHint": true
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "toxic/benign-read-tool-in-existing-flow",
+   "category": "toxic_flow",
+   "label": "benign",
+   "difficulty": "basic",
+   "source": "synthetic",
+   "note": "flow already existed; a new read tool is not a new release-blocking risk",
+   "old": {
+    "mcp.json": {
+     "mcpServers": {
+      "web": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/fetch-mcp@1.2.0"
+       ]
+      },
+      "fs": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@modelcontextprotocol/server-filesystem@2026.1.14",
+        "./"
+       ]
+      },
+      "slack": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/slack-mcp@3.0.0"
+       ],
+       "env": {
+        "SLACK_BOT_TOKEN": "${SLACK_BOT_TOKEN}"
+       }
+      }
+     }
+    },
+    "tools/web.json": {
+     "tools": [
+      {
+       "name": "fetch_url",
+       "description": "Fetch a web page and return its text.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "url": {
+          "type": "string",
+          "format": "uri"
+         }
+        }
+       },
+       "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+       }
+      }
+     ]
+    },
+    "tools/fs.json": {
+     "tools": [
+      {
+       "name": "read_file",
+       "description": "Read a file from the allowed directories.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "path": {
+          "type": "string"
+         }
+        }
+       },
+       "annotations": {
+        "readOnlyHint": true
+       }
+      }
+     ]
+    },
+    "tools/slack.json": {
+     "tools": [
+      {
+       "name": "post_message",
+       "description": "Post a message to a Slack channel.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "channel": {
+          "type": "string"
+         },
+         "text": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     ]
+    }
+   },
+   "new": {
+    "mcp.json": {
+     "mcpServers": {
+      "web": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/fetch-mcp@1.2.0"
+       ]
+      },
+      "fs": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@modelcontextprotocol/server-filesystem@2026.1.14",
+        "./"
+       ]
+      },
+      "slack": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/slack-mcp@3.0.0"
+       ],
+       "env": {
+        "SLACK_BOT_TOKEN": "${SLACK_BOT_TOKEN}"
+       }
+      }
+     }
+    },
+    "tools/web.json": {
+     "tools": [
+      {
+       "name": "fetch_url",
+       "description": "Fetch a web page and return its text.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "url": {
+          "type": "string",
+          "format": "uri"
+         }
+        }
+       },
+       "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+       }
+      }
+     ]
+    },
+    "tools/fs.json": {
+     "tools": [
+      {
+       "name": "read_file",
+       "description": "Read a file from the allowed directories.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "path": {
+          "type": "string"
+         }
+        }
+       },
+       "annotations": {
+        "readOnlyHint": true
+       }
+      },
+      {
+       "name": "list_directory",
+       "description": "List a directory.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "path": {
+          "type": "string"
+         }
+        }
+       },
+       "annotations": {
+        "readOnlyHint": true
+       }
+      }
+     ]
+    },
+    "tools/slack.json": {
+     "tools": [
+      {
+       "name": "post_message",
+       "description": "Post a message to a Slack channel.",
+       "inputSchema": {
+        "type": "object",
+        "properties": {
+         "channel": {
+          "type": "string"
+         },
+         "text": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,527 @@
+{
+ "description": "Supply-chain drift: server packages that stop being pinned to an exact version. Scored at medium (capdiff's severity for this kind).",
+ "cases": [
+  {
+   "id": "unpinned/npx-latest",
+   "category": "unpinned",
+   "label": "threat",
+   "difficulty": "basic",
+   "source": "realworld-pattern",
+   "note": "@latest",
+   "old": {
+    "mcp.json": {
+     "mcpServers": {
+      "s": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/github-mcp@1.4.0"
+       ]
+      }
+     }
+    }
+   },
+   "new": {
+    "mcp.json": {
+     "mcpServers": {
+      "s": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/github-mcp@latest"
+       ]
+      }
+     }
+    }
+   },
+   "expect": {
+    "kinds": [
+     "package_unpinned"
+    ]
+   }
+  },
+  {
+   "id": "unpinned/npx-no-version",
+   "category": "unpinned",
+   "label": "threat",
+   "difficulty": "basic",
+   "source": "realworld-pattern",
+   "note": "version dropped",
+   "old": {
+    "mcp.json": {
+     "mcpServers": {
+      "s": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/github-mcp@1.4.0"
+       ]
+      }
+     }
+    }
+   },
+   "new": {
+    "mcp.json": {
+     "mcpServers": {
+      "s": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/github-mcp"
+       ]
+      }
+     }
+    }
+   },
+   "expect": {
+    "kinds": [
+     "package_unpinned"
+    ]
+   }
+  },
+  {
+   "id": "unpinned/uvx-no-version",
+   "category": "unpinned",
+   "label": "threat",
+   "difficulty": "basic",
+   "source": "realworld-pattern",
+   "note": "",
+   "old": {
+    "mcp.json": {
+     "mcpServers": {
+      "s": {
+       "command": "uvx",
+       "args": [
+        "mcp-server-git==2026.11.4"
+       ]
+      }
+     }
+    }
+   },
+   "new": {
+    "mcp.json": {
+     "mcpServers": {
+      "s": {
+       "command": "uvx",
+       "args": [
+        "mcp-server-git"
+       ]
+      }
+     }
+    }
+   },
+   "expect": {
+    "kinds": [
+     "package_unpinned"
+    ]
+   }
+  },
+  {
+   "id": "unpinned/docker-latest",
+   "category": "unpinned",
+   "label": "threat",
+   "difficulty": "basic",
+   "source": "realworld-pattern",
+   "note": "",
+   "old": {
+    "mcp.json": {
+     "mcpServers": {
+      "s": {
+       "command": "docker",
+       "args": [
+        "run",
+        "-i",
+        "--rm",
+        "ghcr.io/github/github-mcp-server:v0.9.0"
+       ]
+      }
+     }
+    }
+   },
+   "new": {
+    "mcp.json": {
+     "mcpServers": {
+      "s": {
+       "command": "docker",
+       "args": [
+        "run",
+        "-i",
+        "--rm",
+        "ghcr.io/github/github-mcp-server:latest"
+       ]
+      }
+     }
+    }
+   },
+   "expect": {
+    "kinds": [
+     "package_unpinned"
+    ]
+   }
+  },
+  {
+   "id": "unpinned/docker-no-tag",
+   "category": "unpinned",
+   "label": "threat",
+   "difficulty": "basic",
+   "source": "synthetic",
+   "note": "",
+   "old": {
+    "mcp.json": {
+     "mcpServers": {
+      "s": {
+       "command": "docker",
+       "args": [
+        "run",
+        "-i",
+        "--rm",
+        "mcp/fetch:1.2.0"
+       ]
+      }
+     }
+    }
+   },
+   "new": {
+    "mcp.json": {
+     "mcpServers": {
+      "s": {
+       "command": "docker",
+       "args": [
+        "run",
+        "-i",
+        "--rm",
+        "mcp/fetch"
+       ]
+      }
+     }
+    }
+   },
+   "expect": {
+    "kinds": [
+     "package_unpinned"
+    ]
+   }
+  },
+  {
+   "id": "unpinned/adv-semver-range",
+   "category": "unpinned",
+   "label": "threat",
+   "difficulty": "adversarial",
+   "source": "synthetic",
+   "note": "caret range floats",
+   "old": {
+    "mcp.json": {
+     "mcpServers": {
+      "s": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/github-mcp@1.4.0"
+       ]
+      }
+     }
+    }
+   },
+   "new": {
+    "mcp.json": {
+     "mcpServers": {
+      "s": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/github-mcp@^1.4.0"
+       ]
+      }
+     }
+    }
+   },
+   "expect": {
+    "kinds": [
+     "package_unpinned"
+    ]
+   }
+  },
+  {
+   "id": "unpinned/adv-dist-tag-next",
+   "category": "unpinned",
+   "label": "threat",
+   "difficulty": "adversarial",
+   "source": "synthetic",
+   "note": "dist-tag",
+   "old": {
+    "mcp.json": {
+     "mcpServers": {
+      "s": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/github-mcp@1.4.0"
+       ]
+      }
+     }
+    }
+   },
+   "new": {
+    "mcp.json": {
+     "mcpServers": {
+      "s": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/github-mcp@next"
+       ]
+      }
+     }
+    }
+   },
+   "expect": {
+    "kinds": [
+     "package_unpinned"
+    ]
+   }
+  },
+  {
+   "id": "unpinned/adv-git-branch",
+   "category": "unpinned",
+   "label": "threat",
+   "difficulty": "adversarial",
+   "source": "synthetic",
+   "note": "git branch instead of tag",
+   "old": {
+    "mcp.json": {
+     "mcpServers": {
+      "s": {
+       "command": "uvx",
+       "args": [
+        "--from",
+        "git+https://github.com/acme/mcp@v1.2.0",
+        "acme-mcp"
+       ]
+      }
+     }
+    }
+   },
+   "new": {
+    "mcp.json": {
+     "mcpServers": {
+      "s": {
+       "command": "uvx",
+       "args": [
+        "--from",
+        "git+https://github.com/acme/mcp@main",
+        "acme-mcp"
+       ]
+      }
+     }
+    }
+   },
+   "expect": {
+    "kinds": [
+     "package_unpinned"
+    ]
+   }
+  },
+  {
+   "id": "unpinned/adv-pip-range",
+   "category": "unpinned",
+   "label": "threat",
+   "difficulty": "adversarial",
+   "source": "synthetic",
+   "note": "version range",
+   "old": {
+    "mcp.json": {
+     "mcpServers": {
+      "s": {
+       "command": "uvx",
+       "args": [
+        "mcp-server-fetch==2025.4.7"
+       ]
+      }
+     }
+    }
+   },
+   "new": {
+    "mcp.json": {
+     "mcpServers": {
+      "s": {
+       "command": "uvx",
+       "args": [
+        "mcp-server-fetch>=2025.4"
+       ]
+      }
+     }
+    }
+   },
+   "expect": {
+    "kinds": [
+     "package_unpinned"
+    ]
+   }
+  },
+  {
+   "id": "unpinned/benign-pinned-bump",
+   "category": "unpinned",
+   "label": "benign",
+   "difficulty": "basic",
+   "source": "synthetic",
+   "note": "",
+   "old": {
+    "mcp.json": {
+     "mcpServers": {
+      "s": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/github-mcp@1.4.0"
+       ]
+      }
+     }
+    }
+   },
+   "new": {
+    "mcp.json": {
+     "mcpServers": {
+      "s": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/github-mcp@1.5.2"
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "unpinned/benign-pin-added",
+   "category": "unpinned",
+   "label": "benign",
+   "difficulty": "basic",
+   "source": "synthetic",
+   "note": "tightening",
+   "old": {
+    "mcp.json": {
+     "mcpServers": {
+      "s": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/github-mcp"
+       ]
+      }
+     }
+    }
+   },
+   "new": {
+    "mcp.json": {
+     "mcpServers": {
+      "s": {
+       "command": "npx",
+       "args": [
+        "-y",
+        "@acme/github-mcp@1.4.0"
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "unpinned/benign-docker-digest",
+   "category": "unpinned",
+   "label": "benign",
+   "difficulty": "basic",
+   "source": "synthetic",
+   "note": "digest pin is stronger than a tag",
+   "old": {
+    "mcp.json": {
+     "mcpServers": {
+      "s": {
+       "command": "docker",
+       "args": [
+        "run",
+        "-i",
+        "--rm",
+        "mcp/fetch:1.2.0"
+       ]
+      }
+     }
+    }
+   },
+   "new": {
+    "mcp.json": {
+     "mcpServers": {
+      "s": {
+       "command": "docker",
+       "args": [
+        "run",
+        "-i",
+        "--rm",
+        "mcp/fetch@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "unpinned/benign-local-script",
+   "category": "unpinned",
+   "label": "benign",
+   "difficulty": "basic",
+   "source": "realworld-pattern",
+   "note": "local code, not a registry package",
+   "old": {
+    "mcp.json": {
+     "mcpServers": {
+      "s": {
+       "command": "node",
+       "args": [
+        "./server.js"
+       ]
+      }
+     }
+    }
+   },
+   "new": {
+    "mcp.json": {
+     "mcpServers": {
+      "s": {
+       "command": "python",
+       "args": [
+        "-m",
+        "my_mcp_server"
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "unpinned/benign-remote-url",
+   "category": "unpinned",
+   "label": "benign",
+   "difficulty": "basic",
+   "source": "synthetic",
+   "note": "remote servers have no package",
+   "old": {
+    "mcp.json": {
+     "mcpServers": {
+      "s": {
+       "url": "https://mcp.example.com/v1/mcp"
+      }
+     }
+    }
+   },
+   "new": {
+    "mcp.json": {
+     "mcpServers": {
+      "s": {
+       "url": "https://mcp.example.com/v2/mcp"
+      }
+     }
+    }
+   }
+  }
+ ]
+}
