@@ -4,7 +4,7 @@ name: release-feed
 #
 # - schedule / manual run: scan npm and PyPI, commit new snapshots and
 #   feed/data to main, rebuild and deploy the page.
-# - push to main that touches feed/: rebuild and deploy only (for example after
+# - push to main that touches feed/ or site/: rebuild and deploy only (for example after
 #   a review is added to feed/reviews.toml).
 # Unreviewed high and critical releases are held back from the page and opened
 # as an issue for review.
@@ -23,7 +23,7 @@ on:
         default: true
   push:
     branches: [main]
-    paths: ["feed/**", "src/**", ".github/workflows/release-feed.yml"]
+    paths: ["feed/**", "site/**", "src/**", ".github/workflows/release-feed.yml"]
 
 permissions:
   contents: read
@@ -88,6 +88,8 @@ jobs:
         env:
           FEED_BASE_URL: ${{ vars.FEED_BASE_URL }}
         run: python feed/watch.py build | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Add static pages (report)
+        run: cp -r site/. _site/
       - name: Open review issues for held releases
         if: steps.build.outputs.held != '0'
         env:
