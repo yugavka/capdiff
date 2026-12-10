@@ -558,14 +558,14 @@ jobs:
         with: { fetch-depth: 0 }
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - uses: yugavka/capdiff@v0        # or a full tag (@v0.8.0) or commit SHA in production
+      - uses: yugavka/capdiff@v0        # or a full tag (@v0.9.0) or commit SHA in production
         with:
           path: agent/
           fail-on: high
           policy: capdiff.toml
 ```
 
-`@v0` moves with every 0.x release; pin `@v0.8.0` or a commit SHA to stay put.
+`@v0` moves with every 0.x release; pin `@v0.9.0` or a commit SHA to stay put.
 `capdiff init` writes this workflow for you. `path:` takes several files or folders
 joined with commas (`.mcp.json,.cursor/mcp.json`); one that does not exist on the base
 branch is compared as an empty config.
@@ -588,7 +588,7 @@ Stop a widening before it is even committed. In `.pre-commit-config.yaml`:
 ```yaml
 repos:
   - repo: https://github.com/yugavka/capdiff
-    rev: v0.8.0            # `pre-commit autoupdate` keeps it current
+    rev: v0.9.0            # `pre-commit autoupdate` keeps it current
     hooks:
       - id: capdiff
         # args: [--fail-on, medium, --policy, capdiff.toml]
@@ -612,8 +612,7 @@ too, and the Markdown report is written to be handed to a security reviewer.
 ## How well it works
 
 Measured by the [detection benchmark](bench/README.md) (`python bench/run.py`); CI
-fails if any number drops. Numbers for capdiff 0.8.0 plus the unreleased changes on
-`main`:
+fails if any number drops. Numbers for capdiff 0.9.0:
 
 | | Tuning | Held out | Published payloads |
 |---|---|---|---|
