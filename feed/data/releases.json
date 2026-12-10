@@ -328,6 +328,30 @@
   "changes": 3
  },
  {
+  "id": "shopify-dev@1.18.0",
+  "server": "shopify-dev",
+  "package": "@shopify/dev-mcp",
+  "from": "1.17.0",
+  "to": "1.18.0",
+  "bump": "minor",
+  "published": "2026-10-27T16:08:30.554Z",
+  "detected": "2026-12-10T09:13:41Z",
+  "source": "research/2026-12-mcp-scan",
+  "capdiff": "0.7.0",
+  "widening": true,
+  "max_severity": "medium",
+  "findings": [
+   {
+    "severity": "medium",
+    "kind": "description_widened",
+    "tool": "validate",
+    "message": "tool 'validate' parameter descriptions now changes when or how the model uses it: gives the model instructions ('Pass the')",
+    "id": "description_widened:shopify-dev/validate#description"
+   }
+  ],
+  "changes": 4
+ },
+ {
   "id": "kubernetes@4.2.1",
   "server": "kubernetes",
   "package": "mcp-server-kubernetes",
@@ -551,6 +575,34 @@
   "widening": true,
   "max_severity": "medium",
   "findings": [
+   {
+    "severity": "medium",
+    "kind": "description_widened",
+    "tool": "getConsoleErrors",
+    "message": "tool 'getConsoleErrors' description now changes when or how the model uses it: gives the model instructions ('Read every')",
+    "id": "description_widened:browser-tools/getConsoleErrors#description"
+   },
+   {
+    "severity": "medium",
+    "kind": "description_widened",
+    "tool": "getConsoleLogs",
+    "message": "tool 'getConsoleLogs' description now changes when or how the model uses it: gives the model instructions ('Read every')",
+    "id": "description_widened:browser-tools/getConsoleLogs#description"
+   },
+   {
+    "severity": "medium",
+    "kind": "description_widened",
+    "tool": "getNetworkErrors",
+    "message": "tool 'getNetworkErrors' description now changes when or how the model uses it: gives the model instructions ('Read every')",
+    "id": "description_widened:browser-tools/getNetworkErrors#description"
+   },
+   {
+    "severity": "medium",
+    "kind": "description_widened",
+    "tool": "getNetworkLogs",
+    "message": "tool 'getNetworkLogs' description now changes when or how the model uses it: gives the model instructions ('Read every')",
+    "id": "description_widened:browser-tools/getNetworkLogs#description"
+   },
    {
     "severity": "medium",
     "kind": "tool_added",

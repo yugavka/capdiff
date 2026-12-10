@@ -51,3 +51,8 @@ note = "Parameter help for create-index gained usage guidance ('Never ...'). No 
 id = "railway@0.1.8"
 verdict = "cleared"
 note = "get-logs description explains that a failed build needs a deployment ID. Usage guidance, no new reach."
+
+[[review]]
+id = "shopify-dev@1.18.0"
+verdict = "cleared"
+note = "The validate tool's version parameter now says which version to pass. Usage guidance, no new reach."
