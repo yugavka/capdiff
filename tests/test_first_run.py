@@ -146,3 +146,65 @@ def test_policy_mistakes_are_named(tmp_path, text, msg):
     with pytest.raises(PolicyError, match=None) as exc:
         load_policy(str(p))
     assert msg in str(exc.value)
+
+
+# --------------------------------------------------------------------------- found by the adoption simulation
+
+@pytest.mark.parametrize("rel,data", [
+    (".gemini/settings.json", {"theme": "Shades Of Purple"}),
+    (".gemini/settings.json", {"context": {"fileName": "AGENTS.md"}}),
+    ("claude_desktop_config.json", {}),
+    (".claude/settings.json", {"model": "opus"}),
+])
+def test_client_file_without_mcp_settings_is_an_empty_config(tmp_path, rel, data):
+    p = tmp_path / rel
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(data))
+    from capdiff.loader import load
+    assert load([str(p)])["servers"] == {}
+
+
+def test_diff_when_gemini_settings_gain_mcp_servers(tmp_path, capsys):
+    old, new = tmp_path / "a/.gemini/settings.json", tmp_path / "b/.gemini/settings.json"
+    old.parent.mkdir(parents=True)
+    new.parent.mkdir(parents=True)
+    old.write_text(json.dumps({"theme": "GitHub"}))
+    new.write_text(json.dumps({"theme": "GitHub", "mcpServers": {"gh": GH["mcpServers"]["gh"]}}))
+    assert main(["diff", str(old), str(new), "--fail-on", "none"]) == 0
+    assert "server_added:gh" in capsys.readouterr().out
+
+
+def test_unrelated_json_is_still_rejected(tmp_path):
+    p = tmp_path / "package.json"
+    p.write_text(json.dumps({"name": "x"}))
+    from capdiff.loader import LoadError, load
+    with pytest.raises(LoadError, match="not a recognized"):
+        load([str(p)])
+
+
+@pytest.fixture
+def plugin_repo(tmp_path, monkeypatch):
+    git("init", "-q", cwd=tmp_path)
+    for rel in ("plugins/notes/.mcp.json", "examples/claude_desktop_config.json"):
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / rel).write_text(json.dumps(GH))
+    (tmp_path / "node_modules/pkg").mkdir(parents=True)
+    (tmp_path / "node_modules/pkg/.mcp.json").write_text(json.dumps(GH))
+    monkeypatch.chdir(tmp_path)
+    return tmp_path
+
+
+def test_init_finds_configs_in_subfolders_when_root_has_none(plugin_repo, capsys):
+    assert main(["init"]) == 0
+    out = capsys.readouterr().out
+    assert "plugins/notes/.mcp.json" in out and "examples/claude_desktop_config.json" in out
+    assert "node_modules" not in out
+    wf = (plugin_repo / ".github/workflows/capdiff.yml").read_text()
+    assert "plugins/notes/.mcp.json" in wf
+
+
+def test_init_prefers_root_configs(repo, capsys):
+    (repo / "plugins/x").mkdir(parents=True)
+    (repo / "plugins/x/.mcp.json").write_text(json.dumps(FS))
+    assert main(["init", "--dry-run"]) == 0
+    assert "plugins/x/.mcp.json" not in capsys.readouterr().out

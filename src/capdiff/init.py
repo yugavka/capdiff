@@ -100,11 +100,36 @@ def _git_toplevel() -> Path | None:
     return Path(out.stdout.strip()) if out.returncode == 0 else None
 
 
+# Looked for below the root when the root has no config (plugins/x/.mcp.json, examples/...)
+SUBFOLDER_FILES = (".mcp.json", ".cursor/mcp.json", ".vscode/mcp.json", ".claude/settings.json",
+                   ".gemini/settings.json", ".codex/config.toml", "claude_desktop_config.json")
+_SUB_SKIP = {".git", "node_modules", ".venv", "venv", "__pycache__", "site-packages", ".tox", "dist",
+             "build", "vendor", "target"}
+_SUB_MAX_DEPTH = 4
+
+
 def detect_configs(root: Path) -> list[str]:
     found = [c for c in CONFIG_CANDIDATES if (root / c).is_dir() if c.endswith("/")] \
         + [c for c in CONFIG_CANDIDATES if not c.endswith("/") and (root / c).is_file()]
     found.sort(key=CONFIG_CANDIDATES.index)
+    if not found:
+        found = _subfolder_configs(root)
     return found + _python_agents(root)
+
+
+def _subfolder_configs(root: Path) -> list[str]:
+    out = []
+    for dirpath, dirnames, _ in os.walk(root):
+        rel = Path(dirpath).relative_to(root)
+        depth = len(rel.parts)
+        dirnames[:] = sorted(d for d in dirnames if d not in _SUB_SKIP
+                             and (not d.startswith(".") or d in (".cursor", ".vscode", ".claude", ".gemini", ".codex")))
+        if depth >= _SUB_MAX_DEPTH:
+            dirnames[:] = []
+        if depth == 0 or rel.parts[0].startswith("."):
+            continue
+        out += [(rel / name).as_posix() for name in SUBFOLDER_FILES if (Path(dirpath) / name).is_file()]
+    return sorted(set(out))
 
 
 def _python_agents(root: Path) -> list[str]:
