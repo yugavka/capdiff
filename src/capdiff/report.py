@@ -57,7 +57,7 @@ def diff_json(active, accepted, fail_on, old_src, new_src) -> str:
 
 
 def diff_text(active, accepted, fail_on, old_src, new_src, color=False, header=None,
-              empty="No capability changes.") -> str:
+              empty="No capability changes.", policy_path: str | None = None) -> str:
     def c(code, s):
         return f"\033[{code}m{s}\033[0m" if color else s
     colors = {"critical": "1;31", "high": "31", "medium": "33", "low": "36", "info": "2"}
@@ -78,6 +78,10 @@ def diff_text(active, accepted, fail_on, old_src, new_src, color=False, header=N
               else "Summary: nothing to review"]
     status, reason = _verdict(active, fail_on)
     lines.append(c("1;31" if status == "FAIL" else "1;32", f"Result: {status}") + f" ({reason})")
+    if status == "FAIL" and policy_path:
+        first = next(f for f in active if at_least(f.severity, fail_on))
+        lines += ["", f"To accept a reviewed change, add to {policy_path} (one entry per id):",
+                  "", "[[accept]]", f'id = "{first.id}"', 'reason = "why this change is fine"']
     return "\n".join(lines) + "\n"
 
 
@@ -231,8 +235,8 @@ def inventory_text(inv) -> str:
     for _, _, tool in _tool_rows(inv):
         totals[tool["risk"]["level"]] += 1
     n_tools = sum(totals.values())
-    lines.append(f"{len(inv['servers'])} server(s), {n_tools} tool(s): "
-                 + ", ".join(f"{n} {lvl}" for lvl, n in totals.items() if n))
+    by_level = ", ".join(f"{n} {lvl}" for lvl, n in totals.items() if n)
+    lines.append(f"{len(inv['servers'])} server(s), {n_tools} tool(s)" + (f": {by_level}" if by_level else ""))
     fa = flows.analyze(inv)
     lines.append("")
     if fa["toxic_flow"]:

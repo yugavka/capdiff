@@ -143,7 +143,8 @@ def cmd_diff(args) -> int:
         text = diff_markdown(active, accepted, fail_on, old_paths, new_paths)
     else:
         color = args.output is None and sys.stdout.isatty() and "NO_COLOR" not in os.environ
-        text = diff_text(active, accepted, fail_on, old_paths, new_paths, color=color)
+        text = diff_text(active, accepted, fail_on, old_paths, new_paths, color=color,
+                         policy_path=args.policy or "capdiff.toml")
     _write(text, args.output)
     if args.json_report:
         Path(args.json_report).write_text(diff_json(active, accepted, fail_on, old_paths, new_paths) + "\n",

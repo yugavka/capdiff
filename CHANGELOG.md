@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- First-run fixes from a clean-room run ([FIRST-RUN.md](research/2026-12-adoption-sim/FIRST-RUN.md)):
+  a failed gate ends with a ready-to-paste `[[accept]]` entry; `capdiff init` writes an
+  Action tag that exists (`@v0` on 0.x, the exact tag on a release candidate, `@v1` on 1.x)
+  and marks the snapshot step optional; no dangling colon in the inventory summary.
 - Simulated adoption on 300 public repositories with agent configs
   ([research/2026-12-adoption-sim](research/2026-12-adoption-sim/RESULTS.md)): `capdiff init`
   plus every later config commit replayed as a pull request. 0 crashes, 0 id changes on

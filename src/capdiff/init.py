@@ -84,7 +84,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - uses: yugavka/capdiff@v0  # pin a tag (@v{version}) or a commit SHA to stay put
+      - uses: yugavka/capdiff@{action_ref}  # pin a tag (@v{version}) or a commit SHA to stay put
         with:
           path: {paths}
           fail-on: {fail_on}
@@ -106,6 +106,12 @@ SUBFOLDER_FILES = (".mcp.json", ".cursor/mcp.json", ".vscode/mcp.json", ".claude
 _SUB_SKIP = {".git", "node_modules", ".venv", "venv", "__pycache__", "site-packages", ".tox", "dist",
              "build", "vendor", "target"}
 _SUB_MAX_DEPTH = 4
+
+
+def action_ref(version: str) -> str:
+    """The Action tag a new workflow should use: the major tag (v0, v1), or the exact tag for a
+    release candidate, whose major tag does not exist yet (v1 is created by 1.0.0)."""
+    return f"v{version}" if "rc" in version else "v" + version.split(".")[0]
 
 
 def detect_configs(root: Path) -> list[str]:
@@ -221,7 +227,8 @@ def cmd_init(args) -> int:
     files = {policy_rel: POLICY_TEMPLATE.format(fail_on=args.fail_on)}
     if not args.no_ci:
         files[".github/workflows/capdiff.yml"] = WORKFLOW_TEMPLATE.format(
-            paths=joined, fail_on=args.fail_on, policy=policy_rel, version=__version__)
+            paths=joined, fail_on=args.fail_on, policy=policy_rel, version=__version__,
+            action_ref=action_ref(__version__))
 
     print(f"Agent config: {joined}  ({n_servers} server(s), {n_tools} tool(s) known)", file=out)
     written, skipped = [], []
@@ -244,7 +251,7 @@ def cmd_init(args) -> int:
     steps = [f"capdiff inventory {' '.join(paths)}    # what the agent can do today, with risk levels"]
     if n_unknown:
         steps.append(
-            f"{n_unknown} server(s) have no tool list, so capdiff only sees how they are launched. "
+            f"Optional: {n_unknown} server(s) have no tool list, so capdiff only sees how they are launched. "
             "To diff their tools too, commit a snapshot: "
             f"capdiff snapshot {' '.join(paths)} --live -o agent.capdiff.json "
             "(--live starts the configured servers) and add agent.capdiff.json to `path:` in the workflow")

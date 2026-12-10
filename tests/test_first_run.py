@@ -215,3 +215,50 @@ def test_init_looks_in_subfolders_when_root_files_are_not_agent_configs(plugin_r
     assert main(["init", "--dry-run"]) == 0
     out = capsys.readouterr().out
     assert "skipped docker-compose.yml" in out and "plugins/notes/.mcp.json" in out
+
+
+# --------------------------------------------------------------------------- clean-room first run
+
+def test_inventory_summary_has_no_dangling_colon_without_tools(tmp_path, capsys):
+    p = tmp_path / ".mcp.json"
+    p.write_text(json.dumps(GH))
+    main(["inventory", str(p)])
+    line = next(ln for ln in capsys.readouterr().out.splitlines() if "server(s)" in ln)
+    assert line == "1 server(s), 0 tool(s)"
+
+
+def test_failed_gate_says_how_to_accept(tmp_path, capsys):
+    old, new = tmp_path / "old.json", tmp_path / "new.json"
+    old.write_text(json.dumps(GH))
+    new.write_text(json.dumps(FS))
+    pol = tmp_path / "capdiff.toml"
+    pol.write_text('fail_on = "high"\n')
+    assert main(["diff", str(old), str(new), "--policy", str(pol)]) == 1
+    out = capsys.readouterr().out
+    assert "To accept a reviewed change, add to " + str(pol) in out
+    assert '[[accept]]\nid = "' in out and 'reason = ' in out
+
+
+def test_passed_gate_has_no_accept_hint(tmp_path, capsys):
+    p = tmp_path / "a.json"
+    p.write_text(json.dumps(GH))
+    assert main(["diff", str(p), str(p)]) == 0
+    assert "To accept" not in capsys.readouterr().out
+
+
+def test_unreadable_config_names_file_and_line(tmp_path, capsys):
+    (tmp_path / ".mcp.json").write_text("{not json")
+    assert main(["inventory", str(tmp_path / ".mcp.json")]) == 2
+    err = capsys.readouterr().err
+    assert ".mcp.json" in err and "line 1" in err
+
+
+@pytest.mark.parametrize("version,ref", [("0.9.0", "v0"), ("1.0.0rc1", "v1.0.0rc1"), ("1.2.3", "v1")])
+def test_workflow_uses_an_action_tag_that_exists(version, ref):
+    from capdiff.init import action_ref
+    assert action_ref(version) == ref
+
+
+def test_init_marks_snapshot_step_optional(repo, capsys):
+    main(["init", "--dry-run"])
+    assert "Optional:" in capsys.readouterr().out
