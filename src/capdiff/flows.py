@@ -43,6 +43,14 @@ _PRIVATE_NOUNS = {"file", "files", "repo", "repository", "repositories", "secret
                   "deals", "env", "credential", "credentials", "memory", "entities", "notes",
                   "project", "projects", "workspace", "drive", "folder", "bucket", "object",
                   "query", "collection", "account", "accounts", "log", "logs", "event", "events"}
+# records that are private whoever hosts them: reading them is private data even when the
+# server carries no credential in the config (OAuth, a remote session, a local database)
+_ALWAYS_PRIVATE = {"customer", "customers", "contact", "contacts", "invoice", "invoices", "deal", "deals",
+                   "secret", "secrets", "credential", "credentials", "patient", "patients", "employee",
+                   "employees", "payroll", "salary", "salaries", "vault", "password", "passwords", "crm"}
+# a write that reaches a caller-chosen person is a way out even without a URL
+_ADDRESSEE_PARAMS = {"to", "recipient", "recipients", "attendees", "attendee", "invitees", "invitee", "guests",
+                     "cc", "bcc", "email", "emails", "participants"}
 _SINK_PARAMS = {"url", "uri", "endpoint", "webhook", "webhook_url", "callback_url", "host",
                 "to", "recipient", "recipients", "email", "channel", "channel_id"}
 _PUBLIC_WRITE_NOUNS = {"comment", "issue", "post", "gist", "pr", "pull", "page", "message",
@@ -78,6 +86,8 @@ def tool_roles(name: str, tool: dict, server: dict) -> dict[str, str]:
         roles.setdefault("private_data", "reads " + ", ".join(sorted(cats & {"filesystem", "database", "secrets"})))
     elif reads and authenticated and tokens & _PRIVATE_NOUNS:
         roles.setdefault("private_data", "reads an authenticated account")
+    elif reads and tokens & _ALWAYS_PRIVATE:
+        roles.setdefault("private_data", "reads " + ", ".join(sorted(tokens & _ALWAYS_PRIVATE)))
 
     if "messaging" in cats:
         roles.setdefault("exfil_sink", "sends messages")
@@ -87,6 +97,9 @@ def tool_roles(name: str, tool: dict, server: dict) -> dict[str, str]:
     elif url_params and not reads_local:
         # any request to an attacker-chosen URL leaks data in the URL itself (image/markdown exfil)
         roles.setdefault("exfil_sink", "requests a caller-chosen URL: " + ", ".join(sorted(url_params)))
+    elif "write" in cats and {p.lower() for p in params} & _ADDRESSEE_PARAMS and not tokens & _READ_VERBS:
+        roles.setdefault("exfil_sink", "sends to a caller-chosen address: "
+                         + ", ".join(sorted({p.lower() for p in params} & _ADDRESSEE_PARAMS)))
     elif "write" in cats and tokens & _PUBLIC_WRITE_NOUNS:
         roles.setdefault("exfil_sink", "publishes " + ", ".join(sorted(tokens & _PUBLIC_WRITE_NOUNS)))
     return roles

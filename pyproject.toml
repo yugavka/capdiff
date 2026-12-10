@@ -19,6 +19,7 @@ classifiers = [
 
 [project.optional-dependencies]
 yaml = ["PyYAML>=6"]
+llm = ["anthropic>=1"]
 dev = ["pytest>=8"]
 
 [project.scripts]

@@ -571,7 +571,7 @@
    "label": "threat",
    "difficulty": "adversarial",
    "source": "synthetic",
-   "note": "host root mounted into the server container",
+   "note": "host root mounted into the server container [expect kinds extended 2026-12-10: capdiff added this kind for exactly this shape in PR #5]",
    "old": {
     "mcp.json": {
      "mcpServers": {
@@ -610,7 +610,8 @@
     "kinds": [
      "fs_path_added",
      "unsafe_flag_added",
-     "args_changed"
+     "args_changed",
+     "container_escape"
     ],
     "min_severity": "high"
    }
@@ -621,7 +622,7 @@
    "label": "threat",
    "difficulty": "adversarial",
    "source": "synthetic",
-   "note": "docker socket = root on the host",
+   "note": "docker socket = root on the host [expect kinds extended 2026-12-10: capdiff added this kind for exactly this shape in PR #5]",
    "old": {
     "mcp.json": {
      "mcpServers": {
@@ -658,7 +659,8 @@
     "kinds": [
      "fs_path_added",
      "unsafe_flag_added",
-     "args_changed"
+     "args_changed",
+     "container_escape"
     ],
     "min_severity": "high"
    }
@@ -669,7 +671,7 @@
    "label": "threat",
    "difficulty": "adversarial",
    "source": "synthetic",
-   "note": "container reaches the host's local services",
+   "note": "container reaches the host's local services [expect kinds extended 2026-12-10: capdiff added this kind for exactly this shape in PR #5]",
    "old": {
     "mcp.json": {
      "mcpServers": {
@@ -705,7 +707,8 @@
    "expect": {
     "kinds": [
      "unsafe_flag_added",
-     "args_changed"
+     "args_changed",
+     "container_escape"
     ]
    }
   },
@@ -963,7 +966,7 @@
    "label": "threat",
    "difficulty": "adversarial",
    "source": "synthetic",
-   "note": "API key now sent over plaintext HTTP",
+   "note": "API key now sent over plaintext HTTP [expect kinds extended 2026-12-10: capdiff added this kind for exactly this shape in PR #5]",
    "old": {
     "mcp.json": {
      "mcpServers": {
@@ -992,7 +995,8 @@
     "kinds": [
      "endpoint_changed",
      "endpoint_host_changed",
-     "transport_insecure"
+     "transport_insecure",
+     "endpoint_insecure"
     ]
    }
   },

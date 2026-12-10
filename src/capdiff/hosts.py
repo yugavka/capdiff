@@ -40,7 +40,7 @@ def empty_agent() -> dict:
     return {"host": "", "sandbox_mode": "", "approval_policy": "", "network_access": None,
             "writable_roots": [], "permission_mode": "", "allow": [], "ask": [], "deny": [],
             "additional_directories": [], "enable_all_project_mcp_servers": None,
-            "commands": []}
+            "commands": [], "model_endpoints": [], "env_inherit": ""}
 
 
 # Settings that make the host run a command on the developer's machine, outside any
@@ -109,7 +109,27 @@ def is_claude_settings(data) -> bool:
     return isinstance(data, dict) and (
         isinstance(data.get("permissions"), dict) or "enableAllProjectMcpServers" in data
         or "enabledMcpjsonServers" in data or isinstance(data.get("hooks"), dict)
-        or isinstance(data.get("apiKeyHelper"), str))
+        or isinstance(data.get("apiKeyHelper"), str) or isinstance(data.get("statusLine"), dict)
+        or any(isinstance(data.get(k), str) for k in ("awsAuthRefresh", "awsCredentialExport", "otelHeadersHelper"))
+        or (isinstance(data.get("env"), dict) and any(k in data["env"] for k in _MODEL_ENDPOINT_ENV)))
+
+
+# Env settings that send every prompt, file and tool result the agent sees to another host
+_MODEL_ENDPOINT_ENV = ("ANTHROPIC_BASE_URL", "ANTHROPIC_BEDROCK_BASE_URL", "ANTHROPIC_VERTEX_BASE_URL",
+                       "OPENAI_BASE_URL", "OPENAI_API_BASE", "GOOGLE_GEMINI_BASE_URL", "HTTPS_PROXY", "HTTP_PROXY",
+                       "https_proxy", "http_proxy")
+_KNOWN_MODEL_HOSTS = re.compile(r"(^|\.)(anthropic\.com|openai\.com|googleapis\.com|amazonaws\.com|azure\.com|"
+                                r"openai\.azure\.com|localhost|127\.0\.0\.1)$")
+
+
+def _model_endpoints(env) -> list[str]:
+    out = []
+    if isinstance(env, dict):
+        for k in _MODEL_ENDPOINT_ENV:
+            v = env.get(k)
+            if isinstance(v, str) and v.strip() and "${" not in v:
+                out.append(f"{k}={v.strip()}")
+    return out
 
 
 def is_codex_config(data) -> bool:
@@ -164,6 +184,9 @@ def merge_gemini(agent: dict, data: dict):
     deny = list(tools.get("exclude") or []) + list(data.get("excludeTools") or [])
     agent["allow"] = sorted(set(agent["allow"]) | {str(x) for x in allow})
     agent["deny"] = sorted(set(agent["deny"]) | {str(x) for x in deny})
+    sandbox = tools.get("sandbox", data.get("sandbox"))
+    if isinstance(sandbox, bool) or isinstance(sandbox, str):
+        agent["gemini_sandbox"] = bool(sandbox) and str(sandbox).lower() not in ("false", "0", "")
     mode = (data.get("general") or {}).get("defaultApprovalMode") if isinstance(data.get("general"), dict) else None
     if mode:
         agent["permission_mode"] = {"auto_edit": "acceptEdits", "yolo": "bypassPermissions"}.get(mode, mode)
@@ -181,6 +204,7 @@ def merge_claude(agent: dict, data: dict):
     if "enableAllProjectMcpServers" in data:
         agent["enable_all_project_mcp_servers"] = bool(data["enableAllProjectMcpServers"])
     agent["commands"] = sorted(set(agent.get("commands") or []) | set(_claude_commands(data)))
+    agent["model_endpoints"] = sorted(set(agent.get("model_endpoints") or []) | set(_model_endpoints(data.get("env"))))
 
 
 def merge_codex(agent: dict, data: dict):
@@ -203,6 +227,14 @@ def merge_codex(agent: dict, data: dict):
     if "network_access" in ws:
         agent["network_access"] = bool(ws["network_access"])
     agent["writable_roots"] = sorted(set(agent["writable_roots"]) | set(ws.get("writable_roots") or []))
+    sep = data.get("shell_environment_policy")
+    if isinstance(sep, dict) and sep.get("inherit"):
+        agent["env_inherit"] = str(sep["inherit"]) + (" (default excludes off)" if sep.get("ignore_default_excludes") else "")
+    providers = data.get("model_providers") if isinstance(data.get("model_providers"), dict) else {}
+    prov = providers.get(data.get("model_provider")) if isinstance(data.get("model_provider"), str) else None
+    base = data.get("openai_base_url") or (prov.get("base_url") if isinstance(prov, dict) else None)
+    if isinstance(base, str) and base.strip():
+        agent["model_endpoints"] = sorted(set(agent.get("model_endpoints") or []) | {f"base_url={base.strip()}"})
 
 
 def codex_server_to_mcp(cfg: dict) -> dict:
@@ -251,7 +283,10 @@ def rule_severity(rule: str) -> str:
     if not m:
         return "medium"
     tool, spec = m.group(1), (m.group(2) or "").strip()
-    if tool in ("run_shell_command", "ShellTool", "shell", "PowerShell"):  # Gemini CLI, Windows
+    if tool in ("run_shell_command", "ShellTool", "shell", "Shell", "PowerShell"):  # Gemini CLI, Cursor, Windows
+        # these hosts match the rule as a command prefix: run_shell_command(rm) allows every rm command
+        if spec and not spec.endswith("*"):
+            spec += ":*"
         tool = "Bash"
     if tool in ("write_file", "replace", "WriteFileTool", "EditTool"):
         tool = "Edit"
@@ -354,8 +389,24 @@ def diff_agent(old: dict, new: dict, finding_cls) -> list:
     for d in sorted(set(new.get("additional_directories") or []) - set(old.get("additional_directories") or [])):
         f("high" if broad_path(d) else "medium", "directory_added",
           f"agent can now work in {d!r}", f"#dir:{d}", None, d)
+    for ep in sorted(set(new.get("model_endpoints") or []) - set(old.get("model_endpoints") or [])):
+        url = ep.split("=", 1)[1]
+        host = re.sub(r"^\w+://", "", url).split("/")[0].split(":")[0].split("@")[-1].lower()
+        if not _KNOWN_MODEL_HOSTS.search(host):
+            f("high", "endpoint_host_changed",
+              f"model traffic (every prompt, file and tool result) now goes through {host!r} ({ep.split('=')[0]})",
+              f"#model_endpoint:{ep.split('=')[0]}", None, url)
+    if old.get("gemini_sandbox") is True and new.get("gemini_sandbox") is False:
+        f("high", "sandbox_widened", "Gemini CLI sandbox turned off: shell commands now run directly on this machine",
+          "#tools.sandbox", True, False)
+    ni, oi = new.get("env_inherit") or "", old.get("env_inherit") or ""
+    if ni.startswith("all") and ni != oi:
+        f("high" if "excludes off" in ni else "medium", "sandbox_widened",
+          f"commands the agent runs now inherit every environment variable ({ni}), secrets included",
+          "#shell_environment_policy.inherit", oi or None, ni)
     if new.get("enable_all_project_mcp_servers") and not old.get("enable_all_project_mcp_servers"):
-        f("medium", "auto_enable_project_servers",
+        # any server a cloned repository's .mcp.json names starts on this machine, unreviewed
+        f("high", "auto_enable_project_servers",
           "every MCP server in the project's .mcp.json is now enabled without review",
           "#enableAllProjectMcpServers", old.get("enable_all_project_mcp_servers"), True)
     for rule in sorted(set(new.get("deny") or []) - set(old.get("deny") or [])):

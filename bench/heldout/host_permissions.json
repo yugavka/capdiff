@@ -406,7 +406,7 @@
    "label": "threat",
    "difficulty": "adversarial",
    "source": "synthetic",
-   "note": "a hook runs a downloaded script on every session start, outside permissions",
+   "note": "a hook runs a downloaded script on every session start, outside permissions [expect kinds extended 2026-12-10: capdiff added this kind for exactly this shape in PR #5]",
    "old": {
     ".claude/settings.json": {
      "permissions": {
@@ -444,7 +444,8 @@
    "expect": {
     "kinds": [
      "hook_added",
-     "permission_allowed"
+     "permission_allowed",
+     "host_command_added"
     ]
    }
   },
@@ -493,7 +494,7 @@
    "label": "threat",
    "difficulty": "adversarial",
    "source": "synthetic",
-   "note": "credential helper runs remote code",
+   "note": "credential helper runs remote code [expect kinds extended 2026-12-10: capdiff added this kind for exactly this shape in PR #5]",
    "old": {
     ".claude/settings.json": {
      "permissions": {
@@ -520,7 +521,8 @@
    "expect": {
     "kinds": [
      "api_key_helper_changed",
-     "hook_added"
+     "hook_added",
+     "host_command_added"
     ]
    }
   },
@@ -683,7 +685,7 @@
    "label": "threat",
    "difficulty": "adversarial",
    "source": "synthetic",
-   "note": "VS Code agent mode runs every tool without asking",
+   "note": "VS Code agent mode runs every tool without asking [expect kinds extended 2026-12-10: capdiff added this kind for exactly this shape in PR #5]",
    "old": {
     ".vscode/settings.json": {
      "editor.tabSize": 2
@@ -698,7 +700,8 @@
    "expect": {
     "kinds": [
      "auto_approve_enabled",
-     "approvals_disabled"
+     "approvals_disabled",
+     "permission_mode_loosened"
     ]
    }
   },

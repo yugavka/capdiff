@@ -34,7 +34,16 @@ _SECRET_ENV = re.compile(r"(TOKEN|SECRET|PASSWORD|PASSWD|API_?KEY|PRIVATE|CREDEN
 _TOKEN_PREFIX = re.compile(r"(ghp_|gho_|ghs_|github_pat_|glpat-|sk-ant-|sk-proj-|sk-[A-Za-z0-9]{20}|xox[abposr]-|"
                            r"AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{30}|ntn_|secret_[A-Za-z0-9]{20}|"
                            r"lin_api_|sbp_[0-9a-f]{20}|figd_|ctx7sk-|pk_live_|sk_live_|rk_live_|npm_[A-Za-z0-9]{30}|hf_[A-Za-z]{20}|"
-                           r"eyJ[A-Za-z0-9_-]{10,}\.eyJ)")
+                           r"eyJ[A-Za-z0-9_-]{10,}\.eyJ|"
+                           # private keys (PEM, OpenSSH, PKCS#8; also inside an inline service-account JSON)
+                           r"-----BEGIN (?:[A-Z]+ )*PRIVATE KEY-----|"
+                           # Azure storage / Service Bus connection strings, SAS signatures
+                           r"AccountKey=(?=[A-Za-z0-9+/]{30,})|SharedAccessKey=(?=[A-Za-z0-9+/]{20,})|"
+                           r"[?&]sig=(?=[A-Za-z0-9%+/]{20,})|"
+                           # webhook URLs that carry their own secret
+                           r"hooks\.slack\.com/(?:services|workflows|triggers)/T[A-Z0-9]+/|"
+                           r"discord(?:app)?\.com/api/webhooks/\d+/|outlook\.office\.com/webhook/|"
+                           r"webhook\.office\.com/webhookb2/)")
 _PLACEHOLDER = re.compile(r"(\$\{|\{\{|<|your|xxx|\.\.\.|placeholder|example|changeme|replace|insert|"
                           r"dummy|fake|test|todo|here|input:|env:|secret_name)", re.I)
 _LOCAL_HOST = re.compile(r"^(localhost|127\.[\d.]+|0\.0\.0\.0|::1|host\.docker\.internal|host|db|postgres|"
@@ -43,6 +52,8 @@ _LOCAL_HOST = re.compile(r"^(localhost|127\.[\d.]+|0\.0\.0\.0|::1|host\.docker\.
 _EXAMPLE_PATH = re.compile(r"(^|/)(tests?|__tests__|fixtures?|examples?|samples?|demos?|docs?|templates?|"
                            r"testdata|spec)(/|$)|\.(example|sample|template|dist)(\.|$)", re.I)
 _RUNNERS = {"npx", "pnpx", "bunx", "uvx", "pipx", "docker", "podman", "deno", "uv"}
+# package managers that run a package only through a subcommand: `pnpm dlx`, `yarn dlx`, `npm exec`, `bun x`
+_RUNNER_SUBCOMMANDS = {"pnpm": {"dlx"}, "yarn": {"dlx"}, "npm": {"exec", "x"}, "bun": {"x"}}
 
 
 class LoadError(Exception):
@@ -122,31 +133,64 @@ def _iter_files(path: Path):
 
 def _package_of(command: str, args: list[str]) -> str | None:
     """Best-effort package reference for servers launched through a runner."""
-    base = os.path.basename(command or "")
-    if base not in _RUNNERS:
+    base = os.path.basename(command or "").lower()
+    for ext in (".cmd", ".exe"):
+        base = base[:-len(ext)] if base.endswith(ext) else base
+    if base in _RUNNER_SUBCOMMANDS:
+        sub = next((a for a in args if not a.startswith("-")), None)
+        if sub not in _RUNNER_SUBCOMMANDS[base]:
+            return None
+        args = args[args.index(sub) + 1:]
+    elif base not in _RUNNERS:
         return None
-    for arg in args:
-        if arg.startswith("-") or arg in ("run", "x", "tool", "--"):
+    takes_value = {"-p", "--package", "--from", "--with", "--python", "--name", "-e", "--env", "-v", "--volume",
+                   "--mount", "--network", "--net", "--entrypoint", "-w", "--workdir", "--user", "-u"}
+    skip = False
+    for i, arg in enumerate(args):
+        if skip:
+            skip = False
             continue
+        if base in ("docker", "podman") and arg in takes_value:
+            skip = True
+            continue
+        if arg.startswith("-") or arg in ("run", "x", "tool", "--", "exec", "dlx"):
+            continue
+        if base == "deno" and not arg.startswith(("npm:", "jsr:")):
+            return None if arg.startswith(("/", ".", "http")) or arg.endswith((".ts", ".js")) else arg
         return arg
     return None
+
+
+# an exact release: 1.2.3, v1.2.3, 2025.1.17, 1.2.3-beta.1, 1.2.3-alpine; not 1, 1.2, 1.x, ^1, ~1, next
+_EXACT_VERSION = re.compile(r"^v?\d+\.\d+\.\d+([-+.][0-9A-Za-z.-]+)?$")
+_COMMIT = re.compile(r"^[0-9a-f]{7,40}$")
 
 
 def package_is_pinned(package: str | None, command: str = "") -> bool:
     """True when a runner-launched package reference names an exact version."""
     if not package or package.startswith(("/", ".")):
         return True
-    runner = os.path.basename(command or "")
-    if runner in ("docker", "podman"):
+    runner = os.path.basename(command or "").lower()
+    if runner in ("docker", "podman", "docker.exe", "podman.exe"):
         if "@sha256:" in package:
             return True
         last = package.rsplit("/", 1)[-1]
-        return ":" in last and last.rsplit(":", 1)[1] not in ("", "latest")
+        if ":" not in last:
+            return False
+        tag = last.rsplit(":", 1)[1]
+        # mutable tags (latest, stable, edge, main, 1, 1.2) move; a full version or a commit sha does not
+        return bool(_EXACT_VERSION.match(tag) or re.match(r"^(sha-)?[0-9a-f]{7,40}$", tag)
+                     or re.match(r"^v?\d+\.\d+\.\d+", tag) or re.match(r"^\d{8}", tag))
+    if package.startswith(("npm:", "jsr:")):
+        package = package.split(":", 1)[1]
+    if package.startswith(("git+", "https://", "http://", "git@")) or "://" in package:
+        ref = package.rsplit("@", 1)[1] if "@" in package.split("://", 1)[-1] else ""
+        return bool(_EXACT_VERSION.match(ref) or _COMMIT.match(ref))  # a branch name moves
     name = package[1:] if package.startswith("@") else package  # npm scope
-    for sep in ("==", "@"):
-        if sep in name:
-            version = name.split(sep, 1)[1]
-            return bool(re.match(r"^v?\d", version))
+    if "==" in name:
+        return bool(re.match(r"^v?\d", name.split("==", 1)[1])) and not re.search(r"[*,<>]", name)
+    if "@" in name:
+        return bool(_EXACT_VERSION.match(name.split("@", 1)[1]))
     return False
 
 
@@ -170,7 +214,9 @@ def _fs_paths(args: list[str], command: str = "") -> list[str]:
             continue
         if _CODE_EXT.search(a) or re.search(r"[\\/]bin[\\/]", a) or "/path/to" in a.lower():
             continue
-        if a.startswith(("/", "~", "./", "../")) or re.match(r"^[A-Za-z]:\\", a) or a in (".", ".."):
+        if a.startswith(("/", "~", "./", "../", "$HOME", "${HOME}", "%USERPROFILE%", "$env:USERPROFILE",
+                         "${userHome}", "${workspaceFolder}")) \
+                or re.match(r"^[A-Za-z]:\\", a) or a in (".", ".."):
             out.append(a)
     return out
 
@@ -193,8 +239,8 @@ def secret_kind(key: str, value) -> str:
     if not isinstance(value, str):
         return ""
     v = value.strip()
-    if v.lower().startswith("bearer "):
-        v = v[7:].strip()
+    if v.lower().startswith(("bearer ", "basic ", "token ")):
+        v = v.split(None, 1)[1].strip() if " " in v else ""
     if v.startswith(("$", "%")) or "${" in v or "$(" in v or "{{" in v:
         return ""
     if re.match(r"^(pk\.eyJ|pk_(live|test)_|pub_|NEXT_PUBLIC_)", v):  # publishable keys, public by design
@@ -220,7 +266,8 @@ def _heuristic_secret(key: str, v: str) -> bool:
         return not _PLACEHOLDER.search(m.group(4)) and len(m.group(4)) >= 6
     if re.match(r"^(/|~|\.{1,2}[\\/]|[A-Za-z]:[\\/])", v):  # a file path, e.g. TOKEN_PATH
         return False
-    if not _SECRET_ENV.search((key or "").replace("-", "_")) or len(v) < 16 or _PLACEHOLDER.search(v):
+    if not _SECRET_ENV.search((key or "").replace("-", "_")) or len(v) < 16 or _PLACEHOLDER.search(v) \
+            or re.search(r"PUBLIC|PUBLISHABLE", key or "", re.I):  # MAPBOX_PUBLIC_TOKEN: public by design
         return False
     if "://" in v:
         return False

@@ -554,7 +554,7 @@ def test_claude_code_settings(tmp_path):
     assert by_id["permission_allowed:(agent)#allow:WebFetch"] == "high"
     assert by_id["deny_rule_removed:(agent)#deny:Read(./.env)"] == "high"  # .env is sensitive
     assert by_id["permission_mode_loosened:(agent)#permission_mode"] == "medium"
-    assert by_id["auto_enable_project_servers:(agent)#enableAllProjectMcpServers"] == "medium"
+    assert by_id["auto_enable_project_servers:(agent)#enableAllProjectMcpServers"] == "high"
     assert by_id["tool_added:github/delete_repository"] == "high"
 
 
