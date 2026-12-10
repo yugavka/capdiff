@@ -121,7 +121,8 @@ def diff_markdown(active, accepted, fail_on, old_src, new_src, title="Agent capa
     else:
         out.append("No unaccepted capability changes.")
         out.append("")
-    text_changes = [f for f in active if f.kind in ("description_changed", "suspicious_description")]
+    text_changes = [f for f in active if f.kind in ("description_changed", "description_widened", "suspicious_description")
+                    and f.severity != "info"]
     if text_changes:
         out.append("### What the model is told")
         out.append("")

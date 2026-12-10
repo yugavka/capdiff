@@ -2,6 +2,37 @@
 
 ## Unreleased
 
+- Description changes are graded by meaning. A reworded tool description (or
+  title, or parameter description) can change when the model calls a tool with
+  no schema change. capdiff now judges the sentences a release added:
+  - `description_widened` **high**: claims priority over other tools ("instead
+    of any built-in search tool", "call before any other tool", "do not use
+    other tools"), asks to be called in more situations ("on every request",
+    "regardless of the task", "automatically invoke"), names a tool of another
+    configured server (tool shadowing), or, in one sentence, an instruction to
+    the model plus conversation/credentials, or private data plus an outbound
+    URL/address;
+  - `description_widened` **medium**: a new instruction to the model, a data
+    mention or an outbound destination on its own;
+  - `description_changed` **low**: words changed, nothing of the above;
+    **info** (not widening): formatting, case, punctuation, typos, articles,
+    and parameter-description rewording. Plainly malicious text stays
+    `suspicious_description` (critical).
+  - Parameter-description changes are now reported (before, only the tool
+    description was compared). Ignoring `description_changed` no longer hides
+    steering.
+  - Benchmark: new `description_change` category (27 tuning + 17 held-out
+    cases). Before: recall 9% (2/23 threats, only via poisoning phrases).
+    After: 100% / 100% precision / recall on both splits; these cases were
+    written together with the detector, so treat them as a regression test,
+    not an independent measure. Other categories unchanged.
+  - Real releases (262 pairs of 44 servers + 18 held-out pairs): 0 high
+    description findings after tuning out 4 false alarms seen on them
+    (Firecrawl "in place of `url`", "for each answer", Lara "call this tool
+    first" in a conditional, Mapbox "whatever the user picked"); 18 medium
+    (mostly vendors adding "you must"/"ALWAYS" guidance); 171 of 442 changes
+    are now info instead of low.
+
 - Fixed the top weaknesses from the held-out benchmark (bench/WEAKNESSES.md).
   Held-out cases: precision 90% -> 95%, recall 54% -> 71% (tool poisoning
   25% -> 83%, capability 42% -> 63%, host permissions 52% -> 71%). Held-out
