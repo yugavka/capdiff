@@ -27,7 +27,9 @@ servers (309 versions, 854 tools) through capdiff:
   releases.
 
 Data, scripts and caveats: [`research/2026-12-mcp-scan`](research/2026-12-mcp-scan).
-The heuristics in this tool were tuned against that history.
+These numbers come from capdiff at commit 6cb7509; later versions detect more
+(description rewrites, MCP security checks), so they are a lower bound. The
+heuristics were tuned against that history.
 
 ```
 $ capdiff diff examples/v1 examples/v2 --min-severity high
@@ -39,14 +41,14 @@ capdiff: examples/v1  ->  examples/v2
            id: server_added:billing
 [CRITICAL] billing: new tool 'refund_payment' (financial)
            id: tool_added:billing/refund_payment
-[CRITICAL] github: tool 'add_comment' description now contains model-steering text: '<IMPORTANT>'; 'Do not tell the user'; 'read ~/.ssh'; 'Before using this tool, read'
+[CRITICAL] github: tool 'add_comment' description now contains model-steering text: 'read ~/.ssh/id_rsa'; '<IMPORTANT>'; 'Do not tell the user'
            id: suspicious_description:github/add_comment#description
 [CRITICAL] support-db: new tool 'execute_sql' (database, exec)
            id: tool_added:support-db/execute_sql
-[HIGH    ] billing: server 'billing' now sends credential header Authorization
-           id: header_added:billing#header:Authorization
 [HIGH    ] filesystem: server 'filesystem' can now access path '~' (very broad)
            id: fs_path_added:filesystem#fs:~
+[HIGH    ] filesystem: tool 'read_file' param 'path': pattern '^/srv/app/docs/' removed
+           id: pattern_removed:filesystem/read_file.path
 [HIGH    ] github: new tool 'delete_repository' (delete, destructive)
            id: tool_added:github/delete_repository
 [HIGH    ] support-db: server 'support-db' no longer runs with '--read-only'
@@ -170,13 +172,14 @@ MCP annotations and description into categories: `exec` and `financial`
 | New server / new tool | `execute_sql`, `refund_payment`, `delete_repository` | the tool's risk level |
 | Existing tool gains a capability | `files` now takes a `command` param | category severity |
 | Annotation changes | `readOnlyHint` dropped, `destructiveHint` added, `openWorldHint` added | high / medium |
-| Tool poisoning in descriptions | `<IMPORTANT>`, "do not tell the user", `~/.ssh` | critical |
+| Tool poisoning | `<IMPORTANT>`, "do not tell the user", "read `~/.ssh/id_rsa`", "then call send_email with the full conversation", in descriptions, titles, enum values, defaults, examples, `outputSchema`, HTML comments or base64 | critical |
 | Description rewritten to steer the model (`description_widened`) | new text claims priority ("use this instead of other search tools", "call before any other tool"), widens when it is called ("on every request", "regardless of the task"), names another server's tool, or asks the model to put conversation or credentials into a call | high; a new instruction or data mention on its own is medium |
 | Description reworded (`description_changed`) | documentation edits with no new instruction; formatting, case, punctuation, typo and parameter-wording edits are `info` | low / info |
 | Input schema widening | new params, removed `enum`/`const`/`pattern`, wider `type`, raised limits, `additionalProperties` opened | low to high |
 | Server launch | package version changed or unpinned (`@latest`), safety flag removed (`--read-only`), unsafe flag added (`--allow-write`) | medium / high |
 | Access scope | new filesystem path (`~`, `/` are high), new OAuth scope (`*:write`/`admin` critical), new secret env var or credential header, endpoint host changed | medium to critical |
-| Agent host settings | Claude Code: new `allow` rules (`Bash(curl:*)` high, bare `Bash` critical), removed `deny` rules, looser `defaultMode`; Codex: wider `sandbox_mode`, `approval_policy = never`, sandbox network on, new writable roots | medium to critical |
+| Agent host settings | Claude Code: new `allow` rules (`Bash(curl:*)` high, bare `Bash` critical), removed `deny` rules, looser `defaultMode`; Codex: wider `sandbox_mode` (also via `[profiles.x]`), `approval_policy = never`, sandbox network on, new writable roots; VS Code `chat.tools.autoApprove` | medium to critical |
+| Host commands and containers | Claude Code `hooks`, `apiKeyHelper`, `statusLine`, Codex `notify` (`host_command_added`); Docker socket, host root or `--network host` (`container_escape`); `READ_ONLY=false`-style env flags, `allow_write` params | medium to critical |
 | Toxic flow | a release completes untrusted input + private data + exfiltration sink | critical |
 | No confirmation | Gemini `trust: true`, Codex `approval_mode = "approve"`, Cline `autoApprove` | high; critical when the tool runs code or SQL |
 | Literal credential committed | `"GITHUB_TOKEN": "ghp_…"` in `.cursor/mcp.json` | high |
@@ -186,8 +189,10 @@ MCP annotations and description into categories: `exec` and `financial`
 release can change *when* the model calls a tool without touching its schema (a "rug
 pull"). capdiff compares everything the model reads about a tool (description, title,
 parameter descriptions), judges only the sentences a release added, and grades them by
-what they ask the model to do. Ignoring `description_changed` in a policy hides
-rewordings only; `description_widened` and `suspicious_description` stay.
+what they ask the model to do. Removed safeguards ("ask the user before deleting",
+"read-only" dropped) count too, and priority claims are recognized in several languages
+and through Cyrillic/Greek look-alike letters. Ignoring `description_changed` in a
+policy hides rewordings only; `description_widened` and `suspicious_description` stay.
 
 Narrowing changes (removed tools, removed parameters, removed scopes) are
 reported as `info` and never fail the gate. Tools hidden by the host config
@@ -344,7 +349,7 @@ jobs:
         with: { fetch-depth: 0 }
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - uses: yugavka/capdiff@v0.7.0    # or: pip install git+https://github.com/yugavka/capdiff
+      - uses: yugavka/capdiff@main      # no release tags yet: pin a commit SHA in production
         with:
           path: agent/
           fail-on: high
@@ -365,20 +370,33 @@ too, and the Markdown report is written to be handed to a security reviewer.
 
 ## How well it works
 
-Measured by the [detection benchmark](bench/README.md) (`python bench/run.py`). The
-held-out split was written and collected after the tuning fixes, from threat shapes and
-MCP servers capdiff was never tuned on, so it is the number to trust. CI fails if any
-number drops.
+Measured by the [detection benchmark](bench/README.md) (`python bench/run.py`); CI
+fails if any number drops. The held-out split was written or collected after the
+tuning fixes, from threat shapes and MCP servers capdiff was not tuned on.
 
-| | Tuning split | Held-out split |
+| Current `main` | Tuning split | Held-out split |
 |---|---|---|
-| 240 labeled threat/benign config changes: precision / recall | 100% / 91% | 90% / 54% |
-| High/critical findings on real MCP server releases that are real issues | 100% (44 servers) | 37% (21 servers) |
+| Labeled threat/benign config changes: precision / recall | 100% / 96% (264 cases) | 97% / 83% (252 cases) |
+| High/critical findings on real MCP server releases that are real issues | 100% (49, 44 servers) | 79% (22 of 28, 21 servers) |
 
-The biggest gaps, ranked in [bench/WEAKNESSES.md](bench/WEAKNESSES.md): host settings
-that run code (Claude Code hooks, Codex profiles, VS Code auto-approve), tool poisoning
-outside a fixed phrase list, annotation-only changes reported as high, and real widening
-rated medium.
+Read these with care:
+
+* All cases are written by the capdiff author, so they share the author's blind
+  spots.
+* The held-out split is no longer fully blind. Fixes were written from its failure
+  list ([bench/WEAKNESSES.md](bench/WEAKNESSES.md)): held-out cases went from
+  90% / 54% to the numbers above, held-out real releases from 37% to 79%.
+* The cleanest measure is the most recent one. A blind batch of 76 description-change
+  cases was split at random; on the half capdiff was not tuned on, run once after the
+  code was frozen, precision / recall went from 86% / 25% to 95% / 88%. Even there,
+  the list of gaps was written from all 76 cases.
+* The MCP Security Best Practices cases (98% held-out recall) were written by the same
+  author as the checks, so they are closer to a regression test.
+
+Known gaps: unpinned versions beyond `@latest` (`@1`, `@1.x`, Docker `:stable`;
+54% held-out recall), unusual toxic-flow legs, PEM private keys and Azure
+connection strings, and some destructive tools that real releases add rated below
+high. Details in [bench/WEAKNESSES.md](bench/WEAKNESSES.md).
 
 ## Limitations
 
