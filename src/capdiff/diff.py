@@ -526,7 +526,7 @@ def _diff_server(name: str, old: dict, new: dict, other_tools=()) -> list[Findin
     if old.get("package_pinned", True) and not new.get("package_pinned", True):
         f("medium", "package_unpinned",
           f"server '{name}' package {new.get('package')!r} is not pinned to a version "
-          "(it can change capabilities without a config change)", "#package_pinned", True, False)
+          "(it can change capabilities without a config change)", "#package", True, False)
     elif old.get("image_digest") is True and new.get("image_digest") is False:
         f("medium", "image_digest_removed",
           f"server '{name}' image {new.get('package')!r} is now chosen by tag instead of a content digest "

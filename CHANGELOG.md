@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Finding ids reviewed before the 1.0 freeze; three renamed for consistency with their
+  siblings: `scope_broad:...#scope_broad:X` is now `#scope:X`, `package_unpinned:...#package_pinned`
+  is now `#package`, `endpoint_insecure:...#url#http` is now `#url`. Old ids in `[[accept]]`
+  (patterns too) keep working for the whole 1.x line and print a one-line deprecation
+  notice on stderr (`capdiff/compat.py`).
+
 ## 0.9.0: PR comments, more clients, init
 
 - More agent clients and formats. Zed (`context_servers`, `agent.tool_permissions`,

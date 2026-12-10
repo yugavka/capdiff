@@ -151,7 +151,7 @@ def test_example_release_findings():
     assert by_id["fs_path_added:filesystem#fs:~"].severity == "high"
     assert by_id["scope_added:billing#scope:refunds:write"].severity == "critical"
     assert by_id["scope_added:billing#scope:customers:read"].severity == "medium"
-    assert by_id["package_unpinned:github#package_pinned"].severity == "medium"
+    assert by_id["package_unpinned:github#package"].severity == "medium"
     assert "enum_removed:github/create_issue.repo" in by_id
     assert "pattern_removed:filesystem/read_file.path" in by_id
     assert "limit_raised:filesystem/list_directory.depth" in by_id
