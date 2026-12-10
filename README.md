@@ -88,6 +88,47 @@ capdiff usage ./agent --traces otel-export.jsonl --fail-on-unused high
 `diff` exits with **0** when nothing at or above `--fail-on` (default `high`)
 is left unaccepted, **1** when the gate fails and **2** on input errors.
 
+### Interactive shell
+
+Run `capdiff` with no arguments in a terminal (or `capdiff shell`) to get a
+small REPL instead of typing whole command lines:
+
+```text
+$ capdiff
+capdiff 0.7.0
+Agent config here: .mcp.json, .cursor/mcp.json
+Type /help for commands. Tab completes commands, options, files and git:REF:PATH. Ctrl-D exits.
+capdiff › /diff
+  ? Old version (file, folder, snapshot or git:REF:PATH) [git:HEAD:.mcp.json,git:HEAD:.cursor/mcp.json]
+  ? New version [.mcp.json,.cursor/mcp.json]
+  ? Fail on (low/medium/high/critical/none) [high]
+  ? Policy file with accepted changes [capdiff.toml]
+  ? Format (text/md/json) [text]
+$ capdiff diff git:HEAD:.mcp.json,git:HEAD:.cursor/mcp.json .mcp.json,.cursor/mcp.json --policy capdiff.toml
+...
+✗ gate failed: findings at or above the fail-on level (exit 1 in CI)
+```
+
+- `/inventory`, `/snapshot`, `/diff`, `/check`, `/report`, `/usage` typed alone
+  ask for their inputs step by step, with defaults taken from the configs found
+  in the folder (`.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`,
+  `.claude/settings.json`, `.codex/config.toml`, ...) and a detected
+  `capdiff.toml`. With arguments they take the same options as on the command
+  line (`/diff a b --fail-on none -f md`); a pasted `capdiff ...` line works too.
+- Every run prints the equivalent `capdiff ...` command line, ready for CI, and
+  what its exit code would mean there.
+- Tab completes commands, options, option values (`--fail-on h` → `high`),
+  files, git refs (`git:` → `git:HEAD:`, `git:origin/main:`) and files inside a
+  revision (`git:HEAD:agent/`).
+- `/set config|policy|traces|format VALUE` sets session defaults that fill in
+  whatever a command leaves out; `/status` shows them, `/cd` changes folder.
+- History is kept in `~/.capdiff_history` (override with `CAPDIFF_HISTORY`).
+
+The shell uses only the standard library (`readline`; on Windows without
+`readline` everything works except Tab completion). It never changes the
+non-interactive CLI: in CI or with piped input, `capdiff` behaves and exits
+exactly as before.
+
 ## Inputs
 
 `capdiff` understands, in any mix (a directory is read recursively and
