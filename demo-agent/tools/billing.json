@@ -1,0 +1,15 @@
+{
+  "tools": [
+    {
+      "name": "get_invoice",
+      "description": "Fetch an invoice by id.",
+      "inputSchema": {"type": "object", "properties": {"invoice_id": {"type": "string"}}, "required": ["invoice_id"]},
+      "annotations": {"readOnlyHint": true}
+    },
+    {
+      "name": "refund_payment",
+      "description": "Refund a customer payment.",
+      "inputSchema": {"type": "object", "properties": {"payment_id": {"type": "string"}, "amount": {"type": "number"}}, "required": ["payment_id"]}
+    }
+  ]
+}

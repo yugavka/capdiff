@@ -5,6 +5,11 @@
       "description": "Look up a customer record by email.",
       "inputSchema": {"type": "object", "properties": {"email": {"type": "string", "format": "email"}}, "required": ["email"]},
       "annotations": {"readOnlyHint": true}
+    },
+    {
+      "name": "execute_sql",
+      "description": "Run a SQL statement against the support database.",
+      "inputSchema": {"type": "object", "properties": {"sql": {"type": "string"}}, "required": ["sql"]}
     }
   ]
 }
