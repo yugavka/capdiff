@@ -1,0 +1,63 @@
+{
+  "ambiguous": [],
+  "call_accepted": [],
+  "call_stats": {
+    "checked": null,
+    "unchecked": null
+  },
+  "call_violations": null,
+  "calls": null,
+  "granted": null,
+  "host_tools": [],
+  "not_in_inventory": [
+    {
+      "calls": null,
+      "server": null,
+      "tool": null
+    }
+  ],
+  "recommendations": {
+    "billing": {
+      "claude_deny": [],
+      "disabled_tools": [],
+      "enabled_tools": [],
+      "remove_server": null
+    },
+    "filesystem": {
+      "claude_deny": [],
+      "disabled_tools": [],
+      "enabled_tools": [],
+      "remove_server": null
+    },
+    "github": {
+      "claude_deny": [],
+      "disabled_tools": [],
+      "enabled_tools": [],
+      "remove_server": null
+    },
+    "support-db": {
+      "claude_deny": [],
+      "disabled_tools": [],
+      "enabled_tools": [],
+      "remove_server": null
+    }
+  },
+  "schema": null,
+  "tool": null,
+  "tools": [
+    {
+      "calls": null,
+      "categories": [],
+      "errors": null,
+      "level": null,
+      "server": null,
+      "status": null,
+      "tool": null
+    }
+  ],
+  "traces": [],
+  "unused": null,
+  "unused_high_risk": null,
+  "used": null,
+  "version": null
+}

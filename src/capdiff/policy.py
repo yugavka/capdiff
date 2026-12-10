@@ -29,6 +29,7 @@ import json
 import tomllib
 from pathlib import Path
 
+from .compat import legacy_ids, warn_legacy
 from .severity import LEVELS
 
 
@@ -110,6 +111,13 @@ def apply_policy(findings, policy) -> tuple[list, list]:
             continue
         match = next((a for a in policy.get("accept", [])
                       if fnmatch.fnmatchcase(f.id, a["id"])), None)
+        if match is None:
+            for legacy in legacy_ids(f.id):
+                match = next((a for a in policy.get("accept", [])
+                              if fnmatch.fnmatchcase(legacy, a["id"])), None)
+                if match is not None:
+                    warn_legacy(match["id"], f.id)
+                    break
         if match:
             accepted.append((f, match))
         else:

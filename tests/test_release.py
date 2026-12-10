@@ -66,3 +66,27 @@ def test_pre_commit_hook(tmp_path, monkeypatch, capsys):
     new.write_text(json.dumps(MCP))
     assert precommit.main(["agent/mcp.json"]) == 1
     assert precommit.main([]) == 0
+
+
+def test_prerelease_ordering():
+    assert release._key("0.9.0") < release._key("1.0.0rc1") < release._key("1.0.0rc2") < release._key("1.0.0")
+    assert release.is_prerelease("1.0.0rc1") and not release.is_prerelease("1.0.0")
+
+
+def test_bump_to_rc(tmp_path, monkeypatch):
+    init, log = tmp_path / "__init__.py", tmp_path / "CHANGELOG.md"
+    init.write_text('__version__ = "0.9.0"\n')
+    log.write_text("# Changelog\n\n## Unreleased\n\n- freeze\n\n## 0.9.0: old\n\n- old\n")
+    monkeypatch.setattr(release, "INIT", init)
+    monkeypatch.setattr(release, "CHANGELOG", log)
+    release.bump("1.0.0rc1", "release candidate")
+    assert '__version__ = "1.0.0rc1"' in init.read_text()
+    assert release.section(log.read_text(), "1.0.0rc1") == "- freeze\n"
+
+
+def test_workflow_rc_tags_are_prereleases_and_keep_major_tags():
+    wf = (ROOT / ".github/workflows/release.yml").read_text()
+    step = wf.split("Move the major tag", 1)[1].split("\n      - ", 1)[0]
+    assert "if: ${{ !contains(github.ref_name, 'rc') }}" in step
+    create = wf.split("- name: GitHub release", 1)[1].split("- name: Move the major tag", 1)[0]
+    assert "--prerelease" in create and "*rc*" in create

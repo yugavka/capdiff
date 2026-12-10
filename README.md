@@ -565,7 +565,9 @@ jobs:
           policy: capdiff.toml
 ```
 
-`@v0` moves with every 0.x release; pin `@v0.9.0` or a commit SHA to stay put.
+`@v0` moves with every 0.x release; pin `@v0.9.0` or a commit SHA to stay put. To try
+the 1.0 release candidate use `@v1.0.0rc1`; `@v1` arrives with 1.0.0 and then follows 1.x
+([what 1.x keeps stable](docs/STABILITY.md)).
 `capdiff init` writes this workflow for you. `path:` takes several files or folders
 joined with commas (`.mcp.json,.cursor/mcp.json`); one that does not exist on the base
 branch is compared as an empty config.
@@ -580,6 +582,11 @@ capabilities get no comment. `comment: always` comments on every pull request,
 the comment is skipped with a warning and only the check result counts. To compare live tool lists
 rather than committed files, run `capdiff snapshot --live` in CI and diff it
 against the snapshot committed on the base branch.
+
+Outputs for later steps (give the step an `id: capdiff`): `result` (`pass`, `fail` or
+`error`), the counts of unaccepted findings `critical`, `high`, `medium`, `low`, `info`,
+and `report-json`, the path of the full JSON report (`capdiff/diff@1`). They are set even
+when the gate fails, so a following step with `if: always()` can read them.
 
 ## pre-commit
 

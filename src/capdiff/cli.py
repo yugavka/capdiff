@@ -22,6 +22,17 @@ from .lock import LockError
 EXIT_OK, EXIT_GATE, EXIT_ERROR = 0, 1, 2
 
 
+_experimental_noted: set[str] = set()
+
+
+def experimental(name: str) -> None:
+    """One stderr line for a feature outside the 1.x stability promise (docs/STABILITY.md)."""
+    if name in _experimental_noted:
+        return
+    _experimental_noted.add(name)
+    sys.stderr.write(f"capdiff: {name} is experimental and may change in any release (docs/STABILITY.md)\n")
+
+
 def _write(text: str, output: str | None):
     if output:
         Path(output).write_text(text, encoding="utf-8")
@@ -115,6 +126,7 @@ def cmd_diff(args) -> int:
         print(f"capdiff: note: {note}", file=sys.stderr)
     findings = diff_inventories(old, new, policy.get("rule"))
     if getattr(args, "llm_review", False):
+        experimental("--llm-review")
         from .diff import Finding
         from .llm_review import LLMReviewError, review
         try:
@@ -131,8 +143,12 @@ def cmd_diff(args) -> int:
         text = diff_markdown(active, accepted, fail_on, old_paths, new_paths)
     else:
         color = args.output is None and sys.stdout.isatty() and "NO_COLOR" not in os.environ
-        text = diff_text(active, accepted, fail_on, old_paths, new_paths, color=color)
+        text = diff_text(active, accepted, fail_on, old_paths, new_paths, color=color,
+                         policy_path=args.policy or "capdiff.toml")
     _write(text, args.output)
+    if args.json_report:
+        Path(args.json_report).write_text(diff_json(active, accepted, fail_on, old_paths, new_paths) + "\n",
+                                          encoding="utf-8")
     if args.markdown_summary:
         Path(args.markdown_summary).open("a", encoding="utf-8").write(
             diff_markdown(active, accepted, fail_on, old_paths, new_paths))
@@ -214,6 +230,7 @@ def cmd_report(args) -> int:
         from .report import _why
         usage = r["usage"]
         text = json.dumps({
+            "schema": "capdiff/report@1",
             "tool": "capdiff", "version": __version__, "product": args.product, "release": args.release,
             "snapshot_sha256": inventory_hash(r["current"]),
             "baseline_sha256": inventory_hash(r["baseline"]) if r["baseline"] is not None else None,
@@ -239,6 +256,8 @@ def cmd_report(args) -> int:
 
 
 def cmd_attest(args) -> int:
+    if args.predicate_only:
+        experimental("attest --predicate-only (cosign / actions/attest)")
     r = _release(args)
     _write_attestation(args, r, args.subject or [], args.output)
     if args.output and not args.predicate_only:
@@ -383,7 +402,8 @@ def cmd_usage(args) -> int:
     res["call_violations"] = [f.to_dict() for f in cv_active] if policy.get("call_rule") else None
     res["call_accepted"] = [f.to_dict() for f, _ in cv_accepted]
     if args.format == "json":
-        text = json.dumps(dict(res, tool="capdiff", version=__version__, traces=args.traces),
+        text = json.dumps(dict(res, schema="capdiff/usage@1", tool="capdiff", version=__version__,
+                               traces=args.traces),
                           indent=2, ensure_ascii=False) + "\n"
     elif args.format == "md":
         text = render_markdown(res, args.traces)
@@ -441,9 +461,11 @@ def build_parser() -> argparse.ArgumentParser:
                         "(default: medium)")
     d.add_argument("--policy", help="policy file (TOML/JSON) with fail_on, accept, ignore_kinds")
     d.add_argument("--llm-review", action="store_true",
-                   help="also ask a Claude model whether new or changed tool text steers the agent "
+                   help="[experimental] also ask a Claude model whether new or changed tool text steers the agent "
                         "(opt-in; needs capdiff[llm] and Anthropic credentials; sends tool metadata only)")
-    d.add_argument("--llm-model", default="claude-opus-5-5", help="model for --llm-review")
+    d.add_argument("--llm-model", default="claude-opus-5-5", help="[experimental] model for --llm-review")
+    d.add_argument("--json-report", metavar="FILE",
+                   help="also write the JSON report (capdiff/diff@1) to FILE, whatever -f is")
     d.add_argument("--markdown-summary", metavar="FILE",
                    help="also append a Markdown report to FILE (e.g. $GITHUB_STEP_SUMMARY)")
     d.add_argument("--pr-comment", metavar="FILE",
@@ -516,7 +538,7 @@ def build_parser() -> argparse.ArgumentParser:
                    help="also attest this file's SHA-256 (e.g. the HTML report); repeatable")
     a.add_argument("--sign-key", metavar="KEY", help="SSH private key for ssh-keygen -Y sign")
     a.add_argument("--predicate-only", action="store_true",
-                   help="print only the predicate, for cosign attest-blob or actions/attest")
+                   help="[experimental] print only the predicate, for cosign attest-blob or actions/attest")
     a.add_argument("-o", "--output")
     a.set_defaults(func=cmd_attest)
 
@@ -557,7 +579,7 @@ def build_parser() -> argparse.ArgumentParser:
     it.add_argument("--dry-run", action="store_true", help="print what would be written")
     it.set_defaults(func=cmd_init)
 
-    sh = sub.add_parser("shell", help="interactive shell with guided prompts, Tab completion and "
+    sh = sub.add_parser("shell", help="[experimental] interactive shell with guided prompts, Tab completion and "
                                       "history (also: capdiff with no arguments in a terminal)")
     sh.set_defaults(func=cmd_shell)
     return p
@@ -565,6 +587,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def cmd_shell(args) -> int:
     from .shell import run_shell
+    experimental("the interactive shell")
     return run_shell()
 
 

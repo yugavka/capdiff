@@ -32,12 +32,35 @@ inputs:
     description: "Token used to post the pull request comment"
     required: false
     default: ${{ github.token }}
+outputs:
+  result:
+    description: "pass, fail (a change at or above fail-on is not accepted) or error"
+    value: ${{ steps.capdiff.outputs.result }}
+  critical:
+    description: "Number of unaccepted critical findings"
+    value: ${{ steps.capdiff.outputs.critical }}
+  high:
+    description: "Number of unaccepted high findings"
+    value: ${{ steps.capdiff.outputs.high }}
+  medium:
+    description: "Number of unaccepted medium findings"
+    value: ${{ steps.capdiff.outputs.medium }}
+  low:
+    description: "Number of unaccepted low findings"
+    value: ${{ steps.capdiff.outputs.low }}
+  info:
+    description: "Number of unaccepted info findings"
+    value: ${{ steps.capdiff.outputs.info }}
+  report-json:
+    description: "Path of the JSON report (schema capdiff/diff@1); empty when capdiff failed with an error"
+    value: ${{ steps.capdiff.outputs.report-json }}
 runs:
   using: composite
   steps:
     - shell: bash
       run: python3 -m pip install --quiet --disable-pip-version-check "${{ github.action_path }}"
-    - shell: bash
+    - id: capdiff
+      shell: bash
       env:
         BASE: ${{ inputs.base-ref || github.base_ref || 'HEAD~1' }}
         TARGET: ${{ inputs.path }}
@@ -55,7 +78,10 @@ runs:
         IFS=',' read -ra PARTS <<< "$TARGET"
         OLD=""
         for P in "${PARTS[@]}"; do OLD="${OLD:+$OLD,}git:$REF:$P"; done
-        ARGS=(diff "$OLD" "$TARGET" --fail-on "$FAIL_ON" --markdown-summary "$GITHUB_STEP_SUMMARY")
+        REPORT_JSON="$RUNNER_TEMP/capdiff-report.json"
+        rm -f "$REPORT_JSON"
+        ARGS=(diff "$OLD" "$TARGET" --fail-on "$FAIL_ON" --markdown-summary "$GITHUB_STEP_SUMMARY"
+              --json-report "$REPORT_JSON")
         [ -n "$POLICY" ] && ARGS+=(--policy "$POLICY")
         POST=""
         if [ "$COMMENT" != "false" ] && [ -n "${GITHUB_EVENT_PATH:-}" ] \
@@ -73,4 +99,5 @@ runs:
           FLAG=""; [ "$COMMENT" = "always" ] && FLAG="--always"
           python3 -m capdiff.ghcomment "$POST" $FLAG || true
         fi
+        python3 -m capdiff.ghoutputs "$REPORT_JSON" "$CODE" || true
         exit $CODE

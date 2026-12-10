@@ -714,9 +714,25 @@ def _ingest(inv: Inventory, data, path: Path):
     if isinstance(data, list) and all(_looks_like_tool(i) for i in data):
         inv.add_tools(stem, data, source)
         return
+    if isinstance(data, dict) and is_client_file(path) and not any("server" in str(k).lower() for k in data):
+        # e.g. .gemini/settings.json with only a theme: an agent config with nothing to check yet.
+        # A key that looks like a misspelt "mcpServers" stays an error, so a typo never passes.
+        inv.sources.append(source)
+        return
     raise LoadError(f"{path}: not a recognized MCP config, tool list or capdiff inventory "
                     "(expected e.g. {\"mcpServers\": {...}}, {\"servers\": {...}}, {\"tools\": [...]} "
                     "or a capdiff snapshot; see `Inputs` in the README)")
+
+
+# Settings files that hold much more than MCP servers: one with no MCP settings yet is an empty
+# agent config, not an error. MCP-only files (.mcp.json, .cursor/mcp.json, ...) stay strict.
+CLIENT_FILES = (".claude/settings.json", ".claude/settings.local.json", ".gemini/settings.json",
+                ".zed/settings.json", "claude_desktop_config.json")
+
+
+def is_client_file(path: Path) -> bool:
+    p = Path(path).as_posix()
+    return any(p == c or p.endswith("/" + c) for c in CLIENT_FILES)
 
 
 def live_client_servers(data, path: Path) -> dict:

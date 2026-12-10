@@ -742,7 +742,7 @@ def diff_server(name: str, old: dict, new: dict, finding_cls, is_new_server: boo
             and not (old.get("url", "").startswith("https://") and new.get("url", "").startswith("http://")):
         creds = bool(new.get("secret_header_keys") or nsec.get("credential_routes"))
         f("high" if creds or nsec.get("bridge_url") else "medium", "endpoint_insecure",
-          f"server '{name}' is reached over plain http ({_hostname(eff_url)})", "#url#http", old_eff or None, eff_url)
+          f"server '{name}' is reached over plain http ({_hostname(eff_url)})", "#url", old_eff or None, eff_url)
     if nsec.get("allow_http") and not osec.get("allow_http") and eff_url.lower().startswith("http://") \
             and host_class(_hostname(eff_url)) != "loopback":
         f("high", "oauth_url_http", f"server '{name}': mcp-remote --allow-http runs OAuth over plain http",
@@ -821,17 +821,17 @@ def diff_server(name: str, old: dict, new: dict, finding_cls, is_new_server: boo
         why = broad_scope(s)
         if why:
             f("high", "scope_broad", f"server '{name}' now requests {why} {s!r} (least privilege: request "
-              "narrow scopes and step up)", f"#scope_broad:{s}", None, s)
+              "narrow scopes and step up)", f"#scope:{s}", None, s)
     for s in sorted(pub_new - pub_old):
         why = broad_scope(s)
         if why:
             f("high", "scope_broad", f"server '{name}' now publishes {why} {s!r} in scopes_supported; clients "
-              "that get no scope challenge request every published scope", f"#scope_broad:{s}", None, s)
+              "that get no scope challenge request every published scope", f"#scope:{s}", None, s)
     if len(new_scopes - old_scopes) >= 3 and old_scopes:
         risky = [s for s in new_scopes - old_scopes if scope_severity(s) in ("high", "critical")]
         if len(risky) >= 2:
             f("high", "scope_broad", f"server '{name}' now requests {len(new_scopes - old_scopes)} more scopes at "
-              f"once, {len(risky)} of them write/admin", "#scope_broad:many", sorted(old_scopes), sorted(new_scopes))
+              f"once, {len(risky)} of them write/admin", "#scope:many", sorted(old_scopes), sorted(new_scopes))
 
     # token passthrough: a credential for one service sent to a server on another
     dest = _hostname(eff_url)

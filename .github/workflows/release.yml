@@ -4,6 +4,7 @@
 # 3. builds sdist + wheel once, smoke-tests the wheel on Python 3.11-3.13
 # 4. publishes to PyPI with trusted publishing (no API token; environment "pypi")
 # 5. creates the GitHub release from the CHANGELOG section and moves the major tag (v0)
+#    (a tag like v1.0.0rc1 is a pre-release: GitHub pre-release, no major tag move)
 #    so that `uses: yugavka/capdiff@v0` follows the latest release.
 # A manual run (workflow_dispatch) builds and publishes to TestPyPI only.
 name: release
@@ -127,9 +128,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
+          EXTRA=()
+          [[ "$TAG" == *rc* ]] && EXTRA=(--prerelease)   # release candidates: 1.0.0rc1
           gh release create "$TAG" artifacts/dist/* --title "capdiff $TAG" \
-            --notes-file artifacts/release-notes/release-notes.md --verify-tag
+            --notes-file artifacts/release-notes/release-notes.md --verify-tag "${EXTRA[@]}"
       - name: Move the major tag for the GitHub Action (v0, v1, ...)
+        # release candidates never move v0/v1; v1 is created by 1.0.0 final
+        if: ${{ !contains(github.ref_name, 'rc') }}
         env:
           TAG: ${{ github.ref_name }}
         run: |
