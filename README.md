@@ -65,6 +65,9 @@ pip install git+https://github.com/yugavka/capdiff        # PyPI release coming
 pip install "capdiff[yaml] @ git+https://github.com/yugavka/capdiff"   # to read YAML configs too
 ```
 
+Once released on PyPI: `pip install capdiff` (or `pipx install capdiff`). Releases are
+listed in [CHANGELOG.md](CHANGELOG.md).
+
 ## Commands
 
 ```bash
@@ -356,9 +359,32 @@ jobs:
           policy: capdiff.toml
 ```
 
+After the first tagged release, use `yugavka/capdiff@v0` (moves with every 0.x
+release) or a full tag such as `@v0.8.0`.
+
 The Markdown report lands in the job summary. To compare live tool lists
 rather than committed files, run `capdiff snapshot --live` in CI and diff it
 against the snapshot committed on the base branch.
+
+## pre-commit
+
+Stop a widening before it is even committed. In `.pre-commit-config.yaml`:
+
+```yaml
+repos:
+  - repo: https://github.com/yugavka/capdiff
+    rev: v0.8.0            # first tagged release; `pre-commit autoupdate` keeps it current
+    hooks:
+      - id: capdiff
+        # args: [--fail-on, medium, --policy, capdiff.toml]
+        # args: [--path, agent/]    # compare one directory as a whole (toxic flows across servers)
+```
+
+Each staged agent config (`.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`,
+`.claude/settings.json`, `.codex/config.toml`, `claude_desktop_config.json`, ...) is
+compared with its version at `HEAD`; a new file is compared with an empty config. Set
+`files:` for other layouts. Outside pre-commit the same check is
+`capdiff-pre-commit FILE...`.
 
 ## How it differs from schema-diff tools
 
@@ -420,5 +446,8 @@ pip install -e ".[dev,yaml]"
 pytest
 python bench/run.py --check bench/baseline.json   # detection benchmark
 ```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md), including how to submit a blind benchmark batch
+for an independent evaluation, and [docs/RELEASING.md](docs/RELEASING.md).
 
 License: Apache-2.0

@@ -9,7 +9,11 @@ python bench/run.py                           # table + every miss and false ala
 python bench/run.py -f md -o bench-results.md
 python bench/run.py --check bench/baseline.json   # exit 1 on any regression
 python bench/run.py --write-baseline bench/baseline.json   # after an intended improvement
+python bench/run.py --cases other-batch.json   # score only an outside batch (split "external")
 ```
+
+Batches written by other people are the independent measure; how they stay blind until
+their single scored run: [external/README.md](external/README.md).
 
 No dependencies beyond capdiff itself; it runs from a checkout in about a second.
 

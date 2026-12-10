@@ -174,6 +174,22 @@
   - Name-only "execute_workflow"/"run_job" (a predefined job, no code param)
     is write, not exec.
 
+- Release and distribution: tag-driven release workflow (version/tag/CHANGELOG
+  check, tests and benchmark gate, wheel smoke test on Python 3.11-3.13, PyPI
+  upload by trusted publishing, GitHub release, moving `v0` tag for the
+  Action), `scripts/release.py` to bump the version and close this section,
+  version read from `capdiff.__version__` only, PyPI metadata (URLs,
+  classifiers, license file). Steps: [docs/RELEASING.md](docs/RELEASING.md).
+- pre-commit hook `capdiff` (`.pre-commit-hooks.yaml`, `capdiff-pre-commit`):
+  each staged agent config is compared with `HEAD`, a new one with an empty
+  config; `--path DIR` compares a directory as a whole.
+- Independent evaluation: `bench/run.py --cases FILE` scores an outside batch
+  as the `external` split and prints its SHA-256 and the capdiff commit; blind
+  submission process (hash first, frozen commit, one run, first-run log in
+  `bench/external/RESULTS.md`) in CONTRIBUTING.md and
+  [bench/external/README.md](bench/external/README.md). CONTRIBUTING.md,
+  SECURITY.md and issue templates.
+
 ## 0.7.0: precision
 
 Measured on the same corpus of 2,900 public agent configs: of 60 randomly
