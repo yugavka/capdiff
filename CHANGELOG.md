@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- GitHub Action comments on the pull request: one sticky comment with the verdict, counts
+  by severity, the top findings, a link to the full report in the job summary and a
+  ready-to-paste `[[accept]]` snippet; edited in place on later pushes, posted only when
+  something needs review (`comment: always | true | false`, default `true`). Fork pull
+  requests and missing `pull-requests: write` give a warning, never a failed job.
+  `capdiff diff --pr-comment FILE [--report-url URL] [--commit SHA]` renders it;
+  `python -m capdiff.ghcomment FILE` posts it (stdlib only). `capdiff init` adds
+  `pull-requests: write` to the workflow it writes.
+
 - Release feed goes live: daily scan, GitHub Pages deploy, unreviewed high and
   critical releases held back and opened as review issues
   (`feed/review_issues.py`).

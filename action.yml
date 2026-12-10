@@ -19,6 +19,19 @@ inputs:
     description: "Optional policy file (TOML/JSON) with accepted changes"
     required: false
     default: ""
+  comment:
+    description: >-
+      Pull request comment: true (default) posts a short summary when the PR has
+      unaccepted capability changes and keeps that one comment up to date on later pushes;
+      always also posts when nothing changed; false turns it off. Needs
+      `permissions: pull-requests: write`; on fork PRs (read-only token) it is skipped
+      with a warning.
+    required: false
+    default: "true"
+  github-token:
+    description: "Token used to post the pull request comment"
+    required: false
+    default: ${{ github.token }}
 runs:
   using: composite
   steps:
@@ -30,6 +43,10 @@ runs:
         TARGET: ${{ inputs.path }}
         FAIL_ON: ${{ inputs.fail-on }}
         POLICY: ${{ inputs.policy }}
+        COMMENT: ${{ inputs.comment }}
+        HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        REPORT_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        GITHUB_TOKEN: ${{ inputs.github-token }}
       run: |
         git fetch --quiet --depth=1 origin "$BASE" 2>/dev/null || true
         REF="$BASE"
@@ -40,4 +57,20 @@ runs:
         for P in "${PARTS[@]}"; do OLD="${OLD:+$OLD,}git:$REF:$P"; done
         ARGS=(diff "$OLD" "$TARGET" --fail-on "$FAIL_ON" --markdown-summary "$GITHUB_STEP_SUMMARY")
         [ -n "$POLICY" ] && ARGS+=(--policy "$POLICY")
+        POST=""
+        if [ "$COMMENT" != "false" ] && [ -n "${GITHUB_EVENT_PATH:-}" ] \
+           && grep -q '"pull_request"' "$GITHUB_EVENT_PATH" 2>/dev/null; then
+          POST="$RUNNER_TEMP/capdiff-pr-comment.md"
+          rm -f "$POST"
+          ARGS+=(--pr-comment "$POST" --report-url "$REPORT_URL" --commit "$HEAD_SHA")
+        fi
+        set +e
         capdiff "${ARGS[@]}"
+        CODE=$?
+        set -e
+        # the comment never changes the result: the exit code of capdiff is the gate
+        if [ -n "$POST" ] && [ "$CODE" -ne 2 ]; then
+          FLAG=""; [ "$COMMENT" = "always" ] && FLAG="--always"
+          python3 -m capdiff.ghcomment "$POST" $FLAG || true
+        fi
+        exit $CODE
