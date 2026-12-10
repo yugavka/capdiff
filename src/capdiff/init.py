@@ -132,6 +132,17 @@ def _subfolder_configs(root: Path) -> list[str]:
     return sorted(set(out))
 
 
+def _readable(paths: list[str], out) -> list[str]:
+    readable = []
+    for p in paths:
+        try:
+            load([p])
+            readable.append(p)
+        except LoadError as exc:
+            print(f"  skipped {p}: {exc}", file=out)
+    return readable
+
+
 def _python_agents(root: Path) -> list[str]:
     from .pyagents import mentions_mcp
     out, seen = [], 0
@@ -190,13 +201,9 @@ def cmd_init(args) -> int:
     try:
         os.chdir(root)
         if not args.paths:  # a detected file that holds no agent config (e.g. editor-only settings)
-            readable = []
-            for p in paths:
-                try:
-                    load([p])
-                    readable.append(p)
-                except LoadError as exc:
-                    print(f"  skipped {p}: {exc}", file=out)
+            readable = _readable(paths, out)
+            if not readable and any(p in CONFIG_CANDIDATES for p in paths):
+                readable = _readable(_subfolder_configs(root), out)  # root files were not agent configs
             if not readable:
                 raise InitError("none of the detected files is an agent config capdiff can read; "
                                 "pass the files or folders to check")

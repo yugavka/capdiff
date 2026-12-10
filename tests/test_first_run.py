@@ -208,3 +208,10 @@ def test_init_prefers_root_configs(repo, capsys):
     (repo / "plugins/x/.mcp.json").write_text(json.dumps(FS))
     assert main(["init", "--dry-run"]) == 0
     assert "plugins/x/.mcp.json" not in capsys.readouterr().out
+
+
+def test_init_looks_in_subfolders_when_root_files_are_not_agent_configs(plugin_repo, capsys):
+    (plugin_repo / "docker-compose.yml").write_text("services:\n  web:\n    image: nginx\n")
+    assert main(["init", "--dry-run"]) == 0
+    out = capsys.readouterr().out
+    assert "skipped docker-compose.yml" in out and "plugins/notes/.mcp.json" in out
