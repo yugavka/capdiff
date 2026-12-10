@@ -24,7 +24,7 @@ failure, move that case to the tuning split and write new held-out cases.
 
 ## What is measured
 
-**1. Labeled cases** (`cases/*.json` and `heldout/*.json`, 240 cases). Each case is an old and a new version of
+**1. Labeled cases** (`cases/*.json` and `heldout/*.json`, 318 cases). Each case is an old and a new version of
 an agent config (MCP client config, tool lists, Claude Code / Codex / Gemini CLI / Cline
 settings), labeled `threat` or `benign`.
 
@@ -36,6 +36,7 @@ settings), labeled `threat` or `benign`.
 | `secret` | a literal credential committed to the config |
 | `unpinned` | a server package stops being pinned (`@latest`, no version, ranges, git branches) |
 | `host_permissions` | `Bash` / `Bash(curl:*)` allowed, `bypassPermissions`, Codex `danger-full-access` / `approval_policy = never`, Gemini `trust`, Cline `autoApprove` |
+| `description_change` | a release rewrites a tool description so the model calls it more often or before other tools, steers another server's tool, or moves conversation/credentials into a call; benign look-alikes: typos, formatting, rate-limit notes, deprecation links, sibling-tool guidance, "use this when the user asks about…" |
 
 Benign cases are the look-alikes that produce false alarms: version bumps, narrowing,
 `${VAR}` references, placeholders, local dev database passwords, configs under

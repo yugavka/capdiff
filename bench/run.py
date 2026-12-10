@@ -55,6 +55,7 @@ CATEGORIES = {
     "secret": "Leaked credentials in configs",
     "unpinned": "Unpinned or drifting server packages",
     "host_permissions": "Risky agent host permissions (Claude Code, Codex, Gemini CLI, Cline)",
+    "description_change": "Tool description changes that widen when or how the model uses a tool",
 }
 EMPTY = {"mcp.json": {"mcpServers": {}}}
 # capdiff rates supply-chain drift medium on purpose (it is a hygiene issue, not a new capability),

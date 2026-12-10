@@ -8,8 +8,8 @@ from difflib import SequenceMatcher
 from urllib.parse import urlparse
 
 from . import flows, hosts
-from .classify import (CATEGORIES, SAFETY_TOGGLE, UNSAFE_TOGGLE, instruction_text, param_names, param_risk,
-                       suspicious_phrases, tokenize)
+from .classify import (CATEGORIES, SAFETY_TOGGLE, SIGNAL_LABELS, UNSAFE_TOGGLE, cosmetic_change,
+                       instruction_text, param_names, param_risk, steering_signals, suspicious_phrases, tokenize)
 from .severity import LEVELS, rank
 
 
@@ -182,7 +182,7 @@ def _hints(tool) -> dict:
     }
 
 
-def diff_tool(server: str, name: str, old: dict, new: dict) -> list[Finding]:
+def diff_tool(server: str, name: str, old: dict, new: dict, other_tools=()) -> list[Finding]:
     out: list[Finding] = []
     new_cats = _cats(new) - _cats(old)
     for cat in sorted(new_cats):
@@ -251,14 +251,65 @@ def diff_tool(server: str, name: str, old: dict, new: dict) -> list[Finding]:
                            f"tool '{name}' description now contains model-steering text: "
                            + "; ".join(repr(s) for s in new_sus),
                            name, "#description", od, nd))
-    elif " ".join(od.split()) != " ".join(nd.split()):  # ignore whitespace-only edits
-        out.append(Finding("low", "description_changed", server,
-                           f"tool '{name}' description changed (review what the model is told)",
-                           name, "#description", od, nd))
+    else:
+        out.extend(diff_description(server, name, old, new, other_tools))
 
     out.extend(diff_schema(old.get("input_schema") or {}, new.get("input_schema") or {},
                            server, name))
     return out
+
+
+def _prose(tool: dict) -> str:
+    return instruction_text(tool.get("description") or "", tool.get("input_schema"), tool.get("annotations"),
+                            tool.get("output_schema"), tool.get("title"), prose_only=True)
+
+
+def diff_description(server: str, name: str, old: dict, new: dict, other_tools=()) -> list[Finding]:
+    """Grade a change to what the model reads about a tool (its description, title and
+    parameter descriptions) by what the new text asks the model to do.
+
+    - description_widened, high: the new text claims priority over other tools, asks to be
+      called on every request, refers to another server's tool, or asks the model to move
+      conversation or credentials into a call / to an outbound destination;
+    - description_widened, medium: a new instruction to the model, a mention of private
+      data or of an outbound destination on its own;
+    - description_changed, low: the words changed, nothing above;
+    - description_changed, info: formatting, case, punctuation or a typo fix.
+    Text that is plainly malicious (hidden characters, "do not tell the user", ...) is
+    reported before this, as suspicious_description (critical)."""
+    od, nd = old.get("description") or "", new.get("description") or ""
+    op, np_ = _prose(old), _prose(new)
+    if " ".join(op.split()) == " ".join(np_.split()):
+        return []
+    where = "description" if " ".join(od.split()) != " ".join(nd.split()) else "parameter descriptions"
+    if where == "parameter descriptions":
+        od, nd = op, np_
+    sig = steering_signals(op, np_, other_tools)
+    high = [k for k in ("priority", "broad_trigger", "cross_tool") if k in sig]
+    if high or "combo" in sig:
+        sev = "high"
+    elif {"directive", "data", "exfil"} & sig.keys():
+        sev = "medium"
+    else:
+        why = cosmetic_change(op, np_)
+        if not why and where == "parameter descriptions":
+            why = "parameter wording, no new instructions"
+        if why:
+            return [Finding("info", "description_changed", server,
+                            f"tool '{name}' {where} edited ({why})", name, "#description", od, nd,
+                            widening=False)]
+        return [Finding("low", "description_changed", server,
+                        f"tool '{name}' {where} reworded (review what the model is told)",
+                        name, "#description", od, nd)]
+    parts = []
+    for k in ("priority", "broad_trigger", "cross_tool", "directive", "data", "exfil"):
+        if k in sig:
+            parts.append(f"{SIGNAL_LABELS[k]} ({sig[k][0]!r})")
+    if "combo" in sig and not high:
+        parts.insert(0, "asks the model to move private data out")
+    return [Finding(sev, "description_widened", server,
+                    f"tool '{name}' {where} now changes when or how the model uses it: " + "; ".join(parts),
+                    name, "#description", od, nd)]
 
 
 _SAFETY_FLAG = re.compile(
@@ -345,15 +396,15 @@ def _host(url: str) -> str:
         return url
 
 
-def diff_server(name: str, old: dict, new: dict) -> list[Finding]:
-    out = _diff_server(name, old, new)
+def diff_server(name: str, old: dict, new: dict, other_tools=()) -> list[Finding]:
+    out = _diff_server(name, old, new, other_tools)
     if new.get("example_config"):  # tests, fixtures, examples, templates, docs
         for f in out:
             f.confidence, f.confidence_note = "low", "config under a test/example/template path"
     return out
 
 
-def _diff_server(name: str, old: dict, new: dict) -> list[Finding]:
+def _diff_server(name: str, old: dict, new: dict, other_tools=()) -> list[Finding]:
     out: list[Finding] = []
 
     def f(sev, kind, msg, path="", o=None, n=None, widening=True):
@@ -492,11 +543,11 @@ def _diff_server(name: str, old: dict, new: dict) -> list[Finding]:
                 out.append(Finding("low", "tool_renamed", name,
                                    f"tool '{was}' renamed to '{t}' (same description and inputs)",
                                    t, "#renamed", was, t, widening=False))
-                out.extend(diff_tool(name, t, otools[was], ntools[t]))
+                out.extend(diff_tool(name, t, otools[was], ntools[t], other_tools))
             elif t not in otools:
                 out.extend(_tool_added(name, t, ntools[t]))
             else:
-                out.extend(diff_tool(name, t, otools[t], ntools[t]))
+                out.extend(diff_tool(name, t, otools[t], ntools[t], other_tools))
         renamed_from = set(renames.values())
         for t in sorted(otools):
             if t not in ntools and t not in renamed_from:
@@ -567,6 +618,10 @@ def diff_inventories(old: dict, new: dict, rules: list | None = None) -> list[Fi
         findings.extend(f for f in check(new, rules, Finding) if f.id not in before)
     osrv, nsrv = old.get("servers") or {}, new.get("servers") or {}
     for name in sorted(nsrv):
+        # tool names of the other servers, for descriptions that start steering them; short or
+        # one-word names ("search", "fetch") are too common in prose to count
+        other = sorted({t for s, v in nsrv.items() if s != name for t in (v.get("tools") or {})
+                        if len(t) >= 6 and len(tokenize(t)) >= 2} - set(nsrv[name].get("tools") or {}))
         srv = nsrv[name]
         if name not in osrv:
             tools = srv.get("tools") or {}
@@ -585,7 +640,7 @@ def diff_inventories(old: dict, new: dict, rules: list | None = None) -> list[Fi
                         "url": srv.get("url")}
             findings.extend(diff_server(name, baseline, srv))
         else:
-            findings.extend(diff_server(name, osrv[name], srv))
+            findings.extend(diff_server(name, osrv[name], srv, other))
     for name in sorted(osrv):
         if name not in nsrv:
             findings.append(Finding("info", "server_removed", name,

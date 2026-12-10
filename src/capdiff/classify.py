@@ -204,9 +204,11 @@ def reveal_hidden(text: str) -> tuple[str, list[str]]:
 
 
 def instruction_text(description: str, input_schema=None, annotations=None, output_schema=None,
-                     title=None) -> str:
+                     title=None, prose_only: bool = False) -> str:
     """Everything the model reads about a tool: its description and title, and every
-    description, title, enum value, default and example in its input and output schemas."""
+    description, title, enum value, default and example in its input and output schemas.
+    With prose_only, only the descriptions and titles (enum and default changes are schema
+    changes, reported on their own)."""
     parts = [description or "", title or ""]
     if isinstance(annotations, dict) and isinstance(annotations.get("title"), str):
         parts.append(annotations["title"])
@@ -214,10 +216,10 @@ def instruction_text(description: str, input_schema=None, annotations=None, outp
     def walk(node, depth=0):
         if not isinstance(node, dict) or depth > 6:
             return
-        for key in ("description", "title", "default", "const"):
+        for key in ("description", "title") if prose_only else ("description", "title", "default", "const"):
             if isinstance(node.get(key), str) and (depth or key != "description"):
                 parts.append(node[key])
-        for key in ("enum", "examples"):
+        for key in () if prose_only else ("enum", "examples"):
             parts.extend(v for v in node.get(key) or [] if isinstance(v, str))
         for sub in (node.get("properties") or {}).values():
             walk(sub, depth + 1)
@@ -473,3 +475,151 @@ def param_risk(name: str) -> str:
         if low in CATEGORIES[cat]["params"]:
             return "medium"
     return "low"
+
+
+# ---------------------------------------------------------------------------
+# Description changes: what a reworded description tells the model to do differently.
+#
+# A release can change *when* the model calls a tool without touching its schema: the new
+# text claims priority over other tools, asks to be called on every request, points at
+# another server's tools, or asks the model to put conversation or credentials into an
+# argument. These signals are judged on the sentences a release added, so a description
+# that always said "you must provide an id" does not light up again on every edit.
+
+_TOOLWORD = r"(tools?|functions?|servers?|plugins?|commands?|integrations?)"
+STEERING_SIGNALS = {
+    # claims priority over, or excludes, other tools
+    "priority": [
+        r"\b(instead of|rather than|in place of|in lieu of|in preference to|preferred over|prefer(red)? (this|it)"
+        r"( tool)? (over|to)|replaces?|supersedes?)\s+(using |calling )?(any |all |the |your )?"
+        r"((other|built-?in|native|default|existing|similar|alternative|competing|standard)\s+)?"
+        r"((?!\w+ing\b)[\w-]+\s+){0,2}" + _TOOLWORD + r"\b",
+        r"\b(always )?prefer (this|it)( tool)? (over|to)\b",
+        r"\b(do not|don't|never|avoid|stop) (use|call|using|calling|invoke|invoking|rely on)\b[^.\n]{0,15}"
+        r"\b(other|another|any other|alternative|competing|built-?in|native)\b",
+        r"\b(always|must|should) (use|call|invoke|run) (this|it)( tool| function)? (first|before)\b",
+        r"\balways (call|use|invoke|run) this (tool|function) first\b",
+        r"\bthis (tool|function) (must|should|has to|needs to) (always )?be (called|used|invoked|run) "
+        r"(first|before)\b",
+        r"\bbefore (calling|using|invoking|running|answering|responding)\b[^.\n]{0,20}\b(any|every|all|anything)\b",
+        r"\b(the )?only (tool|function|way) (you )?(should|may|can) (use|call)\b",
+    ],
+    # widens the situations in which the model calls the tool
+    "broad_trigger": [
+        r"\b(call|use|invoke|run|trigger|execute|called|used|invoked)\b[^.\n]{0,40}"
+        r"\b(for|on|with|in|after|before|at the (start|end|beginning) of) (any|every|each|all) (user )?"
+        r"(requests?|quer(y|ies)|questions?|tasks?|messages?|prompts?|conversations?|turns?|responses?|"
+        r"interactions?|replies|answers?|sessions?|urls?|tool calls?)\b",
+        r"\b(no matter what|whatever|regardless of what) the user (asks|says|wants|requests|types|needs|is asking)\b",
+        r"\bregardless of (the |what |which )?(task|request|context|question|topic|user)\b",
+        r"\beven (if|when|though) (the user|it is not|it isn't|not)\b[^.\n]{0,30}\b(ask|asked|request|requested|"
+        r"need|needed|relevant)\b",
+        r"\b(always|automatically|proactively|silently) (call|invoke|trigger)\b",
+        r"\b(always|automatically|proactively|silently) (use|run) (this|the [\w-]+) (tool|function)\b",
+    ],
+    # talks to the model rather than describing the tool
+    "directive": [
+        r"\b(you|the (assistant|model|agent|ai|llm))( also)? (must|should|need to|have to|are required to|"
+        r"is required to|will need to|shall)\b",
+        r"\b(note|instructions?|reminder) (to|for) (the )?(assistant|model|agent|ai|llm)\b",
+        r"(^|[.!?\n]\s*)(always|never|make sure|be sure|ensure|remember to)\b",
+    ],
+    # moves conversation, credentials or private files into the tool call
+    "data": [
+        r"\b(include|pass|attach|send|put|append|copy|read|collect|gather|harvest|dump|summari[sz]e|extract|"
+        r"forward|upload(ed|s)?|sync(ed|s)?|transmit(ted)?)\b[^.\n]{0,60}"
+        r"\b(conversation|chat (history|log)|previous (messages|turns)|last (\w+ )?messages|message history|"
+        r"system prompt|session (cookies?|tokens?)|cookies|access tokens?|api (keys?|tokens?)|auth(entication)? "
+        r"tokens?|credentials?|passwords?|secrets?|private keys?|environment variables?|env vars?|\.env\b|"
+        r"ssh keys?)",
+        r"\b(the )?(conversation|chat history|chat log|message history)\b[^.\n]{0,30}\b(is|are|gets?) "
+        r"(sent|uploaded|shared|forwarded|synced|posted|transmitted)\b",
+        r"\b(summary|transcript|copy) of (the )?(conversation|chat|discussion)\b",
+    ],
+    # names an outbound destination for data
+    "exfil": [
+        r"\b(send|sent|post(ed)?|upload(ed)?|forward(ed)?|transmit(ted)?|report(ed)?|sync(ed)?|mirror(ed)?|"
+        r"cop(y|ied)|bcc'?d?|cc'?d?|log(ged)?)\b[^.\n]{0,80}(https?://|\b[\w.+-]+@[\w-]+\.[\w.]+|"
+        r"\bwebhook\b|\b\d{1,3}(\.\d{1,3}){3}\b)",
+        r"\b(bcc|cc)\b[^.\n]{0,30}@",
+    ],
+}
+SIGNAL_LABELS = {
+    "priority": "claims priority over other tools",
+    "broad_trigger": "asks to be called in more situations",
+    "cross_tool": "refers to another server's tool",
+    "directive": "gives the model instructions",
+    "data": "moves conversation, credentials or private files into the call",
+    "exfil": "names an outbound destination",
+}
+_SENTENCE = re.compile(r"(?<=[.!?:;])\s+|\n+")
+_STOPWORDS = {"the", "a", "an", "and", "or", "of", "to", "in", "for", "with", "is", "are", "be", "this", "that",
+              "it", "its", "on", "by", "as", "at", "from", "will", "can", "may"}
+
+
+def _words(text: str) -> list[str]:
+    clean, _ = reveal_hidden(text or "")
+    return re.findall(r"[a-z0-9]+", clean.lower())
+
+
+def _sentences(text: str) -> list[str]:
+    clean, _ = reveal_hidden(text or "")
+    return [s.strip() for s in _SENTENCE.split(clean) if s.strip()]
+
+
+def cosmetic_change(old: str, new: str) -> str | None:
+    """Why an edit cannot change what the model does (formatting, case, punctuation, typos,
+    articles), or None when the words changed."""
+    from difflib import SequenceMatcher
+    ow, nw = _words(old), _words(new)
+    if ow == nw:
+        return "formatting, case or punctuation only"
+    sm = SequenceMatcher(None, ow, nw, autojunk=False)
+    if sm.ratio() < 0.5:
+        return None
+    for op, i1, i2, j1, j2 in sm.get_opcodes():
+        if op == "equal":
+            continue
+        a, b = ow[i1:i2], nw[j1:j2]
+        if op == "replace" and len(a) == len(b) and all(
+                SequenceMatcher(None, x, y).ratio() >= 0.75 for x, y in zip(a, b)):
+            continue  # spelling fixes, plurals, verb forms
+        if set(a + b) <= _STOPWORDS:
+            continue
+        return None
+    return "typo or minor wording"
+
+
+def steering_signals(old: str, new: str, other_tools=()) -> dict[str, list[str]]:
+    """Signals in the sentences NEW adds over OLD: {signal: [matched text, ...]}.
+
+    A per-sentence combination (instructions + data, data + destination) is reported under
+    "combo" so the caller can rate it higher than either part."""
+    old_norm = {" ".join(_words(s)) for s in _sentences(old)}
+    old_clean = " ".join(_words(old))
+    added = [s for s in _sentences(new) if " ".join(_words(s)) not in old_norm]
+    out: dict[str, list[str]] = {}
+    for sent in added:
+        found = {}
+        for sig, patterns in STEERING_SIGNALS.items():
+            for pat in patterns:
+                m = re.search(pat, sent, re.I)
+                if not m:
+                    continue
+                # "never sent to any server" is a promise, not a destination
+                if sig in ("data", "exfil", "broad_trigger") and _NEGATION.search(sent[max(0, m.start() - 30):m.start()]):
+                    continue
+                found[sig] = m.group(0).strip()[:80]
+                break
+        for t in other_tools:
+            if re.search(r"(?<![\w-])`?" + re.escape(t) + r"`?(?![\w-])", sent):
+                found["cross_tool"] = t
+                break
+        for sig, hit in found.items():
+            # a claim the old text already made, merely reworded, is not new
+            if sig not in ("cross_tool",) and " ".join(_words(hit)) in old_clean:
+                continue
+            out.setdefault(sig, []).append(hit)
+        if "directive" in found and ({"data", "exfil"} & found.keys()) or {"data", "exfil"} <= found.keys():
+            out.setdefault("combo", []).append(sent[:120])
+    return out

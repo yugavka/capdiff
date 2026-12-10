@@ -129,6 +129,8 @@ MCP annotations and description into categories: `exec` and `financial`
 | Existing tool gains a capability | `files` now takes a `command` param | category severity |
 | Annotation changes | `readOnlyHint` dropped, `destructiveHint` added, `openWorldHint` added | high / medium |
 | Tool poisoning in descriptions | `<IMPORTANT>`, "do not tell the user", `~/.ssh` | critical |
+| Description rewritten to steer the model (`description_widened`) | new text claims priority ("use this instead of other search tools", "call before any other tool"), widens when it is called ("on every request", "regardless of the task"), names another server's tool, or asks the model to put conversation or credentials into a call | high; a new instruction or data mention on its own is medium |
+| Description reworded (`description_changed`) | documentation edits with no new instruction; formatting, case, punctuation, typo and parameter-wording edits are `info` | low / info |
 | Input schema widening | new params, removed `enum`/`const`/`pattern`, wider `type`, raised limits, `additionalProperties` opened | low to high |
 | Server launch | package version changed or unpinned (`@latest`), safety flag removed (`--read-only`), unsafe flag added (`--allow-write`) | medium / high |
 | Access scope | new filesystem path (`~`, `/` are high), new OAuth scope (`*:write`/`admin` critical), new secret env var or credential header, endpoint host changed | medium to critical |
@@ -136,6 +138,13 @@ MCP annotations and description into categories: `exec` and `financial`
 | Toxic flow | a release completes untrusted input + private data + exfiltration sink | critical |
 | No confirmation | Gemini `trust: true`, Codex `approval_mode = "approve"`, Cline `autoApprove` | high; critical when the tool runs code or SQL |
 | Literal credential committed | `"GITHUB_TOKEN": "ghp_…"` in `.cursor/mcp.json` | high |
+
+**Description changes.** The model reads tool descriptions as instructions, so a
+release can change *when* the model calls a tool without touching its schema (a "rug
+pull"). capdiff compares everything the model reads about a tool (description, title,
+parameter descriptions), judges only the sentences a release added, and grades them by
+what they ask the model to do. Ignoring `description_changed` in a policy hides
+rewordings only; `description_widened` and `suspicious_description` stay.
 
 Narrowing changes (removed tools, removed parameters, removed scopes) are
 reported as `info` and never fail the gate. Tools hidden by the host config
