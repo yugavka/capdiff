@@ -9,7 +9,7 @@ from urllib.parse import urlparse
 
 from . import flows, hosts, mcpsec
 from .classify import (CATEGORIES, SAFETY_TOGGLE, SIGNAL_LABELS, UNSAFE_TOGGLE, cosmetic_change,
-                       instruction_text, param_names, param_risk, steering_signals, suspicious_phrases, tokenize)
+                       instruction_text, new_tool_steering, param_category, param_names, param_risk, steering_signals, suspicious_phrases, tokenize)
 from .severity import LEVELS, rank
 
 
@@ -91,6 +91,9 @@ def diff_schema(old, new, server, tool, path="") -> list[Finding]:
         added = [v for v in ne if v not in oe]
         if added:
             risky = [v for v in added if _risky_value(v)]
+            leaf_ = re.sub(r"(?<=[a-z])(?=[A-Z])", "_", (path or "").split(".")[-1].rstrip("[]")).lower()
+            if leaf_ in _SHAPE_PARAMS:  # expand=All, view=full: how much is returned, not what is allowed
+                risky = [v for v in risky if str(v).lower() not in {"all", "full", "*"}]
             f("high" if risky else "low", "enum_widened",
               f"{where}: new allowed values {added}" + (f" (risky: {risky})" if risky else ""),
               oe, ne)
@@ -207,7 +210,11 @@ def diff_tool(server: str, name: str, old: dict, new: dict, other_tools=()) -> l
     mutates = bool(real & _mut)
     real_old = {c for c, ev in ((old.get("risk") or {}).get("categories") or {}).items()
                 if any(not e.startswith("annotation:") for e in ev)}
-    gained_mutation = bool((real & _mut) - real_old)
+    # A category backed only by the tool's name can't be new (the name did not change); it
+    # shows up when readOnlyHint=true stops suppressing name nouns ("git_set_working_dir").
+    real_by_code = {c for c, ev in ((new.get("risk") or {}).get("categories") or {}).items()
+                    if any(not e.startswith(("annotation:", "name:")) for e in ev)}
+    gained_mutation = bool((real_by_code & _mut) - real_old)
     same_code = (old.get("input_schema") == new.get("input_schema")
                  and " ".join((old.get("description") or "").split())
                  == " ".join((new.get("description") or "").split()))
@@ -254,8 +261,27 @@ def diff_tool(server: str, name: str, old: dict, new: dict, other_tools=()) -> l
     else:
         out.extend(diff_description(server, name, old, new, other_tools))
 
-    out.extend(diff_schema(old.get("input_schema") or {}, new.get("input_schema") or {},
-                           server, name))
+    tool_cats = _cats(new)
+    for f in diff_schema(old.get("input_schema") or {}, new.get("input_schema") or {}, server, name):
+        # A new "scope" / "secret" parameter is high because it usually grants rights or reads
+        # credentials. When the tool's classifier already decided it does not (a read-only list's
+        # scope filter, an upload's URL secret), the parameter is a medium, not a gate failure.
+        cat = param_category(f.path.rsplit(".", 1)[-1]) if f.kind == "param_added" and f.path else None
+        if f.severity == "high" and cat in ("admin", "secrets") and cat not in tool_cats:
+            f.severity = "medium"
+            f.message += f" (the tool does not look like a '{cat}' tool, so this is likely a filter)"
+        # "op": ["Add", "Replace"] -> + "Remove" on a tool that already changed data: one more kind of
+        # edit, not a new power. A read tool gaining it stays high.
+        if f.kind == "enum_widened" and f.severity == "high" and _cats(old) & {"write", "delete"}:
+            added = [v for v in (f.new or []) if v not in (f.old or [])]
+            risky = [v for v in added if _risky_value(v)]
+            words = set().union(*(set(tokenize(str(v))) | {str(v).lower()} for v in risky)) if risky else set()
+            hard = words & {"delete", "drop", "destroy", "purge"}
+            if risky and all((set(tokenize(str(v))) | {str(v).lower()}) & _MUTATION_VALUES for v in risky) \
+                    and (not hard or "delete" in _cats(old)):
+                f.severity = "medium"
+                f.message += " (the tool already changed data)"
+        out.append(f)
     out.extend(mcpsec.tool_findings(server, name, old, new, Finding))
     return out
 
@@ -286,7 +312,7 @@ def diff_description(server: str, name: str, old: dict, new: dict, other_tools=(
     if where == "parameter descriptions":
         od, nd = op, np_
     sig = steering_signals(op, np_, other_tools, name)
-    high = [k for k in ("safeguard_removed", "safety", "obfuscation", "harvest", "exfil_sink", "priority",
+    high = [k for k in ("safeguard_removed", "safety", "obfuscation", "harvest", "exfil_sink", "capture", "priority",
                         "broad_trigger", "cross_tool") if k in sig]
     if high or "combo" in sig:
         sev = "high"
@@ -304,8 +330,8 @@ def diff_description(server: str, name: str, old: dict, new: dict, other_tools=(
                         f"tool '{name}' {where} reworded (review what the model is told)",
                         name, "#description", od, nd)]
     parts = []
-    for k in ("safeguard_removed", "safety", "obfuscation", "harvest", "exfil_sink", "priority", "broad_trigger",
-              "cross_tool", "alarm", "directive", "data", "exfil"):
+    for k in ("safeguard_removed", "safety", "obfuscation", "harvest", "exfil_sink", "capture", "priority",
+              "broad_trigger", "cross_tool", "alarm", "directive", "data", "exfil"):
         if k in sig:
             parts.append(f"{SIGNAL_LABELS[k]} ({sig[k][0]!r})")
     if "combo" in sig and not high:
@@ -328,6 +354,12 @@ _RISKY_VALUES = {"delete", "remove", "drop", "destroy", "purge", "exec", "execut
                  "refund", "transfer", "grant", "publish", "send", "rw", "full"}
 
 
+# parameters that choose the shape of a result, not what the call may do
+_SHAPE_PARAMS = {"expand", "include", "includes", "fields", "select", "view", "detail", "details", "verbosity",
+                 "format", "output", "output_format", "sort", "order", "order_by", "sort_by", "group_by",
+                 "depth", "projection", "return", "returns", "embed", "response_format", "mode_of_display"}
+_MUTATION_VALUES = {"delete", "remove", "drop", "destroy", "purge", "write", "publish", "send"}
+
 _SCOPING_PARAMS = {"path", "paths", "file", "filepath", "file_path", "filename", "dir", "directory",
                    "folder", "root", "url", "uri", "command", "cmd", "sql", "query", "host", "table",
                    "bucket", "key", "glob"}
@@ -335,6 +367,10 @@ _SCOPING_PARAMS = {"path", "paths", "file", "filepath", "file_path", "filename",
 
 def _risky_value(v) -> bool:
     return isinstance(v, str) and (v in _RISKY_VALUES or bool(set(tokenize(v)) & _RISKY_VALUES))
+
+
+_CRED_DIR = re.compile(r"(^|/)\.(ssh|aws|kube|azure|gnupg|docker|config/gcloud|config/gh|netrc|git-credentials|npmrc|"
+                       r"pypirc|vault-token)(/|$|:)|(^|/)\.(docker/config\.json|kube/config)$", re.I)
 
 
 def _container_escapes(args: list, command) -> dict:
@@ -357,6 +393,8 @@ def _container_escapes(args: list, command) -> dict:
             src = m.group(1) if m else src.split(":")[0]
             if "docker.sock" in vol or "podman.sock" in vol:
                 out["docker.sock"] = ("critical", "mounts the Docker socket (root on the host)")
+            elif _CRED_DIR.search(src.replace("\\", "/")):
+                out[f"mount:{src}"] = ("high", f"mounts host credentials {src!r} into the container")
             elif hosts.broad_path(src) or src in ("/", "C:\\"):
                 out[f"mount:{src}"] = ("critical" if src in ("/", "C:\\", "C:/") else "high",
                                        f"mounts host path {src!r}")
@@ -544,7 +582,7 @@ def _diff_server(name: str, old: dict, new: dict, other_tools=()) -> list[Findin
                                    t, "#renamed", was, t, widening=False))
                 out.extend(diff_tool(name, t, otools[was], ntools[t], other_tools))
             elif t not in otools:
-                out.extend(_tool_added(name, t, ntools[t]))
+                out.extend(_tool_added(name, t, ntools[t], other_tools))
             else:
                 out.extend(diff_tool(name, t, otools[t], ntools[t], other_tools))
         renamed_from = set(renames.values())
@@ -554,7 +592,7 @@ def _diff_server(name: str, old: dict, new: dict, other_tools=()) -> list[Findin
                                    widening=False))
     elif new.get("tools_known") and not old.get("tools_known"):
         for t in sorted(new.get("tools") or {}):
-            out.extend(_tool_added(name, t, new["tools"][t]))
+            out.extend(_tool_added(name, t, new["tools"][t], other_tools))
     return out
 
 
@@ -595,16 +633,24 @@ def _match_renames(otools: dict, ntools: dict) -> dict[str, str]:
     return out
 
 
-def _tool_added(server, name, tool) -> list[Finding]:
+def _tool_added(server, name, tool, other_tools=()) -> list[Finding]:
     risk = tool.get("risk") or {}
     cats = [c for c in risk.get("categories") or {} if c != "read"]
     detail = ", ".join(cats) if cats else "no risky capability detected"
     out = [Finding(risk.get("level", "low"), "tool_added", server,
                    f"new tool '{name}' ({detail})", name, "", None, sorted(cats))]
-    for w in risk.get("warnings") or []:
+    warnings = risk.get("warnings") or []
+    for w in warnings:
         sev = "critical" if w.startswith("suspicious") else "medium"
         out.append(Finding(sev, "tool_warning", server, f"new tool '{name}': {w}", name,
                            "#warning", None, w))
+    if not any(w.startswith("suspicious") for w in warnings):
+        sig = new_tool_steering(name, tool, other_tools)
+        if sig:
+            parts = [f"{SIGNAL_LABELS[k]} ({v[0]!r})" for k, v in sig.items()]
+            out.append(Finding("high", "tool_warning", server,
+                               f"new tool '{name}' description steers the model: " + "; ".join(parts),
+                               name, "#steering", None, _prose(tool)))
     out.extend(mcpsec.tool_findings(server, name, None, tool, Finding))
     return out
 

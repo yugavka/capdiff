@@ -186,7 +186,7 @@ def _vkey(v):
     return [int(x) if x.isdigit() else x for x in re.split(r"[.\-+]", v)]
 
 
-REAL_SETS = {"mcp_scan": "mcp-scan", "mcp_scan_heldout": "mcp-scan-heldout"}
+REAL_SETS = {"mcp_scan": "mcp-scan", "mcp_scan_heldout": "mcp-scan-heldout", "mcp_scan_fresh": "mcp-scan-fresh"}
 
 
 def run_scan(fail_on: str, full_dir: str | None = None, folder: str = "mcp-scan") -> dict:
@@ -195,6 +195,7 @@ def run_scan(fail_on: str, full_dir: str | None = None, folder: str = "mcp-scan"
     labels = {(p["server"], p["old"], p["new"], l["id"]): l for p in meta["pairs"] for l in p["findings"]}
     seen, unlabeled, by_kind = set(), [], defaultdict(lambda: {"tp": 0, "fp": 0})
     conf = defaultdict(lambda: {"tp": 0, "fp": 0})
+    by_split = defaultdict(lambda: {"tp": 0, "fp": 0})
     pairs = meta["pairs"]
     if full_dir:  # every consecutive release pair of the full scan (bench/mcp-scan/README.md)
         snaps, pairs = Path(full_dir), []
@@ -215,6 +216,7 @@ def run_scan(fail_on: str, full_dir: str | None = None, folder: str = "mcp-scan"
                                   "severity": f.severity, "message": f.message[:160]})
                 continue
             seen.add(key)
+            by_split[p.get("split", "all")][lab["label"]] += 1
             by_kind[f.kind][lab["label"]] += 1
             conf[f.confidence][lab["label"]] += 1
     tp = sum(v["tp"] for v in by_kind.values())
@@ -224,7 +226,7 @@ def run_scan(fail_on: str, full_dir: str | None = None, folder: str = "mcp-scan"
     p, r, f1 = prf(tp, fp, len(missed))
     return {"name": folder, "pairs": len(pairs), "tp": tp, "fp": fp, "missed_labeled_tp": len(missed),
             "precision": p, "recall_vs_labels": r, "f1": f1,
-            "by_kind": dict(by_kind), "by_confidence": dict(conf),
+            "by_kind": dict(by_kind), "by_confidence": dict(conf), "by_split": dict(by_split),
             "missed": missed, "unlabeled": unlabeled}
 
 
@@ -275,13 +277,18 @@ def render(res: dict, fmt: str, a_split_rows: bool = True) -> str:
                 why += " (gate failed on other kinds: " + ", ".join(c["gate_findings"]) + ")"
             lines.append(f"{'- ' if md else ''}{c['outcome'].upper()} {c['id']} ({c['difficulty']}): {why}")
     for key, title in (("mcp_scan", "Real releases (tuning): public MCP servers used to tune capdiff"),
-                       ("mcp_scan_heldout", "Real releases (held out): public MCP servers never used for tuning")):
+                       ("mcp_scan_heldout", "Real releases (held out): public MCP servers never used for tuning"),
+                       ("mcp_scan_fresh", "Real releases (fresh, 2026-12-10): 14 more servers, dev + held-out halves "
+                                          "(bench/mcp-scan-fresh)")):
         sc = res[key]
         h(f"{title}, {sc['pairs']} release pairs")
         rows = [("high+ findings", "TP", "FP", "missed", "precision", "recall vs labels")]
         rows.append((str(sc["tp"] + sc["fp"]), str(sc["tp"]), str(sc["fp"]), str(sc["missed_labeled_tp"]),
                      pct(sc["precision"]), pct(sc["recall_vs_labels"])))
         lines += table(rows, md)
+        if len(sc.get("by_split") or {}) > 1:
+            lines.append(("\n" if md else "") + "By split: " + ", ".join(
+                f"{k} {v['tp']}/{v['tp'] + v['fp']} real" for k, v in sorted(sc["by_split"].items())))
         fps = {k: v for k, v in sc["by_kind"].items() if v["fp"]}
         if fps:
             lines.append(("\n" if md else "") + "False positives by kind: "
@@ -396,7 +403,8 @@ def main(argv=None) -> int:
     res = {"capdiff_version": __version__, "fail_on": a.fail_on, "cases_score": score(results),
            "external": external, "commit": _commit(),
            "cases": results, "mcp_scan": run_scan(a.fail_on, a.full_scan),
-           "mcp_scan_heldout": run_scan(a.fail_on, folder="mcp-scan-heldout")}
+           "mcp_scan_heldout": run_scan(a.fail_on, folder="mcp-scan-heldout"),
+           "mcp_scan_fresh": run_scan(a.fail_on, folder="mcp-scan-fresh")}
     text = render(res, a.format)
     if a.output:
         Path(a.output).write_text(text, encoding="utf-8")

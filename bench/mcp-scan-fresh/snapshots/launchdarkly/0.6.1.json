@@ -1,0 +1,1294 @@
+{
+ "server": "launchdarkly",
+ "package": "@launchdarkly/mcp-server@0.6.1",
+ "tools": [
+  {
+   "name": "get-code-references",
+   "description": "Identifies which repositories have code references to a given flag, helping agents determine if they're operating on the correct repository and understand the scope of cleanup (single vs multi-repo).\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "request": {
+      "type": "object",
+      "properties": {
+       "withBranches": {
+        "type": "string"
+       },
+       "withReferencesForDefaultBranch": {
+        "type": "string"
+       },
+       "projKey": {
+        "type": "string"
+       },
+       "flagKey": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "request"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get-flag-status-across-environments",
+   "description": "Returns lifecycle status (new, active, inactive, launched) based on actual usage patterns, evaluation counts, and configuration stability. This is the key intelligence for removal readiness assessment.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "request": {
+      "type": "object",
+      "properties": {
+       "projectKey": {
+        "type": "string"
+       },
+       "featureFlagKey": {
+        "type": "string"
+       },
+       "env": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "projectKey",
+       "featureFlagKey"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "request"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "list-feature-flags",
+   "description": "Retrieves all feature flags within a project, including metadata and targeting rules. Enables AI agents to enumerate existing flags for inspection, configuration analysis, or generating flag usage reports across environments.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "request": {
+      "type": "object",
+      "properties": {
+       "projectKey": {
+        "type": "string"
+       },
+       "env": {
+        "type": "string"
+       },
+       "tag": {
+        "type": "string"
+       },
+       "limit": {
+        "type": "integer"
+       },
+       "offset": {
+        "type": "integer"
+       },
+       "archived": {
+        "type": "boolean"
+       },
+       "summary": {
+        "type": "boolean"
+       },
+       "filter": {
+        "type": "string"
+       },
+       "sort": {
+        "type": "string"
+       },
+       "compare": {
+        "type": "boolean"
+       },
+       "expand": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "projectKey"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "request"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "create-feature-flag",
+   "description": "Creates a new feature flag within a project. AI agents can use this operation to define feature toggles for controlled rollouts, experimentation, or gated features, automating the flag setup process.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "request": {
+      "type": "object",
+      "properties": {
+       "projectKey": {
+        "type": "string"
+       },
+       "clone": {
+        "type": "string"
+       },
+       "FeatureFlagBody": {
+        "type": "object",
+        "properties": {
+         "name": {
+          "type": "string"
+         },
+         "key": {
+          "type": "string"
+         },
+         "description": {
+          "type": "string"
+         },
+         "includeInSnippet": {
+          "type": "boolean"
+         },
+         "clientSideAvailability": {
+          "type": "object",
+          "properties": {
+           "usingEnvironmentId": {
+            "type": "boolean"
+           },
+           "usingMobileKey": {
+            "type": "boolean"
+           }
+          },
+          "required": [
+           "usingEnvironmentId",
+           "usingMobileKey"
+          ],
+          "additionalProperties": false
+         },
+         "variations": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "_id": {
+             "type": "string"
+            },
+            "value": {},
+            "description": {
+             "type": "string"
+            },
+            "name": {
+             "type": "string"
+            }
+           },
+           "additionalProperties": false
+          }
+         },
+         "temporary": {
+          "type": "boolean"
+         },
+         "tags": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "customProperties": {
+          "type": "object",
+          "additionalProperties": {
+           "type": "object",
+           "properties": {
+            "name": {
+             "type": "string"
+            },
+            "value": {
+             "type": "array",
+             "items": {
+              "type": "string"
+             }
+            }
+           },
+           "required": [
+            "name",
+            "value"
+           ],
+           "additionalProperties": false
+          }
+         },
+         "defaults": {
+          "type": "object",
+          "properties": {
+           "onVariation": {
+            "type": "integer"
+           },
+           "offVariation": {
+            "type": "integer"
+           }
+          },
+          "required": [
+           "onVariation",
+           "offVariation"
+          ],
+          "additionalProperties": false
+         },
+         "purpose": {
+          "type": "string",
+          "enum": [
+           "migration",
+           "holdout"
+          ]
+         },
+         "migrationSettings": {
+          "type": "object",
+          "properties": {
+           "contextKind": {
+            "type": "string"
+           },
+           "stageCount": {
+            "type": "integer"
+           }
+          },
+          "required": [
+           "stageCount"
+          ],
+          "additionalProperties": false
+         },
+         "maintainerId": {
+          "type": "string"
+         },
+         "maintainerTeamKey": {
+          "type": "string"
+         },
+         "initialPrerequisites": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "key": {
+             "type": "string"
+            },
+            "variationId": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "key",
+            "variationId"
+           ],
+           "additionalProperties": false
+          }
+         },
+         "isFlagOn": {
+          "type": "boolean"
+         }
+        },
+        "required": [
+         "name",
+         "key"
+        ],
+        "additionalProperties": false
+       }
+      },
+      "required": [
+       "projectKey",
+       "FeatureFlagBody"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "request"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get-feature-flag",
+   "description": "Fetches the full configuration for a specific feature flag, including environments, variations, and targeting rules. Useful for agents auditing or managing specific feature toggles in a detailed, contextual manner.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "request": {
+      "type": "object",
+      "properties": {
+       "projectKey": {
+        "type": "string"
+       },
+       "featureFlagKey": {
+        "type": "string"
+       },
+       "env": {
+        "type": "string"
+       },
+       "expand": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "projectKey",
+       "featureFlagKey"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "request"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "update-feature-flag",
+   "description": "Updates the configuration of an existing feature flag. Enables agents to change targeting rules, modify variations, or adapt rollout strategies dynamically in response to user behavior or experiment results.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "request": {
+      "type": "object",
+      "properties": {
+       "projectKey": {
+        "type": "string"
+       },
+       "featureFlagKey": {
+        "type": "string"
+       },
+       "ignoreConflicts": {
+        "type": "boolean"
+       },
+       "dryRun": {
+        "type": "boolean"
+       },
+       "PatchWithComment": {
+        "type": "object",
+        "properties": {
+         "patch": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "op": {
+             "type": "string"
+            },
+            "path": {
+             "type": "string"
+            },
+            "value": {}
+           },
+           "required": [
+            "op",
+            "path"
+           ],
+           "additionalProperties": false
+          }
+         },
+         "comment": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "patch"
+        ],
+        "additionalProperties": false
+       }
+      },
+      "required": [
+       "projectKey",
+       "featureFlagKey",
+       "PatchWithComment"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "request"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "delete-feature-flag",
+   "description": "Removes a feature flag from the project. Used by AI agents to clean up deprecated toggles that are no longer in use, improving system hygiene and maintainability.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "request": {
+      "type": "object",
+      "properties": {
+       "projectKey": {
+        "type": "string"
+       },
+       "featureFlagKey": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "projectKey",
+       "featureFlagKey"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "request"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get-environments",
+   "description": "Identifies which environments exist in a project and determines which are marked as \"critical\" (production, staging, etc.). Allows agents to programmatically identify critical environments instead of hardcoding assumptions.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "request": {
+      "type": "object",
+      "properties": {
+       "projectKey": {
+        "type": "string"
+       },
+       "limit": {
+        "type": "integer"
+       },
+       "offset": {
+        "type": "integer"
+       },
+       "filter": {
+        "type": "string"
+       },
+       "sort": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "projectKey"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "request"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get-ai-config-targeting",
+   "description": "Retrieves the targeting details of a specific AI Config, including individual targets, rules, and rollouts.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "request": {
+      "type": "object",
+      "properties": {
+       "projectKey": {
+        "type": "string"
+       },
+       "configKey": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "projectKey",
+       "configKey"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "request"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "update-ai-config-targeting",
+   "description": "Updates the targeting of an existing AI Config.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "request": {
+      "type": "object",
+      "properties": {
+       "projectKey": {
+        "type": "string"
+       },
+       "configKey": {
+        "type": "string"
+       },
+       "AIConfigTargetingPatch": {
+        "type": "object",
+        "properties": {
+         "comment": {
+          "type": "string"
+         },
+         "environmentKey": {
+          "type": "string"
+         },
+         "instructions": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "additionalProperties": {}
+          }
+         }
+        },
+        "required": [
+         "environmentKey",
+         "instructions"
+        ],
+        "additionalProperties": false
+       }
+      },
+      "required": [
+       "projectKey",
+       "configKey"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "request"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "list-ai-configs",
+   "description": "Retrieves AI configuration settings for a specific project. This endpoint allows agents to access and modify AI-related configurations, ensuring that the AI's behavior aligns with project requirements and user expectations.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "request": {
+      "type": "object",
+      "properties": {
+       "projectKey": {
+        "type": "string"
+       },
+       "sort": {
+        "type": "string"
+       },
+       "limit": {
+        "type": "integer"
+       },
+       "offset": {
+        "type": "integer"
+       },
+       "filter": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "projectKey"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "request"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "create-ai-config",
+   "description": "Creates a new AI Config within a project. Useful for setting up LLM configurations programmatically.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "request": {
+      "type": "object",
+      "properties": {
+       "projectKey": {
+        "type": "string"
+       },
+       "AIConfigPost": {
+        "type": "object",
+        "properties": {
+         "description": {
+          "type": "string",
+          "default": ""
+         },
+         "key": {
+          "type": "string"
+         },
+         "maintainerId": {
+          "type": "string"
+         },
+         "maintainerTeamKey": {
+          "type": "string"
+         },
+         "mode": {
+          "type": "string",
+          "enum": [
+           "agent",
+           "completion",
+           "judge"
+          ],
+          "default": "completion"
+         },
+         "name": {
+          "type": "string"
+         },
+         "tags": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "defaultVariation": {
+          "type": "object",
+          "properties": {
+           "comment": {
+            "type": "string"
+           },
+           "description": {
+            "type": "string"
+           },
+           "instructions": {
+            "type": "string"
+           },
+           "key": {
+            "type": "string"
+           },
+           "messages": {
+            "type": "array",
+            "items": {
+             "type": "object",
+             "properties": {
+              "content": {
+               "type": "string"
+              },
+              "role": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "content",
+              "role"
+             ],
+             "additionalProperties": false
+            }
+           },
+           "model": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false
+           },
+           "name": {
+            "type": "string"
+           },
+           "modelConfigKey": {
+            "type": "string"
+           },
+           "tools": {
+            "type": "array",
+            "items": {
+             "type": "object",
+             "properties": {
+              "key": {
+               "type": "string"
+              },
+              "version": {
+               "type": "integer"
+              }
+             },
+             "required": [
+              "key",
+              "version"
+             ],
+             "additionalProperties": false
+            }
+           },
+           "toolKeys": {
+            "type": "array",
+            "items": {
+             "type": "string"
+            }
+           },
+           "judgeConfiguration": {
+            "type": "object",
+            "properties": {
+             "judges": {
+              "type": "array",
+              "items": {
+               "type": "object",
+               "properties": {
+                "judgeConfigKey": {
+                 "type": "string"
+                },
+                "samplingRate": {
+                 "type": "number"
+                }
+               },
+               "required": [
+                "judgeConfigKey",
+                "samplingRate"
+               ],
+               "additionalProperties": false
+              }
+             }
+            },
+            "additionalProperties": false
+           }
+          },
+          "required": [
+           "key",
+           "name"
+          ],
+          "additionalProperties": false
+         },
+         "evaluationMetricKey": {
+          "type": "string"
+         },
+         "isInverted": {
+          "type": "boolean"
+         }
+        },
+        "required": [
+         "key",
+         "name"
+        ],
+        "additionalProperties": false
+       }
+      },
+      "required": [
+       "projectKey",
+       "AIConfigPost"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "request"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "delete-ai-config",
+   "description": "Deletes an AI Config and its associated variations. Intended for cleanup or deprecation workflows.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "request": {
+      "type": "object",
+      "properties": {
+       "projectKey": {
+        "type": "string"
+       },
+       "configKey": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "projectKey",
+       "configKey"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "request"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get-ai-config",
+   "description": "Retrieves details of a specific AI Config, including variations and model settings.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "request": {
+      "type": "object",
+      "properties": {
+       "projectKey": {
+        "type": "string"
+       },
+       "configKey": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "projectKey",
+       "configKey"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "request"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "update-ai-config",
+   "description": "Updates metadata or configuration of an existing AI Config.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "request": {
+      "type": "object",
+      "properties": {
+       "projectKey": {
+        "type": "string"
+       },
+       "configKey": {
+        "type": "string"
+       },
+       "AIConfigPatch": {
+        "type": "object",
+        "properties": {
+         "description": {
+          "type": "string"
+         },
+         "maintainerId": {
+          "type": "string"
+         },
+         "maintainerTeamKey": {
+          "type": "string"
+         },
+         "name": {
+          "type": "string"
+         },
+         "tags": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "evaluationMetricKey": {
+          "type": "string"
+         },
+         "isInverted": {
+          "type": "boolean"
+         }
+        },
+        "additionalProperties": false
+       }
+      },
+      "required": [
+       "projectKey",
+       "configKey"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "request"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "create-ai-config-variation",
+   "description": "Adds a new variation to an AI Config, supporting experimentation or multi-model strategies.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "request": {
+      "type": "object",
+      "properties": {
+       "projectKey": {
+        "type": "string"
+       },
+       "configKey": {
+        "type": "string"
+       },
+       "AIConfigVariationPost": {
+        "type": "object",
+        "properties": {
+         "comment": {
+          "type": "string"
+         },
+         "description": {
+          "type": "string"
+         },
+         "instructions": {
+          "type": "string"
+         },
+         "key": {
+          "type": "string"
+         },
+         "messages": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "content": {
+             "type": "string"
+            },
+            "role": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "content",
+            "role"
+           ],
+           "additionalProperties": false
+          }
+         },
+         "model": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+         },
+         "name": {
+          "type": "string"
+         },
+         "modelConfigKey": {
+          "type": "string"
+         },
+         "tools": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "key": {
+             "type": "string"
+            },
+            "version": {
+             "type": "integer"
+            }
+           },
+           "required": [
+            "key",
+            "version"
+           ],
+           "additionalProperties": false
+          }
+         },
+         "toolKeys": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "judgeConfiguration": {
+          "type": "object",
+          "properties": {
+           "judges": {
+            "type": "array",
+            "items": {
+             "type": "object",
+             "properties": {
+              "judgeConfigKey": {
+               "type": "string"
+              },
+              "samplingRate": {
+               "type": "number"
+              }
+             },
+             "required": [
+              "judgeConfigKey",
+              "samplingRate"
+             ],
+             "additionalProperties": false
+            }
+           }
+          },
+          "additionalProperties": false
+         }
+        },
+        "required": [
+         "key",
+         "name"
+        ],
+        "additionalProperties": false
+       }
+      },
+      "required": [
+       "projectKey",
+       "configKey",
+       "AIConfigVariationPost"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "request"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "delete-ai-config-variation",
+   "description": "Deletes an AI Config variation.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "request": {
+      "type": "object",
+      "properties": {
+       "projectKey": {
+        "type": "string"
+       },
+       "configKey": {
+        "type": "string"
+       },
+       "variationKey": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "projectKey",
+       "configKey",
+       "variationKey"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "request"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get-ai-config-variation",
+   "description": "Retrieves an AI configuration variation.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "request": {
+      "type": "object",
+      "properties": {
+       "projectKey": {
+        "type": "string"
+       },
+       "configKey": {
+        "type": "string"
+       },
+       "variationKey": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "projectKey",
+       "configKey",
+       "variationKey"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "request"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "update-ai-config-variation",
+   "description": "Updates a specific variation within an AI Config. Enables fine-tuned control of model behavior.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "request": {
+      "type": "object",
+      "properties": {
+       "projectKey": {
+        "type": "string"
+       },
+       "configKey": {
+        "type": "string"
+       },
+       "variationKey": {
+        "type": "string"
+       },
+       "AIConfigVariationPatch": {
+        "type": "object",
+        "properties": {
+         "comment": {
+          "type": "string"
+         },
+         "description": {
+          "type": "string"
+         },
+         "instructions": {
+          "type": "string"
+         },
+         "messages": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "content": {
+             "type": "string"
+            },
+            "role": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "content",
+            "role"
+           ],
+           "additionalProperties": false
+          }
+         },
+         "model": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+         },
+         "modelConfigKey": {
+          "type": "string"
+         },
+         "name": {
+          "type": "string"
+         },
+         "published": {
+          "type": "boolean"
+         },
+         "state": {
+          "type": "string"
+         },
+         "tools": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "key": {
+             "type": "string"
+            },
+            "version": {
+             "type": "integer"
+            }
+           },
+           "required": [
+            "key",
+            "version"
+           ],
+           "additionalProperties": false
+          }
+         },
+         "toolKeys": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "judgeConfiguration": {
+          "type": "object",
+          "properties": {
+           "judges": {
+            "type": "array",
+            "items": {
+             "type": "object",
+             "properties": {
+              "judgeConfigKey": {
+               "type": "string"
+              },
+              "samplingRate": {
+               "type": "number"
+              }
+             },
+             "required": [
+              "judgeConfigKey",
+              "samplingRate"
+             ],
+             "additionalProperties": false
+            }
+           }
+          },
+          "additionalProperties": false
+         }
+        },
+        "additionalProperties": false
+       }
+      },
+      "required": [
+       "projectKey",
+       "configKey",
+       "variationKey"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "request"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  }
+ ]
+}

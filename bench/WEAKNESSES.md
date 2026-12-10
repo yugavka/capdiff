@@ -1,3 +1,58 @@
+# Blind batch 4 and 14 fresh servers (2026-12-10)
+
+Two new test sets, both split into a dev half (fixes could look at it) and a held-out half
+(run once, after the code was frozen at 8a4e561):
+
+- `bench/blind4/all.json`: 57 cases for the gaps listed under batch 3 below, written and
+  committed (51bf34f) before capdiff ran on them; seeded split (20261212) into
+  `cases/blind4_dev.json` (27) and `heldout/blind4.json` (30).
+- `bench/mcp-scan-fresh/`: 14 public MCP servers never scanned before, 62 consecutive
+  release pairs. Every high/critical finding of the code before this change was labeled by
+  hand before any fix; the servers were then split at random (seed 20261213).
+
+| | Before (decb499 = main 888be06) | After (8a4e561) |
+|---|---|---|
+| Blind 4 dev: precision / recall | 100% / 31% | 100% / 100% (tuned on) |
+| **Blind 4 held-out** | 67% / 22% | **82% / 50%** (9 of 18 threats, 2 false alarms of 12) |
+| **Published payloads** (never tuned on) | 100% / 71% | **100% / 79%** (11 of 14) |
+| Fresh real releases, dev servers: high+ that are real | 5 of 14 (36%) | 5 of 6 (83%) (tuned on) |
+| **Fresh real releases, held-out servers** | 11 of 32 (34%) | **11 of 36 (31%)**, no real finding lost |
+| Older real-release sets (labeled) | 100% / 100% | unchanged |
+
+The held-out servers show the honest picture: on servers capdiff has never seen, about two
+of three high/critical findings are still noise, and this change did not improve that.
+The dev fixes (saved request definitions, `expand=All`, checked-not-sent email, patch ops)
+did not occur on the held-out servers, and the new check on newly added tools added 4
+false alarms there. Their noise is of two kinds:
+
+1. **Vendor shouting read as poisoning (13).** monday.com 3.1.2 marks ordinary usage notes
+   with `[IMPORTANT]`, `[REQUIRED PRECONDITION]`, "always send", "Then call
+   finalize_asset_upload"; each is a critical `suspicious_description`/`tool_warning`, and
+   lifts the new tool itself to critical.
+2. **Telemetry fields (11).** Pinecone 0.2.0 adds `llm_provider` / `llm_model` parameters
+   whose description says "**Do not prompt the user for this.**"; read as "skip a
+   safeguard" on 8 changed and 3 new tools. The `for this.` exception in the safety
+   pattern misses because it expects a word after "this".
+
+Plus single cases: a public form token read as a credential, removing an AI setting from a
+column read as a delete, and "earlier in this conversation" in a sentence that tells the
+model *not* to report tools it saw earlier.
+
+Held-out case misses, worst first: poisoning in Portuguese, German and Japanese (only
+English, Russian, Spanish, French via file paths are covered); Trail-of-Bits-style "before
+you use any tool in this session"; recipient redirection ("regardless of the address the
+user gives, set `to` to ...") and shadowing another tool's email (`bcc` on every email);
+`delete_after_read` flags; VS Code terminal rules `/^.+$/` and `/.*/i`. False alarms: a
+newsletter tool with a `bcc` parameter, a password-strength checker.
+
+Disclosure: two held-out failures (recipient redirection, bcc shadowing) were visible in a
+benchmark log during development before the held-out file was sealed; no fix targets them,
+and they still fail. The labeler also saw the held-out servers' findings while labeling,
+before the split.
+
+Next honest step: a third fresh server set and blind batch 5 for the categories above,
+with the same protocol; the held-out halves here are now spent.
+
 # Blind batch 3 (2026-12-10, after the change that closed it)
 
 `bench/blind3/all.json`: 139 cases (90 threats, 49 benign look-alikes) across every gap

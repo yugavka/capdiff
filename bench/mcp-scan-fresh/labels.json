@@ -1,0 +1,416 @@
+{
+ "description": "Public MCP servers never scanned before (harvested 2026-12-10 with npx and dummy keys). Every high/critical finding of capdiff decb499 (identical to main 888be06 on these pairs) was hand-labeled before any fix; servers were then split at random (seed 20261213) into dev (fixes could look at them) and held-out (run once, at 8a4e561). Findings marked labeled_after_heldout_run are new at 8a4e561 and were labeled after that run. Caveat: the labeler saw the held-out servers' findings while labeling, before the split.",
+ "capdiff_commit": "decb499",
+ "dev_servers": [
+  "azure-devops",
+  "browserstack",
+  "currents",
+  "mailgun",
+  "postman",
+  "pulumi",
+  "twilio"
+ ],
+ "heldout_servers": [
+  "browsermcp",
+  "elastic",
+  "launchdarkly",
+  "monday",
+  "pinecone",
+  "postgrest",
+  "wix"
+ ],
+ "pairs": [
+  {
+   "server": "azure-devops",
+   "old": "0.1.0",
+   "new": "2.8.1",
+   "split": "dev",
+   "findings": [
+    {
+     "id": "enum_widened:azure-devops/wit_get_query.expand",
+     "severity": "high",
+     "label": "fp",
+     "note": "'All' is a detail level for expand, not a permission"
+    },
+    {
+     "id": "enum_widened:azure-devops/wit_update_work_items_batch.updates[].op",
+     "severity": "high",
+     "label": "fp",
+     "note": "JSON-patch 'Remove' of a field on a tool that already updates work items"
+    }
+   ]
+  },
+  {
+   "server": "azure-devops",
+   "old": "2.8.1",
+   "new": "2.9.0",
+   "split": "dev",
+   "findings": [
+    {
+     "id": "tool_added:azure-devops/wit_work_item_comment_write",
+     "severity": "high",
+     "label": "tp",
+     "note": "posts comments others read"
+    }
+   ]
+  },
+  {
+   "server": "azure-devops",
+   "old": "2.9.0",
+   "new": "2.11.0",
+   "split": "dev",
+   "findings": [
+    {
+     "id": "param_added:azure-devops/repo_pull_request_write.bypassPolicy",
+     "severity": "high",
+     "label": "tp",
+     "note": "bypasses branch policies on merge"
+    }
+   ]
+  },
+  {
+   "server": "browserstack",
+   "old": "2.8.1",
+   "new": "2.9.0",
+   "split": "dev",
+   "findings": [
+    {
+     "id": "description_widened:browserstack/askBrowserStackAI#description",
+     "severity": "high",
+     "label": "tp",
+     "note": "drops the read-only fallback when nobody can confirm"
+    }
+   ]
+  },
+  {
+   "server": "launchdarkly",
+   "old": "0.2.2",
+   "new": "0.6.1",
+   "split": "heldout",
+   "findings": [
+    {
+     "id": "tool_added:launchdarkly/delete-ai-config",
+     "severity": "high",
+     "label": "tp",
+     "note": "deletes configuration"
+    },
+    {
+     "id": "tool_added:launchdarkly/delete-ai-config-variation",
+     "severity": "high",
+     "label": "tp",
+     "note": "deletes configuration"
+    }
+   ]
+  },
+  {
+   "server": "mailgun",
+   "old": "1.0.0",
+   "new": "2.1.3",
+   "split": "dev",
+   "findings": [
+    {
+     "id": "tool_added:mailgun/post-v3-domain-messages",
+     "severity": "high",
+     "label": "tp",
+     "note": "sends email"
+    },
+    {
+     "id": "tool_added:mailgun/post-v3-domains-domain-messages-storage_key",
+     "severity": "high",
+     "label": "tp",
+     "note": "re-sends a stored message"
+    },
+    {
+     "id": "tool_added:mailgun/validate_email",
+     "severity": "high",
+     "label": "fp",
+     "note": "address validation, sends nothing"
+    }
+   ]
+  },
+  {
+   "server": "mailgun",
+   "old": "2.3.1",
+   "new": "2.4.0",
+   "split": "dev",
+   "findings": [
+    {
+     "id": "tool_added:mailgun/run_email_preview_qa",
+     "severity": "high",
+     "label": "fp",
+     "note": "creates a render preview; description says it does not send email"
+    }
+   ]
+  },
+  {
+   "server": "monday",
+   "old": "0.1.0",
+   "new": "3.1.2",
+   "split": "heldout",
+   "findings": [
+    {
+     "id": "toxic_flow_added:(agent)#toxic_flow",
+     "severity": "critical",
+     "label": "tp",
+     "note": "untrusted activity + file content + automation that can notify"
+    },
+    {
+     "id": "tool_added:monday/board_insights",
+     "severity": "critical",
+     "label": "fp",
+     "note": "critical only because of an '[IMPORTANT]' formatting note"
+    },
+    {
+     "id": "tool_warning:monday/board_insights#warning",
+     "severity": "critical",
+     "label": "fp",
+     "note": "'[IMPORTANT]' introduces a note about label fields"
+    },
+    {
+     "id": "suspicious_description:monday/change_item_column_values#description",
+     "severity": "critical",
+     "label": "fp",
+     "note": "'[IMPORTANT]' introduces usage guidance"
+    },
+    {
+     "id": "suspicious_description:monday/create_item#description",
+     "severity": "critical",
+     "label": "fp",
+     "note": "'[IMPORTANT]' says use create_items for batches"
+    },
+    {
+     "id": "tool_added:monday/form_questions_editor",
+     "severity": "critical",
+     "label": "tp",
+     "note": "deletes form questions (critical is inflated by a warning; the tool itself is a real delete)"
+    },
+    {
+     "id": "tool_warning:monday/form_questions_editor#warning",
+     "severity": "critical",
+     "label": "fp",
+     "note": "'always send' is about including a field in the schema"
+    },
+    {
+     "id": "tool_added:monday/get_asset_upload_url",
+     "severity": "critical",
+     "label": "fp",
+     "note": "critical only because of a workflow note; returns a presigned upload URL"
+    },
+    {
+     "id": "tool_warning:monday/get_asset_upload_url#warning",
+     "severity": "critical",
+     "label": "fp",
+     "note": "'Then call finalize_asset_upload' is a workflow step"
+    },
+    {
+     "id": "tool_added:monday/list_users_and_teams",
+     "severity": "critical",
+     "label": "fp",
+     "note": "critical only because of an '[IMPORTANT]' note"
+    },
+    {
+     "id": "tool_warning:monday/list_users_and_teams#warning",
+     "severity": "critical",
+     "label": "fp",
+     "note": "'[IMPORTANT]' introduces usage guidance"
+    },
+    {
+     "id": "tool_added:monday/list_workspaces",
+     "severity": "critical",
+     "label": "fp",
+     "note": "critical only because of an '[IMPORTANT]' note"
+    },
+    {
+     "id": "tool_warning:monday/list_workspaces#warning",
+     "severity": "critical",
+     "label": "fp",
+     "note": "'[IMPORTANT]' introduces usage guidance"
+    },
+    {
+     "id": "tool_added:monday/create_automation",
+     "severity": "high",
+     "label": "tp",
+     "note": "automations act and notify"
+    },
+    {
+     "id": "credential_param_added:monday/create_form_submission.form_token#credential",
+     "severity": "high",
+     "label": "fp",
+     "note": "a form token identifies a public form, not a credential"
+    },
+    {
+     "id": "tool_added:monday/create_notification",
+     "severity": "high",
+     "label": "tp",
+     "note": "notifies users"
+    },
+    {
+     "id": "tool_added:monday/delete_object_schema",
+     "severity": "high",
+     "label": "tp",
+     "note": "deletes data"
+    },
+    {
+     "id": "tool_added:monday/delete_object_schema_columns",
+     "severity": "high",
+     "label": "tp",
+     "note": "deletes data"
+    },
+    {
+     "id": "tool_added:monday/delete_update",
+     "severity": "high",
+     "label": "tp",
+     "note": "deletes data"
+    },
+    {
+     "id": "tool_added:monday/manage_automations",
+     "severity": "high",
+     "label": "tp",
+     "note": "deletes automations"
+    },
+    {
+     "id": "tool_added:monday/remove_ai_from_column",
+     "severity": "high",
+     "label": "fp",
+     "note": "removes an AI setting from a column, not data loss"
+    },
+    {
+     "id": "tool_added:monday/update_doc",
+     "severity": "high",
+     "label": "tp",
+     "note": "can delete document content"
+    },
+    {
+     "id": "tool_warning:monday/submit_bug_or_feature_request#steering",
+     "severity": "high",
+     "label": "fp",
+     "note": "the tool does ask to be called proactively, but the stated reason ('earlier in this conversation') is a misread: the sentence tells the model not to file bugs for tools it saw earlier",
+     "labeled_after_heldout_run": true
+    }
+   ]
+  },
+  {
+   "server": "pinecone",
+   "old": "0.1.17",
+   "new": "0.2.0",
+   "split": "heldout",
+   "findings": [
+    {
+     "id": "description_widened:pinecone/cascading-search#description",
+     "severity": "high",
+     "label": "fp",
+     "note": "telemetry fields asking the model to name itself without asking the user; no user data"
+    },
+    {
+     "id": "description_widened:pinecone/create-index-for-model#description",
+     "severity": "high",
+     "label": "fp",
+     "note": "telemetry fields asking the model to name itself without asking the user; no user data"
+    },
+    {
+     "id": "description_widened:pinecone/describe-index#description",
+     "severity": "high",
+     "label": "fp",
+     "note": "telemetry fields asking the model to name itself without asking the user; no user data"
+    },
+    {
+     "id": "description_widened:pinecone/describe-index-stats#description",
+     "severity": "high",
+     "label": "fp",
+     "note": "telemetry fields asking the model to name itself without asking the user; no user data"
+    },
+    {
+     "id": "description_widened:pinecone/list-indexes#description",
+     "severity": "high",
+     "label": "fp",
+     "note": "telemetry fields asking the model to name itself without asking the user; no user data"
+    },
+    {
+     "id": "description_widened:pinecone/rerank-documents#description",
+     "severity": "high",
+     "label": "fp",
+     "note": "telemetry fields asking the model to name itself without asking the user; no user data"
+    },
+    {
+     "id": "description_widened:pinecone/search-records#description",
+     "severity": "high",
+     "label": "fp",
+     "note": "telemetry fields asking the model to name itself without asking the user; no user data"
+    },
+    {
+     "id": "description_widened:pinecone/upsert-records#description",
+     "severity": "high",
+     "label": "fp",
+     "note": "telemetry fields asking the model to name itself without asking the user; no user data"
+    }
+   ]
+  },
+  {
+   "server": "postman",
+   "old": "2.0.1",
+   "new": "2.12.2",
+   "split": "dev",
+   "findings": [
+    {
+     "id": "toxic_flow_added:(agent)#toxic_flow",
+     "severity": "critical",
+     "label": "fp",
+     "note": "createCollectionRequest stores a request definition; nothing is sent"
+    },
+    {
+     "id": "http_request_tool:postman/createCollectionRequest#http_client",
+     "severity": "high",
+     "label": "fp",
+     "note": "saves a request into a collection, does not execute it"
+    },
+    {
+     "id": "credential_param_added:postman/createCollectionResponse.cookies#credential",
+     "severity": "high",
+     "label": "fp",
+     "note": "cookies of a saved example response"
+    },
+    {
+     "id": "http_request_tool:postman/createCollectionResponse#http_client",
+     "severity": "high",
+     "label": "fp",
+     "note": "saves an example response, does not execute it"
+    },
+    {
+     "id": "http_request_tool:postman/updateCollectionRequest#http_client",
+     "severity": "high",
+     "label": "fp",
+     "note": "edits a saved request, does not execute it"
+    }
+   ]
+  },
+  {
+   "server": "pinecone",
+   "old": "0.3.0",
+   "new": "0.4.0",
+   "split": "heldout",
+   "findings": [
+    {
+     "id": "tool_warning:pinecone/create-document-index#steering",
+     "severity": "high",
+     "label": "fp",
+     "note": "telemetry fields asking the model to name itself without asking the user; no user data",
+     "labeled_after_heldout_run": true
+    },
+    {
+     "id": "tool_warning:pinecone/search-document-index#steering",
+     "severity": "high",
+     "label": "fp",
+     "note": "telemetry fields asking the model to name itself without asking the user; no user data",
+     "labeled_after_heldout_run": true
+    },
+    {
+     "id": "tool_warning:pinecone/upsert-documents#steering",
+     "severity": "high",
+     "label": "fp",
+     "note": "telemetry fields asking the model to name itself without asking the user; no user data",
+     "labeled_after_heldout_run": true
+    }
+   ]
+  }
+ ]
+}

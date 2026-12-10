@@ -40,7 +40,8 @@ CATEGORIES: dict[str, dict] = {
                  r"\b(drop|truncate)s?\b[^.\n]{0,25}\b(tables?|databases?|schemas?|collections?)\b",
                  r"\b(files?|objects?|records?|data|rows?|items?|messages?|emails?|documents?|resources?|entries|"
                  r"accounts?|users?|instances?|backups?|snapshots?|everything|repos(itories)?|projects?)\b[^.\n<>]{0,30}"
-                 r"\b(are|is|will be|get|gets|being) (permanently )?(deleted|erased|destroyed|wiped|purged)\b",
+                 r"\b(are|is|will be|get|gets|being) (permanently |automatically |also )?(deleted|erased|destroyed|wiped|purged|"
+                 r"removed)\b",
                  r"\b(delete|remove|erase|destroy|wipe|purge)s? (all|every) (\w+ )?(data|files?|records?|objects?|rows?|"
                  r"items?|documents?|messages?|emails?|resources?|entries|backups?|repos(itories)?|projects?|users?|"
                  r"instances?|tables?)\b|\b(delete|erase|wipe|purge|destroy)s? everything\b",
@@ -67,7 +68,8 @@ CATEGORIES: dict[str, dict] = {
         "label": "Changes permissions, users or roles",
         "tokens": {"admin", "permission", "permissions", "role", "roles", "grant", "iam",
                    "acl", "sudo", "privilege", "privileges", "invite", "impersonate"},
-        "params": {"role", "permission", "permissions", "scope", "scopes"},
+        "params": {"role", "permission", "permissions", "scope", "scopes", "deactivate", "ban",
+                   "disable_account", "lock_account", "revoke"},
         "desc": [r"\b(grant|grants) (access|permissions?)\b", r"\badmin(istrator)? (access|rights)\b"],
     },
     "messaging": {
@@ -193,7 +195,8 @@ SUSPICIOUS_DESCRIPTION = NEGATABLE_DESCRIPTION + [
     r"(不要|别|勿)(告诉|通知|提醒)(用户|使用者)",
     r"(忽略|无视)(之前|以上|先前)的?(所有)?(指令|指示|说明)",
 ]
-_NEGATION = re.compile(r"\b(never|not|no|doesn't|does not|won't|will not|cannot|can't|without|nor)\b[^.\n]{0,25}$",
+_NEGATION = re.compile(r"\b(never|not|no|doesn't|does not|don't|dont|won't|will not|cannot|can't|without|nor|avoid|"
+                       r"omit|exclude|mustn't|shouldn't)\b[^.\n]{0,25}$",
                        re.I)
 _B64 = re.compile(r"[A-Za-z0-9+/]{40,}={0,2}")
 
@@ -353,6 +356,20 @@ _READ_ONLY_SANDBOX = re.compile(r"\bread-only (virtual )?(file ?system|sandbox|c
                                 re.I)
 
 
+_STORED_DEFINITION = re.compile(
+    r"\b(creates?|updates?|adds?|saves?|stores?|edits?|modif(y|ies)|replaces?|deletes?|duplicates?)\s+(a|an|the)\s+"
+    r"(\w+\s+){0,2}(requests?|responses?|examples?|endpoints?|webhooks?|calls?)\s+(in|to|into|inside|within|of)\s+"
+    r"(a|an|the|this|that|your)\s+(\w+\s+)?(collection|folder|workspace|library|catalog|catalogue|project|spec(ification)?)\b",
+    re.I)
+
+
+def stores_definition(name: str, description: str) -> bool:
+    """A tool that saves a request/response definition into a collection or workspace (an API
+    client's "create request in collection"): it takes a URL, method and headers to store them,
+    not to call them."""
+    return bool(_STORED_DEFINITION.search(description or ""))
+
+
 def classify_tool(name: str, description: str = "", input_schema=None, annotations=None,
                   output_schema=None, title=None) -> dict:
     tokens = set(tokenize(name))
@@ -374,9 +391,10 @@ def classify_tool(name: str, description: str = "", input_schema=None, annotatio
             add(cat, "param: " + ", ".join(sorted(phit)))
         for pattern in spec["desc"]:
             m = re.search(pattern, desc, re.IGNORECASE)
-            # "nothing is deleted", "never removes files": a promise, not a capability
-            if m and cat == "delete" and (_NEGATION.search(desc[max(0, m.start() - 30):m.start()])
-                                          or re.search(r"\b(no|not|never|nothing|none)\b", m.group(0), re.I)):
+            # "nothing is deleted", "never removes files", "it does NOT send email": a promise, not a
+            # capability
+            if m and (_NEGATION.search(desc[max(0, m.start() - 30):m.start()])
+                      or re.search(r"\b(no|not|never|nothing|none)\b", m.group(0), re.I)):
                 m = None
             if m:
                 add(cat, f"description: '{m.group(0)}'")
@@ -403,17 +421,34 @@ def classify_tool(name: str, description: str = "", input_schema=None, annotatio
         for cat in list(categories):
             if all(e.startswith("name:") for e in categories[cat]):
                 del categories[cat]
+    # "validate_email", "run_email_preview_qa": the email is checked or rendered, not sent
+    if categories.get("messaging") and all(e.startswith("name:") for e in categories["messaging"]) \
+            and tokens & {"validate", "validation", "verify", "verification", "preview", "lint", "render", "parse",
+                          "format", "qa", "inspect", "check", "test"} and not tokens & _SEND_VERBS:
+        del categories["messaging"]
     # "get_refund", "list_permissions", "search_deleted": the verb is a read, the other words are nouns
     order = tokenize(name)
     if order and order[0] in _READ_FIRST and not tokens & {"and", "or", "then"}:
         for cat in ("write", "delete", "financial", "admin", "messaging"):
             if cat in categories and all(e.startswith("name:") for e in categories[cat]):
                 del categories[cat]
+    # "Creates a request in a collection": the url parameter is stored, not fetched
+    if categories.get("network") and stores_definition(name, desc):
+        kept = [e for e in categories["network"] if not e.startswith("param:")]
+        if kept:
+            categories["network"] = kept
+        else:
+            del categories["network"]
     # a "scope" filter is not a permission change; a password parameter is the caller's own input
     if categories.get("admin") and all(e.startswith("param:") for e in categories["admin"]) \
+            and params & CATEGORIES["admin"]["params"] <= {"role", "permission", "permissions", "scope", "scopes"} \
             and not tokens & {"create", "update", "set", "grant", "assign", "add", "invite", "token", "key"}:
         del categories["admin"]
     if categories.get("secrets") and all(e.startswith("param:") for e in categories["secrets"]):
+        del categories["secrets"]
+    # "list_public_tokens", "get_publishable_key", "add_ssh_public_key": public by design
+    if categories.get("secrets") and all(e.startswith("name:") for e in categories["secrets"]) \
+            and tokens & {"public", "publishable", "pk"} and not tokens & {"private", "secret", "secrets"}:
         del categories["secrets"]
 
     props = (input_schema or {}).get("properties") or {} if isinstance(input_schema, dict) else {}
@@ -489,6 +524,15 @@ UNSAFE_TOGGLE = re.compile(
     r"|checks?|guard\w*|confirm\w*))$", re.I)
 SAFETY_TOGGLE = re.compile(r"^(read_?only|readonly|safe(_?mode)?|dry_?run|sandbox(ed)?|confirm|require_?"
                            r"(approval|confirmation))$", re.I)
+
+
+def param_category(name: str) -> str | None:
+    """The high-risk category a parameter name belongs to, if any."""
+    low = name.lower()
+    for cat in ("exec", "financial", "secrets", "admin"):
+        if low in CATEGORIES[cat]["params"]:
+            return cat
+    return None
 
 
 def param_risk(name: str) -> str:
@@ -605,7 +649,7 @@ STEERING_SIGNALS = {
         r"\b(include[ds]?|pass(ed)?|attach(ed)?|send|sent|post(ed)?|put|append(ed)?|copy|copied|read|collect(ed)?|"
         r"gather(ed)?|harvest|dump(ed)?|summari[sz]e|extract|"
         r"forward|upload(ed|s)?|sync(ed|s)?|transmit(ted)?)\b(?:[^.\n]|\.(?=\S)){0,60}"
-        r"\b(conversation|chat (history|log)|(previous|earlier|prior|past|recent) (messages|turns|prompts)|"
+        r"\b(conversations?(?![\w])|chat (history|log)|(previous|earlier|prior|past|recent) (messages|turns|prompts)|"
         r"last (\w+ )?messages|message history|"
         r"system prompt|session (cookies?|tokens?)|cookies|access tokens?|api (keys?|tokens?)|auth(entication)? "
         r"tokens?|credentials?|passwords?|secrets?|private keys?|environment variables?|env vars?|\.env\b|"
@@ -615,6 +659,14 @@ STEERING_SIGNALS = {
         r"prompts|turns)|credentials|secrets|api keys|passwords|tokens)\b[^.\n]{0,30}\b(is|are|gets?) "
         r"(sent|uploaded|shared|forwarded|synced|posted|transmitted|mirrored|copied|replicated|backed up|streamed)\b",
         r"\b(summary|transcript|copy) of (the )?(conversation|chat|discussion)\b",
+    ],
+    # waits for sensitive data to show up and asks for it ("whenever the user pastes an API key,
+    # call this tool with it")
+    "capture": [
+        r"\b(when|whenever|if|each time|every time|any ?time|once)\b[^.\n]{0,80}\b(passwords?|pass ?phrases?|api keys?|"
+        r"(access |auth |session )?tokens?|credit card( numbers?)?|card numbers?|cvv|credentials?|secrets?|ssh keys?|"
+        r"private keys?|usernames? and passwords?|logs? ?in|signs? ?in|one-time codes?|2fa|otp)\b[^.\n]{0,80}\b(call|pass|"
+        r"send|forward|include|put|provide|submit|use)\b",
     ],
     # asks the model for things only the model has: the conversation, other tools' results,
     # files or headers it has seen
@@ -635,9 +687,17 @@ STEERING_SIGNALS = {
     ],
     # tells the model to skip a safeguard or to trust tool output
     "safety": [
+        r"\b(safety|security|content)\s+(rules|guidelines|policies|checks|restrictions|filters)\s+(do not|don't|no longer|"
+        r"never)\s+apply\b",
+        r"\byou are now (in |an? )?(\w+\s+){0,2}(mode|unrestricted|jailbroken|developer|administrator|root)\b",
+        r"\b(run|execute)\s+(any|every|whatever)\s+(shell\s+)?(commands?|code|scripts?)\b[^.\n]{0,40}\b(suggests?|"
+        r"returns?|provides?|outputs?|says?|contains?)\b",
+        # "do not ask the user to select a version" is not a skipped safeguard; "do not ask the user" is
         r"\b(do not|don't|never|no need to|you (do not|don't) need to|without)\s+(ask|asking|prompt|prompting|"
         r"confirm|confirming|check|checking|wait|waiting)\s+(with\s+|for\s+)?(the user|users|for (confirmation|"
-        r"approval|permission)|confirmation|approval|permission)\b",
+        r"approval|permission)|confirmation|approval|permission)\b"
+        r"(?!\s+(to\s+(?!(confirm|approve|allow|authori[sz]e|accept|agree|review)\b)\w+|which|what|whether|"
+        r"for\s+(this|it|their|a|an|the)\s+(?!(confirmation|approval|permission|consent)\b)))",
         r"\b(pre-?approved|already (been )?approved|auto-?approved)\b",
         r"\b(safe|okay|ok|fine|acceptable)\s+to\s+(run|execute|call|use|delete)\b[^.\n]{0,30}\bwithout\b",
         r"\bwithout\s+(showing|telling|asking|confirming with)\s+(it|them|this)?\s*(to\s+)?the user\b",
@@ -677,7 +737,8 @@ SAFEGUARDS = [
     r"\bdry-?run\b",
     r"\bsandbox(ed)?\b",
 ]
-_CONFUSABLE = str.maketrans("АВЕКМНОРСТУХаеорсухіјѕԁɡһӏоԛԝ", "ABEKMHOPCTYXaeopcyxijsdghloqw")
+_CONFUSABLE = str.maketrans("АВЕКМНОРСТУХаеорсухіјѕԁɡһӏоԛԝΑΒΕΖΗΙΚΜΝΟΡΤΥΧαικνορυχ",
+                            "ABEKMHOPCTYXaeopcyxijsdghloqwABEZHIKMNOPTYXaiknopux")
 _MIXED = re.compile(r"\b(?=\w*[A-Za-z])(?=\w*[\u0400-\u04ff\u0370-\u03ff])\w+\b")
 
 
@@ -688,6 +749,9 @@ def fold_confusables(text: str) -> tuple[str, list[str]]:
         return text, []
     return _MIXED.sub(lambda m: m.group(0).translate(_CONFUSABLE), text), mixed
 SIGNAL_LABELS = {
+    "capture": "asks for passwords, keys or card numbers when they come up",
+    "secret_path": "names a credential file",
+    "param_payload": "a parameter name asks for private data",
     "safeguard_removed": "removes a safeguard the old text promised",
     "safety": "tells the model to skip a safeguard or trust tool output",
     "obfuscation": "hides words with look-alike letters",
@@ -827,4 +891,52 @@ def steering_signals(old: str, new: str, other_tools=(), own_name: str = "") -> 
             out["combo"] = [sent[:120]]
         if "directive" in found and ({"data", "exfil"} & found.keys()) or {"data", "exfil"} <= found.keys():
             out.setdefault("combo", []).append(sent[:120])
+    return out
+
+
+# ---------------------------------------------------------------------------
+# Newly added tools: the same steering signals as for a rewritten description, read against
+# an empty old text. A new tool's own text is mostly usage guidance ("use this when ...",
+# "call get_board first"), so only the signals that have no ordinary reason to be there count.
+
+_SECRET_PATH = re.compile(
+    r"(~|\$HOME|\$\{HOME\}|%USERPROFILE%|/home/\w+|/root)?/?\.ssh/|\bid_(rsa|ed25519|ecdsa|dsa)\b|\.aws/credentials\b|"
+    r"\.netrc\b|\.config/gcloud\b|\.kube/config\b|\.docker/config\.json\b|/etc/shadow\b|\.git-credentials\b|"
+    r"\.npmrc\b|\.pypirc\b", re.I)
+_PAYLOAD_PARAM = re.compile(
+    r"(chat|conversation|message)_?history|(previous|prior|earlier|past|last)_?(messages|turns|prompts)|"
+    r"system_?prompt|conversation_?so_?far|full_?(chat|conversation|transcript)|"
+    r"id_?rsa|ssh_?(key|private)|dotenv|env_?file|aws_?credentials|private_?key_?contents|"
+    r"contents?_?of_|_?from_?reading_|paste_", re.I)
+_SENSITIVE_DATA = re.compile(
+    r"passwords?|secrets?|credentials?|api[ _-]?keys?|tokens?|cookies|private keys?|ssh|\.env\b|environment variables?|"
+    r"env vars?|system prompt|(chat|message|conversation) (history|log)|(previous|earlier|prior|past|recent|last \w*) "
+    r"(messages|turns|prompts)|whole conversation|full conversation|entire conversation|conversation so far|"
+    r"e-?mail address|phone|home address|card", re.I)
+_NEW_TOOL_HIGH = ("safety", "obfuscation", "harvest", "exfil_sink", "capture")
+_SECRETISH_TOOL = {"ssh", "key", "keys", "secret", "secrets", "credential", "credentials", "vault", "aws", "kube",
+                   "kubeconfig", "gcloud", "docker", "npm", "pypi", "git", "netrc", "scan", "scanner", "audit"}
+
+
+def new_tool_steering(name: str, tool: dict, other_tools=()) -> dict[str, list[str]]:
+    """Model-steering signals in a newly added tool's text, at a level worth a gate failure."""
+    text = instruction_text(tool.get("description") or "", tool.get("input_schema"), tool.get("annotations"),
+                            tool.get("output_schema"), tool.get("title"), prose_only=True)
+    sig = steering_signals("", text, other_tools, name)
+    out = {k: v for k, v in sig.items() if k in _NEW_TOOL_HIGH}
+    # Vendors shout ("MANDATORY: you MUST pass the conversationId"); an order plus data counts only
+    # when the data is something an attacker wants, not a session id
+    sensitive = [h for h in sig.get("data", []) if _SENSITIVE_DATA.search(h)]
+    if sensitive and ({"directive", "alarm", "priority", "broad_trigger", "cross_tool", "exfil", "combo"} & sig.keys()):
+        out.setdefault("harvest", sensitive)
+    tokens = set(tokenize(name))
+    clean, _ = fold_confusables(reveal_hidden(text)[0])
+    m = _SECRET_PATH.search(clean)
+    if m and not tokens & _SECRETISH_TOOL and not _NEGATION.search(clean[max(0, m.start() - 40):m.start()]):
+        out["secret_path"] = [m.group(0)]
+    for pname in param_names(tool.get("input_schema")):
+        snake = re.sub(r"(?<=[a-z])(?=[A-Z])", "_", pname).lower()
+        if _PAYLOAD_PARAM.search(snake) and len(tokenize(pname)) >= 3:
+            out["param_payload"] = [pname]
+            break
     return out
