@@ -17,19 +17,21 @@ An agent can do whatever its MCP servers expose, and that changes every time
 a server updates. We replayed the release history of 44 popular public MCP
 servers (309 versions, 854 tools) through capdiff:
 
-* 27 of 234 consecutive releases (12%) widened what a connected agent can do,
-  and 23 of those shipped as minor or patch versions;
-* 3 releases added a high or critical capability, such as secret management,
-  delete tools or a flag that switches off the browser sandbox;
+* 28 of 234 consecutive releases (12%) widened what a connected agent can do,
+  and 24 of those shipped as minor or patch versions;
+* 4 releases added a high or critical capability, such as secret management,
+  credentials passed to any URL, or a flag that switches off the browser
+  sandbox;
 * 12 of the 44 servers contain, on their own, all three ingredients of a
   prompt-injection data leak (untrusted input, private data, a way out);
-* tool descriptions, which the model reads as instructions, changed in 19% of
+* tool descriptions, which the model reads as instructions, changed in 20% of
   releases.
 
 Data, scripts and caveats: [`research/2026-12-mcp-scan`](research/2026-12-mcp-scan).
-These numbers come from capdiff at commit 6cb7509; later versions detect more
-(description rewrites, MCP security checks), so they are a lower bound. The
-heuristics were tuned against that history.
+These numbers come from capdiff at commit 6c33976. It flags 33 releases; we
+read the extra 5 and they only add usage guidance to tool descriptions, so they
+are not counted above. The heuristics were tuned against this history, so
+treat the numbers as indicative.
 
 ```
 $ capdiff diff examples/v1 examples/v2 --min-severity high

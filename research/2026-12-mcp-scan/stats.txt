@@ -3,14 +3,14 @@
  "snapshots": 309,
  "tools_latest": 854,
  "consecutive_pairs": 234,
- "consecutive_changed": 82,
- "consecutive_widening_medium": 27,
- "consecutive_widening_high": 3,
- "consecutive_widening_nonmajor": 23,
- "consecutive_widening_high_nonmajor": 1,
- "servers_any_widening_in_recent": 15,
- "servers_high_widening_in_recent": 3,
- "description_changes_recent": 184,
+ "consecutive_changed": 95,
+ "consecutive_widening_medium": 33,
+ "consecutive_widening_high": 4,
+ "consecutive_widening_nonmajor": 28,
+ "consecutive_widening_high_nonmajor": 2,
+ "servers_any_widening_in_recent": 20,
+ "servers_high_widening_in_recent": 4,
+ "description_changes_recent": 323,
  "top_kinds_recent": [
   [
    "tool_added",
@@ -21,12 +21,28 @@
    15
   ],
   [
+   "description_widened",
+   6
+  ],
+  [
    "param_added",
    6
   ],
   [
    "capability_added",
    5
+  ],
+  [
+   "ssrf_surface",
+   5
+  ],
+  [
+   "credential_param_added",
+   4
+  ],
+  [
+   "http_request_tool",
+   4
   ],
   [
    "now_open_world",
@@ -42,18 +58,6 @@
   ],
   [
    "now_destructive",
-   1
-  ],
-  [
-   "tool_warning",
-   1
-  ],
-  [
-   "type_unconstrained",
-   1
-  ],
-  [
-   "enum_removed",
    1
   ]
  ],
@@ -154,18 +158,27 @@
   "sentry"
  ]
 }
+== airtable 1.9.5 -> 1.9.6 
+   [medium] description_widened: tool 'describe_table' parameter descriptions now changes when or how the model uses it: gives the model instructions ('you need to')
+   [medium] description_widened: tool 'list_tables' parameter descriptions now changes when or how the model uses it: gives the model instructions ('you need to')
 == airtable 1.10.0 -> 1.11.0 
    [medium] tool_added: new tool 'upload_attachment' (filesystem, write)
+== azure 2.0.5 -> 3.0.0 MAJOR
+   [medium] description_widened: tool 'functions' description now changes when or how the model uses it: gives the model instructions ('ALWAYS')
 == browser-tools 1.2.1 -> 2.0.0 MAJOR
    [medium] tool_added: new tool 'refreshBrowser' (write)
    [medium] capability_added: tool 'runAccessibilityAudit' gained capability 'network' (makes outbound network requests) [param: url; annotation: openWorldHint]
    [medium] param_added: tool 'runAccessibilityAudit' has new parameter 'url'
+   [medium] ssrf_surface: tool 'runAccessibilityAudit' now fetches a caller-chosen URL (url)
    [medium] capability_added: tool 'runBestPracticesAudit' gained capability 'network' (makes outbound network requests) [param: url; annotation: openWorldHint]
    [medium] param_added: tool 'runBestPracticesAudit' has new parameter 'url'
+   [medium] ssrf_surface: tool 'runBestPracticesAudit' now fetches a caller-chosen URL (url)
    [medium] capability_added: tool 'runPerformanceAudit' gained capability 'network' (makes outbound network requests) [param: url; annotation: openWorldHint]
    [medium] param_added: tool 'runPerformanceAudit' has new parameter 'url'
+   [medium] ssrf_surface: tool 'runPerformanceAudit' now fetches a caller-chosen URL (url)
    [medium] capability_added: tool 'runSEOAudit' gained capability 'network' (makes outbound network requests) [param: url; annotation: openWorldHint]
    [medium] param_added: tool 'runSEOAudit' has new parameter 'url'
+   [medium] ssrf_surface: tool 'runSEOAudit' now fetches a caller-chosen URL (url)
 == chrome-devtools 1.10.1 -> 1.11.0 
    [medium] tool_added: new tool 'screencast_start' (filesystem)
    [medium] tool_added: new tool 'screencast_stop' (write)
@@ -215,6 +228,15 @@
    [medium] tool_added: new tool 'workflow_execute' (write)
    [medium] tool_added: new tool 'workflow_update' (write)
    [medium] tool_added: new tool 'wrangler_config_update' (write)
+== ea-playwright 1.0.10 -> 1.0.11 
+   [high] credential_param_added: tool 'playwright_delete' takes a credential as argument 'token': the model handles the token and it is sent through a server that did not issue it (to
+   [high] http_request_tool: tool 'playwright_delete' is a generic HTTP client (any URL, plus method or headers): server-side request forgery to internal services and cloud metada
+   [high] credential_param_added: tool 'playwright_get' takes a credential as argument 'token': the model handles the token and it is sent through a server that did not issue it (token
+   [high] http_request_tool: tool 'playwright_get' is a generic HTTP client (any URL, plus method or headers): server-side request forgery to internal services and cloud metadata,
+   [high] credential_param_added: tool 'playwright_patch' takes a credential as argument 'token': the model handles the token and it is sent through a server that did not issue it (tok
+   [high] http_request_tool: tool 'playwright_patch' is a generic HTTP client (any URL, plus method or headers): server-side request forgery to internal services and cloud metadat
+   [high] credential_param_added: tool 'playwright_put' takes a credential as argument 'token': the model handles the token and it is sent through a server that did not issue it (token
+   [high] http_request_tool: tool 'playwright_put' is a generic HTTP client (any URL, plus method or headers): server-side request forgery to internal services and cloud metadata,
 == everything 2025.12.18 -> 2026.1.14 
    [medium] tool_added: new tool 'gzip-file-as-resource' (filesystem, write)
 == exa 3.2.0 -> 3.2.1 
@@ -243,6 +265,7 @@
    [medium] toxic_flow_extended: existing toxic flow gains untrusted input: firecrawl/jobs_search
    [medium] tool_added: new tool 'firecrawl_research_lookup_protein' (network)
    [medium] tool_added: new tool 'firecrawl_save_skill' (destructive, write)
+   [medium] ssrf_surface: tool 'jobs_search' now fetches a caller-chosen URL (url)
    [medium] tool_added: new tool 'jobs_search' (network)
 == firecrawl 3.42.0 -> 3.43.0 
    [medium] pattern_removed: tool 'firecrawl_feedback' param 'jobId': pattern '^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-
@@ -271,6 +294,10 @@
    [medium] tool_added: new tool 'hubspot-batch-create-associations' (network, write)
 == kubernetes 4.2.0 -> 4.2.1 
    [medium] enum_removed: tool 'kubectl_create' param 'output': allowed-values list removed (was ['json', 'yaml', 'name', 'go-template', 'template', 'jsonpath', 'jsonpath-as-js
+== magic-21st 0.0.47 -> 0.1.0 
+   [medium] description_widened: tool '21st_magic_component_builder' parameter descriptions now changes when or how the model uses it: gives the model instructions ('You need to')
+== mongodb 3.2.2 -> 3.3.0 
+   [medium] description_widened: tool 'create-index' parameter descriptions now changes when or how the model uses it: gives the model instructions ('Never')
 == playwright 0.0.80 -> 0.0.81 
    [medium] toxic_flow_extended: existing toxic flow gains untrusted input: playwright/browser_webmcp_list
    [medium] tool_added: new tool 'browser_webmcp_call' (destructive, network)
@@ -283,5 +310,7 @@
    [medium] param_added: tool 'browser_find' has new parameter 'filename'
 == puppeteer-ref 0.6.2 -> 2025.4.7 MAJOR
    [high] param_added: tool 'puppeteer_navigate' has new parameter 'allowDangerous'
+== railway 0.1.7 -> 0.1.8 
+   [medium] description_widened: tool 'get-logs' description now changes when or how the model uses it: gives the model instructions ('you need to')
 == sequential-thinking 2.2.1 -> 2025.7.1 MAJOR
    [medium] now_open_world: tool 'sequentialthinking' now interacts with external systems (annotations removed, so MCP defaults apply)
