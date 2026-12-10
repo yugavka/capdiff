@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Simulated adoption on 300 public repositories with agent configs
+  ([research/2026-12-adoption-sim](research/2026-12-adoption-sim/RESULTS.md)): `capdiff init`
+  plus every later config commit replayed as a pull request. 0 crashes, 0 id changes on
+  cosmetic commits, `init` finds the config in 97.8% of repositories. Two fixes came from it:
+  a client file with nothing capdiff checks yet (a `.gemini/settings.json` with only a theme)
+  is an empty config instead of an input error, and `capdiff init` looks in subfolders
+  (`plugins/x/.mcp.json`, `examples/claude_desktop_config.json`) when the root has no agent
+  config.
 - GitHub Action outputs: `result` (pass/fail/error), counts by severity and `report-json`;
   set even when the gate fails or capdiff errors. `capdiff diff --json-report FILE` writes
   the JSON report next to any `-f` output.

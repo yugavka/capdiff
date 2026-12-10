@@ -1,0 +1,84 @@
+{
+  "repos": 300,
+  "prs": 237,
+  "crashes": 0,
+  "timeouts": 0,
+  "input_errors": 22,
+  "init_success_rate_supported": 0.978,
+  "init_success_rate": 0.883,
+  "gate_failure_rate": 0.038,
+  "cosmetic_prs": 8,
+  "id_churn": 0,
+  "labeled": 97,
+  "labeled_no_change": 10,
+  "median_high_on_no_capability_change": 0.0,
+  "no_change_with_high": 0,
+  "runtime_p50": 0.168,
+  "runtime_p95": 0.284,
+  "by_client": {
+    "claude-code-mcp": {
+      "repos": 34,
+      "init_ok": 31,
+      "prs": 28,
+      "crashes": 0,
+      "errors": 0,
+      "gate_failures": 0
+    },
+    "claude-code-settings": {
+      "repos": 42,
+      "init_ok": 40,
+      "prs": 54,
+      "crashes": 0,
+      "errors": 0,
+      "gate_failures": 2
+    },
+    "claude-desktop": {
+      "repos": 41,
+      "init_ok": 35,
+      "prs": 16,
+      "crashes": 0,
+      "errors": 0,
+      "gate_failures": 0
+    },
+    "codex": {
+      "repos": 42,
+      "init_ok": 42,
+      "prs": 16,
+      "crashes": 0,
+      "errors": 0,
+      "gate_failures": 1
+    },
+    "cursor": {
+      "repos": 38,
+      "init_ok": 36,
+      "prs": 35,
+      "crashes": 0,
+      "errors": 0,
+      "gate_failures": 2
+    },
+    "gemini": {
+      "repos": 41,
+      "init_ok": 40,
+      "prs": 22,
+      "crashes": 0,
+      "errors": 1,
+      "gate_failures": 2
+    },
+    "other": {
+      "repos": 20,
+      "init_ok": 0,
+      "prs": 32,
+      "crashes": 0,
+      "errors": 17,
+      "gate_failures": 2
+    },
+    "vscode": {
+      "repos": 42,
+      "init_ok": 41,
+      "prs": 34,
+      "crashes": 0,
+      "errors": 4,
+      "gate_failures": 0
+    }
+  }
+}
