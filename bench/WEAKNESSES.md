@@ -1,16 +1,16 @@
 # Blind batch 4 and 14 fresh servers (2026-12-10)
 
 Two new test sets, both split into a dev half (fixes could look at it) and a held-out half
-(run once, after the code was frozen at ddbcd9f):
+(run once, after the code was frozen at 8a4e561):
 
 - `bench/blind4/all.json`: 57 cases for the gaps listed under batch 3 below, written and
-  committed (52222b7) before capdiff ran on them; seeded split (20261212) into
+  committed (51bf34f) before capdiff ran on them; seeded split (20261212) into
   `cases/blind4_dev.json` (27) and `heldout/blind4.json` (30).
 - `bench/mcp-scan-fresh/`: 14 public MCP servers never scanned before, 62 consecutive
   release pairs. Every high/critical finding of the code before this change was labeled by
   hand before any fix; the servers were then split at random (seed 20261213).
 
-| | Before (d3e779e = main 888be06) | After (ddbcd9f) |
+| | Before (decb499 = main 888be06) | After (8a4e561) |
 |---|---|---|
 | Blind 4 dev: precision / recall | 100% / 31% | 100% / 100% (tuned on) |
 | **Blind 4 held-out** | 67% / 22% | **82% / 50%** (9 of 18 threats, 2 false alarms of 12) |
