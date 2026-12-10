@@ -145,6 +145,9 @@ def cmd_diff(args) -> int:
         color = args.output is None and sys.stdout.isatty() and "NO_COLOR" not in os.environ
         text = diff_text(active, accepted, fail_on, old_paths, new_paths, color=color)
     _write(text, args.output)
+    if args.json_report:
+        Path(args.json_report).write_text(diff_json(active, accepted, fail_on, old_paths, new_paths) + "\n",
+                                          encoding="utf-8")
     if args.markdown_summary:
         Path(args.markdown_summary).open("a", encoding="utf-8").write(
             diff_markdown(active, accepted, fail_on, old_paths, new_paths))
@@ -460,6 +463,8 @@ def build_parser() -> argparse.ArgumentParser:
                    help="[experimental] also ask a Claude model whether new or changed tool text steers the agent "
                         "(opt-in; needs capdiff[llm] and Anthropic credentials; sends tool metadata only)")
     d.add_argument("--llm-model", default="claude-opus-5-5", help="[experimental] model for --llm-review")
+    d.add_argument("--json-report", metavar="FILE",
+                   help="also write the JSON report (capdiff/diff@1) to FILE, whatever -f is")
     d.add_argument("--markdown-summary", metavar="FILE",
                    help="also append a Markdown report to FILE (e.g. $GITHUB_STEP_SUMMARY)")
     d.add_argument("--pr-comment", metavar="FILE",

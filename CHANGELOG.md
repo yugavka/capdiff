@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- GitHub Action outputs: `result` (pass/fail/error), counts by severity and `report-json`;
+  set even when the gate fails or capdiff errors. `capdiff diff --json-report FILE` writes
+  the JSON report next to any `-f` output.
 - Stability contract for 1.x: [docs/STABILITY.md](docs/STABILITY.md) lists what will not
   break before 2.0 (commands and flags, exit codes, finding kinds and ids, policy keys,
   JSON formats, Action inputs and outputs) and what is experimental. Every JSON document now

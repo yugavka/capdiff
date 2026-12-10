@@ -581,6 +581,11 @@ the comment is skipped with a warning and only the check result counts. To compa
 rather than committed files, run `capdiff snapshot --live` in CI and diff it
 against the snapshot committed on the base branch.
 
+Outputs for later steps (give the step an `id: capdiff`): `result` (`pass`, `fail` or
+`error`), the counts of unaccepted findings `critical`, `high`, `medium`, `low`, `info`,
+and `report-json`, the path of the full JSON report (`capdiff/diff@1`). They are set even
+when the gate fails, so a following step with `if: always()` can read them.
+
 ## pre-commit
 
 Stop a widening before it is even committed. In `.pre-commit-config.yaml`:

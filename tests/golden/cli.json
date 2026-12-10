@@ -34,6 +34,7 @@
     "--fail-on",
     "--format",
     "--help",
+    "--json-report",
     "--llm-model",
     "--llm-review",
     "--markdown-summary",
