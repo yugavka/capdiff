@@ -15,6 +15,8 @@ from .policy import PolicyError, apply_policy, load_policy
 from .report import (diff_json, diff_markdown, diff_text, inventory_markdown, inventory_text)
 from .severity import LEVELS
 from .usage import UsageError
+from .attest import AttestError
+from .lock import LockError
 
 EXIT_OK, EXIT_GATE, EXIT_ERROR = 0, 1, 2
 
@@ -125,43 +127,192 @@ def cmd_diff(args) -> int:
     return EXIT_OK
 
 
-def cmd_report(args) -> int:
-    from .html_report import inventory_hash, render
+def _release(args):
+    """Load and evaluate a release the way report / attest do."""
+    from .diff import Finding
+    from .report import _verdict
+    from .rules import check
     policy = load_policy(args.policy)
     fail_on = args.fail_on or policy.get("fail_on") or "high"
     cur_paths = [p.strip() for p in args.current.split(",")]
     current = load(cur_paths)
     if args.live:
         _add_live(current, cur_paths, args.timeout, sys.stderr)
-    baseline, base_paths, active, accepted = None, [], [], []
+    baseline, base_paths = None, []
     if args.baseline:
         base_paths = [p.strip() for p in args.baseline.split(",")]
         baseline = load(base_paths)
         active, accepted = apply_policy(diff_inventories(baseline, current, policy.get("rule")), policy)
     else:
-        from .diff import Finding
-        from .rules import check
         active, accepted = apply_policy(check(current, policy.get("rule") or [], Finding), policy)
+    usage = None
+    if getattr(args, "traces", None):
+        usage = _usage(current, args.traces, policy)
+        cv, cv_acc = apply_policy(usage["call_findings"], policy)
+        active, accepted = active + cv, accepted + cv_acc
+    gated = baseline is not None or bool(policy.get("rule")) or bool(policy.get("call_rule") and usage)
+    status, reason = _verdict(active, fail_on) if gated else ("n/a", "no baseline")
+    return dict(policy=policy, fail_on=fail_on, current=current, cur_paths=cur_paths, baseline=baseline,
+                base_paths=base_paths, active=active, accepted=accepted, usage=usage,
+                status=status, reason=reason)
+
+
+def _usage(inv, traces, policy):
+    from .callrules import check as check_calls
+    from .usage import analyze, read_spans, tool_calls
+    calls = tool_calls(read_spans(traces))
+    res = analyze(inv, calls)
+    res["call_findings"], res["call_stats"] = check_calls(calls, policy.get("call_rule") or [])
+    res["call_violations"] = [f.to_dict() for f in res["call_findings"]] if policy.get("call_rule") else None
+    return res
+
+
+def _statement(args, r, files=()):
+    from .attest import build_statement
+    return build_statement(r["current"], baseline=r["baseline"], active=r["active"], accepted=r["accepted"],
+                           status=r["status"], reason=r["reason"], fail_on=r["fail_on"],
+                           product=args.product, release=args.release, sources=r["cur_paths"],
+                           files=files, usage=r["usage"])
+
+
+def _write_attestation(args, r, files, out):
+    from .attest import dump, envelope
+    st = _statement(args, r, files)
+    if getattr(args, "predicate_only", False):
+        _write(dump(st["predicate"]), out)
+        return
+    _write(dump(envelope(st, args.sign_key) if args.sign_key else st), out)
+
+
+def cmd_report(args) -> int:
+    from .html_report import inventory_hash, render
+    r = _release(args)
     if args.format == "json":
         from .flows import analyze
-        from .report import _verdict, _why
-        status, reason = _verdict(active, fail_on) if (baseline is not None or policy.get("rule")) \
-            else ("n/a", "no baseline")
+        from .report import _why
+        usage = r["usage"]
         text = json.dumps({
             "tool": "capdiff", "version": __version__, "product": args.product, "release": args.release,
-            "snapshot_sha256": inventory_hash(current),
-            "baseline_sha256": inventory_hash(baseline) if baseline is not None else None,
-            "result": status, "reason": reason, "fail_on": fail_on,
-            "toxic_flow": analyze(current)["toxic_flow"],
-            "findings": [f.to_dict() for f in active],
+            "snapshot_sha256": inventory_hash(r["current"]),
+            "baseline_sha256": inventory_hash(r["baseline"]) if r["baseline"] is not None else None,
+            "result": r["status"], "reason": r["reason"], "fail_on": r["fail_on"],
+            "toxic_flow": analyze(r["current"])["toxic_flow"],
+            "findings": [f.to_dict() for f in r["active"]],
             "accepted": [dict(f.to_dict(), approval={k: str(v) for k, v in e.items()},
-                              accept_reason=_why(e)) for f, e in accepted],
+                              accept_reason=_why(e)) for f, e in r["accepted"]],
+            **({"usage": {k: v for k, v in usage.items() if k != "call_findings"}} if usage else {}),
         }, indent=2, ensure_ascii=False, default=str) + "\n"
     else:
-        text = render(current, baseline=baseline, active=active, accepted=accepted, fail_on=fail_on,
-                      product=args.product, release=args.release,
-                      current_src=cur_paths, baseline_src=base_paths)
+        attest_note = None
+        if args.attest:
+            attest_note = {"file": Path(args.attest).name, "signed": bool(args.sign_key)}
+        text = render(r["current"], baseline=r["baseline"], active=r["active"], accepted=r["accepted"],
+                      fail_on=r["fail_on"], product=args.product, release=args.release,
+                      current_src=r["cur_paths"], baseline_src=r["base_paths"], usage=r["usage"],
+                      attestation=attest_note)
     _write(text, args.output)
+    if args.attest:
+        _write_attestation(args, r, [args.output] if args.output else [], args.attest)
+    return EXIT_OK
+
+
+def cmd_attest(args) -> int:
+    r = _release(args)
+    _write_attestation(args, r, args.subject or [], args.output)
+    if args.output and not args.predicate_only:
+        from .html_report import inventory_hash
+        sys.stderr.write(f"capdiff: wrote {'signed' if args.sign_key else 'unsigned'} attestation {args.output} "
+                         f"(snapshot {inventory_hash(r['current'])[:16]}..., gate {r['status']})\n")
+    return EXIT_OK
+
+
+def cmd_verify_attestation(args) -> int:
+    from .attest import check_subjects, read, ssh_verify
+    statement, env = read(args.attestation)
+    pred = statement["predicate"]
+    lines = [f"capdiff verify-attestation: {args.attestation}", ""]
+    ok = True
+    if env is not None and env.get("signatures"):
+        if args.allowed_signers and args.identity:
+            try:
+                keys = ssh_verify(env, args.allowed_signers, args.identity)
+                lines.append(f"Signature: OK, signed by '{args.identity}' "
+                             f"({', '.join(k for k in keys if k) or 'key'})")
+            except AttestError as exc:
+                if "not found" in str(exc):
+                    raise
+                lines.append(f"Signature: INVALID ({exc})")
+                ok = False
+        elif args.skip_signature:
+            lines.append("Signature: NOT CHECKED (--skip-signature)")
+        else:
+            raise AttestError("the attestation is signed: pass --allowed-signers FILE --identity NAME "
+                              "(or --skip-signature to check contents only)")
+    elif args.allowed_signers:
+        lines.append("Signature: MISSING (the attestation is not signed)")
+        ok = False
+    else:
+        lines.append("Signature: none (unsigned statement)")
+    current = None
+    if args.paths:
+        current = load(args.paths)
+        if args.live:
+            _add_live(current, args.paths, args.timeout, sys.stderr)
+    problems = check_subjects(statement, current, args.file or [])
+    if current is None and not args.file:
+        lines.append("Contents: not compared (pass the agent configs, and --file for attested files)")
+    elif problems:
+        ok = False
+        lines += ["Contents: MISMATCH"] + [f"  - {p}" for p in problems]
+    else:
+        what = (["capability snapshot"] if current is not None else []) + [Path(f).name for f in args.file or []]
+        lines.append(f"Contents: OK ({', '.join(what)} match)")
+    g = pred.get("gate") or {}
+    title = " ".join(x for x in (pred.get("product"), pred.get("release")) if x) or "(no product name)"
+    lines += ["", f"Release:   {title}, attested {pred.get('created')} by capdiff "
+                  f"{(pred.get('generator') or {}).get('version')}",
+              f"Gate:      {g.get('result')} ({g.get('reason')})",
+              f"Agent:     {pred['summary']['servers']} server(s), {pred['summary']['tools']} tool(s), "
+              f"toxic flow: {'yes' if pred['summary'].get('toxic_flow') else 'no'}",
+              f"Findings:  {len(pred.get('findings') or [])} open, {len(pred.get('approvals') or [])} approved"]
+    lines += ["", f"Result: {'PASS' if ok else 'FAIL'}"]
+    _write("\n".join(lines) + "\n", None)
+    return EXIT_OK if ok else EXIT_GATE
+
+
+def cmd_lock(args) -> int:
+    from .lock import build_lock, dump, load_lock, verify
+    inv = load(args.paths)
+    if args.live:
+        _add_live(inv, args.paths, args.timeout, sys.stderr)
+    if not args.verify:
+        lock = build_lock(inv)
+        unknown = [n for n, s in lock["servers"].items() if not s["tools_known"] and not s.get("disabled")]
+        _write(dump(lock), args.output)
+        n = sum(len(s["tools"]) for s in lock["servers"].values())
+        sys.stderr.write(f"capdiff: locked {n} tool(s) on {len(lock['servers'])} server(s)"
+                         + (f" -> {args.output}" if args.output else "") + "\n")
+        if unknown:
+            sys.stderr.write(f"capdiff: warning: no tool list for {', '.join(unknown)}: only the launch "
+                             "config is locked (use --live or add tools/list files)\n")
+        return EXIT_OK
+    policy = load_policy(args.policy)
+    fail_on = args.fail_on or "high"
+    active, accepted = apply_policy(verify(load_lock(args.verify), inv), policy)
+    src = list(args.paths)
+    if args.format == "json":
+        text = diff_json(active, accepted, fail_on, [args.verify], src)
+    elif args.format == "md":
+        text = diff_markdown(active, accepted, fail_on, [args.verify], src, title="Agent lockfile check",
+                             scope=f"Tool definitions of `{', '.join(src)}` against `{args.verify}`.")
+    else:
+        color = args.output is None and sys.stdout.isatty() and "NO_COLOR" not in os.environ
+        text = diff_text(active, accepted, fail_on, [args.verify], src, color=color,
+                         header=f"capdiff lock --verify {args.verify}: {', '.join(src)}",
+                         empty="All tool definitions match the lockfile.")
+    _write(text, args.output)
+    if fail_on != "none" and any(LEVELS.index(f.severity) >= LEVELS.index(fail_on) for f in active):
+        return EXIT_GATE
     return EXIT_OK
 
 
@@ -200,11 +351,15 @@ def cmd_check(args) -> int:
 
 
 def cmd_usage(args) -> int:
-    from .usage import analyze, gate, read_spans, render_markdown, render_text, tool_calls
+    from .usage import gate, render_markdown, render_text
     inv = load(args.paths)
     if args.live:
         _add_live(inv, args.paths, args.timeout, sys.stderr)
-    res = analyze(inv, tool_calls(read_spans(args.traces)))
+    policy = load_policy(args.policy)
+    res = _usage(inv, args.traces, policy)
+    cv_active, cv_accepted = apply_policy(res.pop("call_findings"), policy)
+    res["call_violations"] = [f.to_dict() for f in cv_active] if policy.get("call_rule") else None
+    res["call_accepted"] = [f.to_dict() for f, _ in cv_accepted]
     if args.format == "json":
         text = json.dumps(dict(res, tool="capdiff", version=__version__, traces=args.traces),
                           indent=2, ensure_ascii=False) + "\n"
@@ -216,7 +371,10 @@ def cmd_usage(args) -> int:
     if args.markdown_summary:
         with Path(args.markdown_summary).open("a", encoding="utf-8") as fh:
             fh.write(render_markdown(res, args.traces))
-    return EXIT_GATE if gate(res, args.fail_on_unused) else EXIT_OK
+    call_fail = args.fail_on or policy.get("fail_on") or "high"
+    bad_calls = call_fail != "none" and any(
+        LEVELS.index(v["severity"]) >= LEVELS.index(call_fail) for v in res["call_violations"] or [])
+    return EXIT_GATE if gate(res, args.fail_on_unused) or bad_calls else EXIT_OK
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -285,6 +443,9 @@ def build_parser() -> argparse.ArgumentParser:
     u.add_argument("--fail-on-unused", choices=LEVELS + ["none"],
                    help="exit 1 if a granted tool at or above this level was never called")
     u.add_argument("--markdown-summary", metavar="FILE")
+    u.add_argument("--policy", help="policy file with [[call_rule]] entries: argument rules for tool calls")
+    u.add_argument("--fail-on", choices=LEVELS + ["none"],
+                   help="exit 1 if a call broke a [[call_rule]] at or above this level (default: high)")
     live_opts(u)
     u.set_defaults(func=cmd_usage)
 
@@ -298,8 +459,59 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--release", default="", help="release/version label shown in the title")
     r.add_argument("-f", "--format", choices=["html", "json"], default="html")
     r.add_argument("-o", "--output")
+    r.add_argument("--traces", action="append", metavar="FILE",
+                   help="add runtime usage from OpenTelemetry traces (and check [[call_rule]] entries)")
+    r.add_argument("--attest", metavar="FILE",
+                   help="also write an in-toto attestation covering the snapshot and the report file")
+    r.add_argument("--sign-key", metavar="KEY", help="sign the attestation with this SSH private key")
     live_opts(r)
     r.set_defaults(func=cmd_report)
+
+    def release_opts(sp):
+        sp.add_argument("current", help="this release: file, directory, snapshot or git:REF:PATH")
+        sp.add_argument("--baseline", help="previous release to compare with")
+        sp.add_argument("--policy", help="policy file ([[accept]] approvals, [[rule]], [[call_rule]])")
+        sp.add_argument("--fail-on", choices=LEVELS + ["none"])
+        sp.add_argument("--product", default="")
+        sp.add_argument("--release", default="")
+        sp.add_argument("--traces", action="append", metavar="FILE",
+                        help="include runtime usage from OpenTelemetry traces")
+        live_opts(sp)
+
+    a = sub.add_parser("attest", help="write an in-toto attestation of the agent's capabilities "
+                                      "(optionally SSH-signed, DSSE)")
+    release_opts(a)
+    a.add_argument("--subject", action="append", metavar="FILE",
+                   help="also attest this file's SHA-256 (e.g. the HTML report); repeatable")
+    a.add_argument("--sign-key", metavar="KEY", help="SSH private key for ssh-keygen -Y sign")
+    a.add_argument("--predicate-only", action="store_true",
+                   help="print only the predicate, for cosign attest-blob or actions/attest")
+    a.add_argument("-o", "--output")
+    a.set_defaults(func=cmd_attest)
+
+    va = sub.add_parser("verify-attestation", help="check an attestation's signature and that it "
+                                                   "matches the agent configs")
+    va.add_argument("attestation")
+    va.add_argument("paths", nargs="*", help="agent configs / snapshot to recompute the snapshot hash from")
+    va.add_argument("--file", action="append", metavar="FILE",
+                    help="check this attested file's SHA-256 (e.g. the HTML report); repeatable")
+    va.add_argument("--allowed-signers", metavar="FILE", help="ssh-keygen allowed_signers file")
+    va.add_argument("--identity", help="signer identity in allowed_signers (e.g. release@acme.com)")
+    va.add_argument("--skip-signature", action="store_true", help="check contents only")
+    live_opts(va)
+    va.set_defaults(func=cmd_verify_attestation)
+
+    lk = sub.add_parser("lock", help="pin hashes of every tool's description and schema; "
+                                     "--verify alarms when they change (rug pull)")
+    lk.add_argument("paths", nargs="+", help="MCP configs, tool lists, snapshots or directories")
+    lk.add_argument("--verify", metavar="LOCKFILE", help="compare with this lockfile instead of writing one")
+    lk.add_argument("--policy", help="policy file with [[accept]] entries for reviewed changes")
+    lk.add_argument("--fail-on", choices=LEVELS + ["none"],
+                    help="with --verify: exit 1 on a mismatch at or above this level (default: high)")
+    lk.add_argument("-f", "--format", choices=["text", "md", "json"], default="text")
+    lk.add_argument("-o", "--output", help="lockfile to write (default: stdout), or report file")
+    live_opts(lk)
+    lk.set_defaults(func=cmd_lock)
 
     sh = sub.add_parser("shell", help="interactive shell with guided prompts, Tab completion and "
                                       "history (also: capdiff with no arguments in a terminal)")
@@ -318,7 +530,7 @@ def main(argv=None) -> int:
     args = build_parser().parse_args(argv)
     try:
         return args.func(args)
-    except (LoadError, PolicyError, UsageError) as exc:
+    except (LoadError, PolicyError, UsageError, LockError, AttestError) as exc:
         sys.stderr.write(f"capdiff: error: {exc}\n")
         return EXIT_ERROR
 

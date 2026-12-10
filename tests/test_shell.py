@@ -204,3 +204,18 @@ def test_bare_capdiff_without_terminal_keeps_usage_error():
     r = subprocess.run([sys.executable, "-m", "capdiff"], env=env, text=True, input="",
                        capture_output=True, timeout=60)
     assert r.returncode == 2 and "required: command" in r.stderr
+
+
+def test_guided_lock_attest_and_verify(in_examples, tmp_path, capsys):
+    lockf, att = tmp_path / "capdiff.lock", tmp_path / "a.json"
+    s = make_shell(f"v1\nn\n{lockf}\n")
+    s.handle("/lock")
+    assert s.last_code == 0 and '"lockfile_version": 1' in lockf.read_text()
+    s = make_shell(f"v2\n\n\nAcme\n2.0\n\n{att}\n{att}\nv2\n\n")
+    s.handle("/attest")
+    assert s.last_code == 0 and att.is_file()
+    s.handle("/verify-attestation")
+    assert s.last_code == 0
+    assert "Contents: OK" in capsys.readouterr().out
+    s.handle(f"/lock v2 --verify {lockf}")
+    assert s.last_code == 1
