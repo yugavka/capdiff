@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+- `capdiff init`: finds the agent configs in a repository, checks that capdiff can read
+  them, and writes a commented `capdiff.toml` and a pull-request workflow
+  (`.github/workflows/capdiff.yml`). Never overwrites without `--force`; `--dry-run`,
+  `--no-ci`, `--fail-on`. README has a Quickstart.
+- A `git:REF:PATH` on the old side of `diff` (and `report --baseline`) whose PATH did not
+  exist at REF is compared as an empty config, with a note, instead of failing: a pull
+  request that adds an agent config is reviewed in full. The GitHub Action takes several
+  paths joined with commas.
+- Clearer errors: an unknown git revision suggests `fetch-depth: 0`; unknown policy keys
+  are rejected with a suggestion (`ignore_kind` → `ignore_kinds`), as are wrongly typed
+  `ignore_kinds` / `[[accept]]`; malformed tool entries (non-string name, non-object
+  schema) are input errors naming the file, also inside a folder, instead of a traceback.
+  Any unexpected crash exits 2 (never 1, which means a failed gate) and asks for a bug
+  report; `CAPDIFF_DEBUG=1` shows the traceback.
+
 ## 0.8.0: lockfile, attestation, release gate
 
 - Detector gaps closed against blind batch 3 (`bench/blind3`, 139 cases written and

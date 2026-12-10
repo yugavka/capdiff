@@ -70,6 +70,44 @@ pip install "capdiff[yaml]"      # to read YAML configs too
 Latest code from `main`: `pip install git+https://github.com/yugavka/capdiff`. Releases
 are listed in [CHANGELOG.md](CHANGELOG.md).
 
+## Quickstart
+
+In the repository that holds your agent's MCP config:
+
+```bash
+pip install capdiff
+capdiff init                 # finds .mcp.json, .cursor/mcp.json, .vscode/mcp.json, ...
+capdiff inventory .mcp.json  # what the agent can do today, with risk levels
+git add capdiff.toml .github/workflows/capdiff.yml && git commit -m "Add capdiff"
+```
+
+`capdiff init` checks that capdiff can read the configs it found and writes two
+files (it never overwrites existing ones without `--force`):
+
+* `capdiff.toml`: the level that fails a pull request (`fail_on = "high"`), and
+  commented examples for accepting a reviewed change and for standing rules;
+* `.github/workflows/capdiff.yml`: on every pull request, compares the configs
+  with the base branch and fails when a change at or above that level is not
+  accepted. A config that does not exist on the base branch yet counts as empty,
+  so a pull request that adds an agent is reviewed in full.
+
+When a pull request fails, the job summary lists each finding with an `id:`.
+Either change the config, or record the review in `capdiff.toml`:
+
+```toml
+[[accept]]
+id = "tool_added:github/create_issue"
+reason = "the triage bot files issues"
+approved_by = "you@example.com"
+```
+
+Configs that only say how a server is launched give capdiff the package,
+flags, paths, scopes and secrets, but not the tools. To diff tools too, commit
+a snapshot taken with `capdiff snapshot .mcp.json --live -o agent.capdiff.json`
+(`--live` starts the configured servers) and add it to `path:` in the
+workflow. `capdiff init --help` lists the options (`--fail-on`, `--no-ci`,
+`--dry-run`).
+
 ## Commands
 
 ```bash
@@ -512,6 +550,9 @@ jobs:
 ```
 
 `@v0` moves with every 0.x release; pin `@v0.8.0` or a commit SHA to stay put.
+`capdiff init` writes this workflow for you. `path:` takes several files or folders
+joined with commas (`.mcp.json,.cursor/mcp.json`); one that does not exist on the base
+branch is compared as an empty config.
 
 The Markdown report lands in the job summary. To compare live tool lists
 rather than committed files, run `capdiff snapshot --live` in CI and diff it

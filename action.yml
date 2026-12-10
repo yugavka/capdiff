@@ -5,7 +5,7 @@ branding:
   color: orange
 inputs:
   path:
-    description: "Agent config directory or file (MCP config, tool snapshots), relative to the repo root"
+    description: "Agent config directory or file (MCP config, tool snapshots), relative to the repo root; join several with commas. A path missing on the base branch counts as empty."
     required: true
   base-ref:
     description: "Git ref to compare against (default: the pull request base branch)"
@@ -34,6 +34,10 @@ runs:
         git fetch --quiet --depth=1 origin "$BASE" 2>/dev/null || true
         REF="$BASE"
         git rev-parse --verify --quiet "origin/$BASE" >/dev/null && REF="origin/$BASE"
-        ARGS=(diff "git:$REF:$TARGET" "$TARGET" --fail-on "$FAIL_ON" --markdown-summary "$GITHUB_STEP_SUMMARY")
+        # several paths are joined with commas; each one is read at the base revision
+        IFS=',' read -ra PARTS <<< "$TARGET"
+        OLD=""
+        for P in "${PARTS[@]}"; do OLD="${OLD:+$OLD,}git:$REF:$P"; done
+        ARGS=(diff "$OLD" "$TARGET" --fail-on "$FAIL_ON" --markdown-summary "$GITHUB_STEP_SUMMARY")
         [ -n "$POLICY" ] && ARGS+=(--policy "$POLICY")
         capdiff "${ARGS[@]}"

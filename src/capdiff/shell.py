@@ -23,6 +23,7 @@ from . import __version__
 
 # CLI subcommands, in the order shown by /help.
 RUN_COMMANDS = {
+    "init": "set up capdiff.toml and a pull-request workflow in this repository",
     "inventory": "what can this agent do, with risk levels",
     "snapshot": "freeze the current state into one JSON file",
     "diff": "compare two versions and flag capability widening",
@@ -553,6 +554,16 @@ class Shell:
         if fail:
             argv += ["--fail-on-unused", fail]
         self._ask_format(argv)
+        return argv
+
+    def guide_init(self):
+        argv = ["init"]
+        level = self.ask("Fail pull requests on (low/medium/high/critical/none)", "high", kind="choice",
+                         choices=["info", "low", "medium", "high", "critical", "none"])
+        if level and level != "high":
+            argv += ["--fail-on", level]
+        if not self.confirm("Also write a GitHub Actions workflow?", default=True):
+            argv.append("--no-ci")
         return argv
 
     def guide_lock(self):
