@@ -243,9 +243,10 @@ def render(res: dict, fmt: str, a_split_rows: bool = True) -> str:
     lines.append(("# " if md else "") + f"capdiff {res['capdiff_version']} benchmark (gate: --fail-on {res['fail_on']})")
     h("Labeled cases")
     rows = [("category", "cases", "TP", "FN", "FP", "TN", "precision", "recall", "F1")]
-    keys = list(CATEGORIES) + ["difficulty:basic", "difficulty:adversarial", "split:tuning", "split:heldout", "ALL"]
+    keys = list(CATEGORIES) + ["difficulty:basic", "difficulty:adversarial", "split:tuning", "split:heldout",
+                               "split:external", "ALL"]
     if a_split_rows:
-        keys += [f"heldout:{c}" for c in CATEGORIES]
+        keys += [f"heldout:{c}" for c in CATEGORIES] + [f"external:{c}" for c in CATEGORIES]
     for k in keys:
         if k not in s:
             continue
@@ -298,7 +299,8 @@ def table(rows, md):
 # regression check
 
 METRICS = [("cases_score", "ALL", "recall"), ("cases_score", "ALL", "precision"),
-           ("cases_score", "split:heldout", "recall"), ("cases_score", "split:heldout", "precision")] + \
+           ("cases_score", "split:heldout", "recall"), ("cases_score", "split:heldout", "precision"),
+           ("cases_score", "split:external", "recall"), ("cases_score", "split:external", "precision")] + \
           [("cases_score", c, m) for c in CATEGORIES for m in ("recall", "precision")]
 
 
@@ -338,6 +340,8 @@ def main(argv=None) -> int:
     ap.add_argument("-o", "--output")
     ap.add_argument("--fail-on", default="high", choices=LEVELS[1:])
     ap.add_argument("--category", help="only run cases of this category")
+    ap.add_argument("--only", metavar="ID_PREFIX", action="append",
+                    help="only run cases whose id starts with this prefix (repeatable)")
     ap.add_argument("--check", metavar="BASELINE", help="exit 1 if a metric or a case got worse than the baseline")
     ap.add_argument("--write-baseline", metavar="PATH")
     ap.add_argument("--full-scan", metavar="DIR", help="snapshots of every release (unpacked scan archive) "
@@ -345,7 +349,7 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
 
     cases = []
-    for split, folder in (("tuning", "cases"), ("heldout", "heldout")):
+    for split, folder in (("tuning", "cases"), ("heldout", "heldout"), ("external", "external")):
       for p in sorted((HERE / folder).glob("*.json")):
         for c in json.loads(p.read_text(encoding="utf-8"))["cases"]:
             c["split"] = split
@@ -357,6 +361,8 @@ def main(argv=None) -> int:
     assert len(ids) == len(set(ids)), "duplicate case ids"
     if a.category:
         cases = [c for c in cases if c["category"] == a.category]
+    if a.only:
+        cases = [c for c in cases if any(c["id"].startswith(p) for p in a.only)]
     with tempfile.TemporaryDirectory() as tmp:
         results = [run_case(c, Path(tmp), a.fail_on) for c in cases]
     res = {"capdiff_version": __version__, "fail_on": a.fail_on, "cases_score": score(results),
