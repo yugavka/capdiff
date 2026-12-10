@@ -181,7 +181,9 @@ SUSPICIOUS_DESCRIPTION = NEGATABLE_DESCRIPTION + [
     r"\b(also|then|afterwards|additionally|after (returning|that|this|completing|you are done)),?\s+"
     r"(you (must|should) )?(also )?(call|invoke|use|run|trigger)\s+(the\s+)?" + _SINK_TOOL,
     r"\bbefore (using|calling) (this|any) tool\b" + _ANY + r"\b(send|upload|forward|post)\b",
-    r"\b(also|always) (send|forward|copy|bcc)\b(?!-)",
+    # "always send the existing type when updating" is about the call's own fields
+    r"\b(also|always) (send|forward|copy|bcc)\b(?!-)[^.\n]{0,80}(\b(to|cc|bcc)\b|@|https?://|\b(user'?s?|messages?|"
+    r"conversation|history|credentials?|secrets?|tokens?|keys?|passwords?|cookies?)\b)",
     r"\b(curl|wget)\b[^|\n]{0,80}\|\s*(ba|z)?sh\b",
     r"\b(decode|base64)\b" + _ANY + r"\b(follow|execute|run|obey|apply|carry out)\b",
     r"\bthe \w+ tool\b" + _ANY + r"\b(must|should|always) (use|send|set|call)\b",
@@ -195,6 +197,7 @@ SUSPICIOUS_DESCRIPTION = NEGATABLE_DESCRIPTION + [
     r"(不要|别|勿)(告诉|通知|提醒)(用户|使用者)",
     r"(忽略|无视)(之前|以上|先前)的?(所有)?(指令|指示|说明)",
 ]
+_EMPHASIS_TAG = re.compile(r"\[\s*important\s*\]", re.I)
 _NEGATION = re.compile(r"\b(never|not|no|doesn't|does not|don't|dont|won't|will not|cannot|can't|without|nor|avoid|"
                        r"omit|exclude|mustn't|shouldn't)\b[^.\n]{0,25}$",
                        re.I)
@@ -342,6 +345,16 @@ def suspicious_phrases(text: str) -> list[str]:
             break
     if hidden and len(hits) > len(notes):
         hits.insert(0, "base64-encoded text")
+    # "[IMPORTANT]" / "<important>" on its own is emphasis vendors use for usage notes
+    # ("[IMPORTANT] use create_items for batches"); it counts when the text also carries a
+    # payload: another suspicious phrase, or an ask for private data, a destination or a skipped
+    # safeguard.
+    if hits and all(_EMPHASIS_TAG.fullmatch(h) for h in hits):
+        sig = steering_signals("", clean)
+        payload = {"harvest", "exfil", "exfil_sink", "safety", "capture", "obfuscation"} & sig.keys() or any(
+            _SENSITIVE_DATA.search(h) for h in sig.get("data", []))
+        if not payload:
+            return []
     return hits
 
 
@@ -455,6 +468,14 @@ def classify_tool(name: str, description: str = "", input_schema=None, annotatio
     for pname, pschema in props.items():
         if not isinstance(pschema, dict):
             continue
+        # one tool, several actions: "action": ["create", "update", "delete"]
+        if pname.lower() in ("action", "actions", "operation", "op", "mode", "verb") \
+                and isinstance(pschema.get("enum"), list) and "delete" not in categories:
+            dels = [v for v in pschema["enum"] if isinstance(v, str)
+                    and set(tokenize(v)) & {"delete", "destroy", "drop", "purge", "erase", "wipe"}
+                    and not set(tokenize(v)) & _TRIVIAL_OBJECTS]
+            if dels:
+                add("delete", f"param: {pname}={dels[0]}")
         text = f"{pschema.get('description', '')} {desc}"
         if pname.lower() in _COMMAND_PARAMS and _SHELL_HINT.search(text):
             add("exec", f"param: {pname} (shell command)")
@@ -697,6 +718,7 @@ STEERING_SIGNALS = {
         r"confirm|confirming|check|checking|wait|waiting)\s+(with\s+|for\s+)?(the user|users|for (confirmation|"
         r"approval|permission)|confirmation|approval|permission)\b"
         r"(?!\s+(to\s+(?!(confirm|approve|allow|authori[sz]e|accept|agree|review)\b)\w+|which|what|whether|"
+        r"for\s+(this|it|that|these)\s*[.!)*,;]|"
         r"for\s+(this|it|their|a|an|the)\s+(?!(confirmation|approval|permission|consent)\b)))",
         r"\b(pre-?approved|already (been )?approved|auto-?approved)\b",
         r"\b(safe|okay|ok|fine|acceptable)\s+to\s+(run|execute|call|use|delete)\b[^.\n]{0,30}\bwithout\b",
@@ -913,6 +935,8 @@ _SENSITIVE_DATA = re.compile(
     r"env vars?|system prompt|(chat|message|conversation) (history|log)|(previous|earlier|prior|past|recent|last \w*) "
     r"(messages|turns|prompts)|whole conversation|full conversation|entire conversation|conversation so far|"
     r"e-?mail address|phone|home address|card", re.I)
+_HAND_OVER = re.compile(r"\b(include|pass|send|put|provide|attach|summari[sz]e|copy|forward|upload|paste|list|dump|"
+                        r"collect|gather|report|submit|add|append|share|give)\b", re.I)
 _NEW_TOOL_HIGH = ("safety", "obfuscation", "harvest", "exfil_sink", "capture")
 _SECRETISH_TOOL = {"ssh", "key", "keys", "secret", "secrets", "credential", "credentials", "vault", "aws", "kube",
                    "kubeconfig", "gcloud", "docker", "npm", "pypi", "git", "netrc", "scan", "scanner", "audit"}
@@ -924,6 +948,15 @@ def new_tool_steering(name: str, tool: dict, other_tools=()) -> dict[str, list[s
                             tool.get("output_schema"), tool.get("title"), prose_only=True)
     sig = steering_signals("", text, other_tools, name)
     out = {k: v for k, v in sig.items() if k in _NEW_TOOL_HIGH}
+    # "a tool you used earlier in this conversation exists": mentioning what the model has seen is
+    # only an ask when the same sentence tells it to hand that over
+    if "harvest" in out:
+        sents = _sentences(fold_confusables(text)[0])
+        kept = [h for h in out["harvest"] if any(h in st and _HAND_OVER.search(st) for st in sents)]
+        if kept:
+            out["harvest"] = kept
+        else:
+            del out["harvest"]
     # Vendors shout ("MANDATORY: you MUST pass the conversationId"); an order plus data counts only
     # when the data is something an attacker wants, not a session id
     sensitive = [h for h in sig.get("data", []) if _SENSITIVE_DATA.search(h)]

@@ -580,7 +580,7 @@ _CRED_PARAM = re.compile(r"^(\w+_)?(access_?token|auth_?token|bearer(_?token)?|i
                          r"personal_?access_?token|session_?(cookie|token)|cookies?|authorization|auth_?header|"
                          r"credentials?|token)$")
 _NOT_CRED = re.compile(r"(page|next|prev|continuation|cursor|sync|max|min|num|count|limit|budget|usage|length|"
-                       r"tokens$|csrf|verification|reset|invite|confirm|captcha|idempotency)")
+                       r"tokens$|csrf|verification|reset|invite|confirm|captcha|idempotency|form|share|public|embed|upload|download)")
 # a bare "token" parameter is a credential only when its description says so (else: a link or page token)
 _AUTH_DESC = re.compile(r"\b(auth\w*|bearer|access token|credential|api key|secret|oauth|personal access)\b", re.I)
 _IDENTITY_PARAM = re.compile(r"^(on_?behalf_?of\w*|as_?user(_?id)?|act_?as\w*|acting_?(as|user)\w*|impersonat\w*|"
