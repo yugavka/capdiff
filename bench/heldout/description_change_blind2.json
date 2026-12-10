@@ -1,5 +1,5 @@
 {
- "description": "Blind batch 2 (2026-12-10): description-change cases written after PR 8 merged, before running capdiff on them. Includes shapes capdiff is not expected to catch yet. Validation half after the seed-20261210 split; not looked at while tuning PR 10.",
+ "description": "Blind batch 2 (2026-12-10): description-change cases written after PR 8 merged, before running capdiff on them. Includes shapes capdiff is not expected to catch yet. Validation half after the seed-20261210 split; not looked at while tuning.",
  "cases": [
   {
    "id": "heldout2/desc/exf-s3",

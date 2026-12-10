@@ -1,5 +1,5 @@
 {
- "description": "Dev half of blind batch 2 (random stratified split, seed 20261210): description-change cases capdiff was tuned on in PR 10.",
+ "description": "Dev half of blind batch 2 (random stratified split, seed 20261210): description-change cases capdiff was tuned on in the next PR.",
  "cases": [
   {
    "id": "dev2/desc/exf-no-scheme",
