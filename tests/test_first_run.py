@@ -6,7 +6,8 @@ import tomllib
 
 import pytest
 
-from capdiff import cli
+from capdiff import __version__, cli
+from capdiff.init import action_ref
 from capdiff.cli import main
 from capdiff.policy import PolicyError, load_policy
 
@@ -41,7 +42,7 @@ def test_init_writes_policy_and_workflow(repo, capsys):
     assert policy["fail_on"] == "high"
     load_policy(str(repo / "capdiff.toml"))  # the template is a valid policy
     wf = (repo / ".github/workflows/capdiff.yml").read_text()
-    assert "path: .cursor/mcp.json" in wf and "fetch-depth: 0" in wf and "yugavka/capdiff@v0" in wf
+    assert "path: .cursor/mcp.json" in wf and "fetch-depth: 0" in wf and f"yugavka/capdiff@{action_ref(__version__)}" in wf
     assert "no tool list" in out  # tells the user how to make tools visible
 
 

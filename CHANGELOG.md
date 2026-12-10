@@ -2,21 +2,14 @@
 
 ## Unreleased
 
-- First-run fixes from a clean-room run ([FIRST-RUN.md](research/2026-12-adoption-sim/FIRST-RUN.md)):
-  a failed gate ends with a ready-to-paste `[[accept]]` entry; `capdiff init` writes an
-  Action tag that exists (`@v0` on 0.x, the exact tag on a release candidate, `@v1` on 1.x)
-  and marks the snapshot step optional; no dangling colon in the inventory summary.
-- Simulated adoption on 300 public repositories with agent configs
-  ([research/2026-12-adoption-sim](research/2026-12-adoption-sim/RESULTS.md)): `capdiff init`
-  plus every later config commit replayed as a pull request. 0 crashes, 0 id changes on
-  cosmetic commits, `init` finds the config in 97.8% of repositories. Two fixes came from it:
-  a client file with nothing capdiff checks yet (a `.gemini/settings.json` with only a theme)
-  is an empty config instead of an input error, and `capdiff init` looks in subfolders
-  (`plugins/x/.mcp.json`, `examples/claude_desktop_config.json`) when the root has no agent
-  config.
-- GitHub Action outputs: `result` (pass/fail/error), counts by severity and `report-json`;
-  set even when the gate fails or capdiff errors. `capdiff diff --json-report FILE` writes
-  the JSON report next to any `-f` output.
+## 1.0.0rc1: release candidate
+
+The first release candidate for 1.0. The interfaces teams build on are now frozen until
+2.0 (see [docs/STABILITY.md](docs/STABILITY.md)); we are looking for the first teams to run
+it in CI before 1.0.0. `pip install capdiff` keeps installing 0.9.x; get this one with
+`pip install --pre capdiff` or `pip install capdiff==1.0.0rc1`, and in a workflow
+`uses: yugavka/capdiff@v1.0.0rc1`. Feedback: https://github.com/yugavka/capdiff/issues
+
 - Stability contract for 1.x: [docs/STABILITY.md](docs/STABILITY.md) lists what will not
   break before 2.0 (commands and flags, exit codes, finding kinds and ids, policy keys,
   JSON formats, Action inputs and outputs) and what is experimental. Every JSON document now
@@ -31,6 +24,30 @@
   is now `#package`, `endpoint_insecure:...#url#http` is now `#url`. Old ids in `[[accept]]`
   (patterns too) keep working for the whole 1.x line and print a one-line deprecation
   notice on stderr (`capdiff/compat.py`).
+- GitHub Action outputs: `result` (pass/fail/error), counts by severity and `report-json`;
+  set even when the gate fails or capdiff errors. `capdiff diff --json-report FILE` writes
+  the JSON report next to any `-f` output.
+- Simulated adoption on 300 public repositories with agent configs
+  ([research/2026-12-adoption-sim](research/2026-12-adoption-sim/RESULTS.md)): `capdiff init`
+  plus every later config commit replayed as a pull request. 0 crashes, 0 id changes on
+  cosmetic commits, `init` finds the config in 97.8% of repositories. Two fixes came from it:
+  a client file with nothing capdiff checks yet (a `.gemini/settings.json` with only a theme)
+  is an empty config instead of an input error, and `capdiff init` looks in subfolders
+  (`plugins/x/.mcp.json`, `examples/claude_desktop_config.json`) when the root has no agent
+  config.
+- First-run fixes from a clean-room run ([FIRST-RUN.md](research/2026-12-adoption-sim/FIRST-RUN.md)):
+  a failed gate ends with a ready-to-paste `[[accept]]` entry; `capdiff init` writes an
+  Action tag that exists (`@v0` on 0.x, the exact tag on a release candidate, `@v1` on 1.x)
+  and marks the snapshot step optional; no dangling colon in the inventory summary.
+
+Known issues:
+
+- Claude Code `enabledPlugins` and Gemini CLI `autoAccept` are not read yet, so enabling a
+  plugin or switching on auto-accept gives no finding (3 and 1 of 80 real capability changes
+  in the simulation).
+- A server added by package name passes at medium when its tools are unknown; commit a
+  `--live` snapshot to diff tools.
+- `--llm-review`, `attest --predicate-only` and the shell are experimental.
 
 ## 0.9.0: PR comments, more clients, init
 

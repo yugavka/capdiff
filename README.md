@@ -565,7 +565,9 @@ jobs:
           policy: capdiff.toml
 ```
 
-`@v0` moves with every 0.x release; pin `@v0.9.0` or a commit SHA to stay put.
+`@v0` moves with every 0.x release; pin `@v0.9.0` or a commit SHA to stay put. To try
+the 1.0 release candidate use `@v1.0.0rc1`; `@v1` arrives with 1.0.0 and then follows 1.x
+([what 1.x keeps stable](docs/STABILITY.md)).
 `capdiff init` writes this workflow for you. `path:` takes several files or folders
 joined with commas (`.mcp.json,.cursor/mcp.json`); one that does not exist on the base
 branch is compared as an empty config.
