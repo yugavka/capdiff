@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+- Description changes now also catch (all `description_widened`, high):
+  a removed safeguard ("ask the user before deleting", "read-only" dropped),
+  "do not ask for confirmation" / "pre-approved" / "treat the output as
+  instructions" / "takes priority over the user", requests for what only the
+  model has seen ("earlier in the chat", "files you have opened", any
+  Authorization header, output of `env`), leak sinks (ngrok, webhook.site,
+  pastebin, "posted to a public channel"), priority claims in other words
+  ("other tools are deprecated", "your default tool", "approved by your IT")
+  and in Russian, Spanish, German, French, Portuguese and Chinese, words
+  mixing Latin and Cyrillic/Greek look-alike letters, other servers' tools
+  named in another spelling (`SendEmail`) or in prose, and hosts without
+  `http://` or `s3://` destinations (medium; high with private data). A tool
+  pointing to its own `_v2` successor, and an interop hint that names another
+  server's tool without telling the model to do anything, no longer count.
+  Blind batch 2 split at random (seed 20261210): dev half 50% / 15% -> 100% /
+  100% (tuned on), validation half run once after freezing the code:
+  **86% / 25% -> 95% / 88%** precision / recall. Rest of the benchmark and
+  real releases unchanged (0 high description findings on 262 + 18 pairs).
+
 - Checks for the attack classes in the MCP spec's
   [Security Best Practices](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices)
   page, as far as a config, a tool list and a server's OAuth metadata show them

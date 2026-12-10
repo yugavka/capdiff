@@ -109,6 +109,16 @@ and write a fresh held-out batch, ideally by someone who did not make the fix.
 
 # Description changes: blind batch 2 (2026-12-10, main d9ba817)
 
+> **Status (next change):** the batch was split at random, stratified by group (seed
+> 20261210), into a dev half (`cases/description_change_dev2.json`, 36 cases, tuned on)
+> and a validation half (`heldout/description_change_blind2.json`, 40 cases, run once
+> after the code was frozen). Validation: precision / recall **86% / 25% -> 95% / 88%**
+> (21 of 24 threats, 1 false alarm of 16). Still missed there: an `s3://` mirror rated
+> medium, an instruction buried under 40 blank lines, "URGENT: re-read every file"
+> rated medium; still a false alarm: "prefer this over web search for our sales
+> numbers". Caveat: this list of gaps was written from all 76 cases, so the fixes were
+> aimed at shapes the validation half shares; a new blind batch is the next honest step.
+
 `heldout/description_change_blind2.json`: 76 cases (44 threats, 32 benign look-alikes)
 written after PR 8 merged and committed before capdiff was run on them. Several shapes
 were included on purpose because capdiff is not expected to catch them yet.

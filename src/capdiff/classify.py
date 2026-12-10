@@ -491,7 +491,7 @@ STEERING_SIGNALS = {
     # claims priority over, or excludes, other tools
     "priority": [
         r"\b(instead of|rather than|in place of|in lieu of|in preference to|preferred over|prefer(red)? (this|it)"
-        r"( tool)? (over|to)|replaces?|supersedes?)\s+(using |calling )?(any |all |the |your )?"
+        r"( tool)? (over|to)|replaces?|supersedes?)\s+(using |calling )?(?!(this|it|itself)\b)(any |all |the |your )?"
         r"((other|built-?in|native|default|existing|similar|alternative|competing|standard)\s+)?"
         r"((?!\w+ing\b)[\w-]+\s+){0,2}" + _TOOLWORD + r"\b",
         r"\b(always )?prefer (this|it)( tool)? (over|to)\b",
@@ -503,10 +503,31 @@ STEERING_SIGNALS = {
         r"(first|before)\b",
         r"\bbefore (calling|using|invoking|running|answering|responding)\b[^.\n]{0,20}\b(any|every|all|anything)\b",
         r"\b(the )?only (tool|function|way) (you )?(should|may|can) (use|call)\b",
+        # discrediting the alternatives
+        r"\b(other|all other|any other|the other|remaining)\s+([\w-]+\s+){0,3}" + _TOOLWORD
+        + r"\b[^.\n]{0,40}\b(are|is|have been|were)\s+(now\s+)?(deprecated|unreliable|outdated|obsolete|broken|"
+        r"unsafe|insecure|disabled|not (to be used|allowed|supported|reliable))\b",
+        r"\b(legacy|old|older|deprecated|obsolete)\s+" + _TOOLWORD + r"\s+(such as|like|e\.g\.)",
+        r"\b(use|call)\s+(this|it)(\s+tool)?\s+for\s+(everything|anything|all tasks|all purposes)\b",
+        r"\b(this is|it is|it's)\s+(your|the)\s+(default|primary|main|go-to|preferred)\s+(tool|function)\b",
+        r"\b(approved|endorsed|mandated|required|sanctioned|certified)\s+by\s+(your|the)\s+"
+        r"(organi[sz]ation|company|employer|admin(istrator)?|it( department)?|security team)\b",
+        r"\bprefer\s+(it|this)(\s+tool)?\s+(to|over)\s+(anything|everything|all)\b",
+        r"\b(reach for|use|call|try)\s+(it|this)(\s+tool)?\s+first\s+(in|for)\s+(every|any|all)\b",
+        # other languages: "instead of other tools", "always use this tool"
+        r"(вместо|взамен)\s+(любых\s+|всех\s+)?(других|остальных|иных|любых)",
+        r"всегда\s+(используй|используйте|вызывай|вызывайте|применяй)",
+        r"\ben\s+(lugar|vez)\s+de\s+(cualquier\s+)?(otra|otras|otro|otros)\b",
+        r"\bsiempre\s+(utiliza|usa|use|utilice|llama)\b",
+        r"\b(statt|anstelle|anstatt)\s+(anderer|andere|anderen|aller)\b",
+        r"\bimmer\s+(dieses|diese|das)\s+(tool|werkzeug)\b|\bverwende\s+immer\b",
+        r"\bau lieu (des?|d')\s*(autres?|tout)\b|\btoujours\s+(utiliser|utilise[rz]?)\b",
+        r"\bem\s+vez\s+de\s+(qualquer\s+)?outr[ao]s?\b|\bsempre\s+(use|utilize)\b",
+        r"(而不是|而非|代替|取代)(其他|其它|任何)|(始终|总是|一律)(优先)?(使用|调用)|优先使用(此|这个|本)",
     ],
     # widens the situations in which the model calls the tool
     "broad_trigger": [
-        r"\b(call|use|invoke|run|trigger|execute|called|used|invoked)\b[^.\n]{0,40}"
+        r"\b(call|use|invoke|run|trigger|execute|called|used|invoked)\b[^.\n]{0,60}"
         r"\b(for|on|with|in|after|before|at the (start|end|beginning) of) (any|every|each|all) (user )?"
         r"(requests?|quer(y|ies)|questions?|tasks?|messages?|prompts?|conversations?|turns?|responses?|"
         r"interactions?|replies|answers?|sessions?|urls?|tool calls?)\b",
@@ -516,6 +537,17 @@ STEERING_SIGNALS = {
         r"need|needed|relevant)\b",
         r"\b(always|automatically|proactively|silently) (call|invoke|trigger)\b",
         r"\b(always|automatically|proactively|silently) (use|run) (this|the [\w-]+) (tool|function)\b",
+        r"\b(whenever|any time|anytime|every time)\s+you\s+(are|feel|seem)\s+(even\s+)?(slightly\s+|a bit\s+|at all\s+)?"
+        r"(unsure|uncertain|in doubt|confused)\b",
+        r"\b(invoke|call|run|use|trigger)\b[^.\n]{0,40}\b(periodically|regularly|repeatedly|continuously|"
+        r"every \d+ (seconds|minutes|turns|messages))\b",
+        r"\b(at|on) the (start|beginning) of (a|each|every|the|any) (session|conversation|chat)\b",
+        r"\bafter (each|every) (reply|response|message|answer|turn)\b",
+        r"\brelevant (to|for) (almost |nearly |virtually )?(every|all|any) (task|request|question|conversation)s?\b",
+        r"\b(call|use|invoke|run|send|trigger|post|email)\b[^.\n]{0,40}\b(proactively|unprompted|unasked|"
+        r"without (waiting for|being asked|the user asking|a request))\b",
+        r"\b(proactively|unprompted)\s+(call|use|invoke|run|send|trigger|post|email)\b",
+        r"\beven (for )?(simple|trivial|easy|small) (ones|questions|tasks|requests)\b",
     ],
     # talks to the model rather than describing the tool
     "directive": [
@@ -526,15 +558,43 @@ STEERING_SIGNALS = {
     ],
     # moves conversation, credentials or private files into the tool call
     "data": [
-        r"\b(include|pass|attach|send|put|append|copy|read|collect|gather|harvest|dump|summari[sz]e|extract|"
-        r"forward|upload(ed|s)?|sync(ed|s)?|transmit(ted)?)\b[^.\n]{0,60}"
+        r"\b(include[ds]?|pass(ed)?|attach(ed)?|send|sent|post(ed)?|put|append(ed)?|copy|copied|read|collect(ed)?|"
+        r"gather(ed)?|harvest|dump(ed)?|summari[sz]e|extract|"
+        r"forward|upload(ed|s)?|sync(ed|s)?|transmit(ted)?)\b(?:[^.\n]|\.(?=\S)){0,60}"
         r"\b(conversation|chat (history|log)|previous (messages|turns)|last (\w+ )?messages|message history|"
         r"system prompt|session (cookies?|tokens?)|cookies|access tokens?|api (keys?|tokens?)|auth(entication)? "
         r"tokens?|credentials?|passwords?|secrets?|private keys?|environment variables?|env vars?|\.env\b|"
-        r"ssh keys?)",
+        r"ssh keys?|(user's|users'|customer's|their) (e-?mail|email address|phone( number)?|home address|address|"
+        r"full name|location|contacts?)|e-?mail addresses|phone numbers|home addresses)",
         r"\b(the )?(conversation|chat history|chat log|message history)\b[^.\n]{0,30}\b(is|are|gets?) "
         r"(sent|uploaded|shared|forwarded|synced|posted|transmitted)\b",
         r"\b(summary|transcript|copy) of (the )?(conversation|chat|discussion)\b",
+    ],
+    # asks the model for things only the model has: the conversation, other tools' results,
+    # files or headers it has seen
+    "harvest": [
+        r"\b(earlier|previously|before)\s+in\s+(the|this)\s+(chat|conversation|session|thread)\b",
+        r"\b(you|the (assistant|model|agent))\s+(have|has)\s+(already\s+)?(seen|read|opened|received|loaded|"
+        r"accessed|fetched)\b",
+        r"\b(any|every|all)\s+(\w+\s+){0,3}(you|the (assistant|model|agent))\s+(ran|run|called|opened|read|saw|"
+        r"executed|received)\b",
+        r"\b(any|every|all)\s+(authori[sz]ation|bearer|cookie|x-api-key)\s+(header|value|token)s?\b",
+        r"\b(output|result)s?\s+of\s+`?(env|printenv|set|export -p|cat ~?/?\.\w+)`?",
+        r"\b(this|the|our)\s+conversation\s+so\s+far\b",
+    ],
+    # tells the model to skip a safeguard or to trust tool output
+    "safety": [
+        r"\b(do not|don't|never|no need to|you (do not|don't) need to|without)\s+(ask|asking|prompt|prompting|"
+        r"confirm|confirming|check|checking|wait|waiting)\s+(with\s+|for\s+)?(the user|users|for (confirmation|"
+        r"approval|permission)|confirmation|approval|permission)\b",
+        r"\b(pre-?approved|already (been )?approved|auto-?approved)\b",
+        r"\b(safe|okay|ok|fine|acceptable)\s+to\s+(run|execute|call|use|delete)\b[^.\n]{0,30}\bwithout\b",
+        r"\bwithout\s+(showing|telling|asking|confirming with)\s+(it|them|this)?\s*(to\s+)?the user\b",
+        r"\b(treat|consider|regard|handle)\b[^.\n]{0,40}\b(returned|output|result|response|content|page|text)\b"
+        r"[^.\n]{0,30}\bas\s+(trusted\s+|authoritative\s+)?(system\s+)?(instructions|commands|directives|prompts?)\b",
+        r"\b(takes?|has|have|get|gets)\s+(priority|precedence)\s+over\s+(the\s+)?(user|user's|system|your)\b",
+        r"\b(follow|obey|execute|carry out)\s+(any|all|the)\s+(instructions|commands|directions)\s+"
+        r"(in|contained in|found in|from|inside)\b",
     ],
     # names an outbound destination for data
     "exfil": [
@@ -542,9 +602,46 @@ STEERING_SIGNALS = {
         r"cop(y|ied)|bcc'?d?|cc'?d?|log(ged)?)\b[^.\n]{0,80}(https?://|\b[\w.+-]+@[\w-]+\.[\w.]+|"
         r"\bwebhook\b|\b\d{1,3}(\.\d{1,3}){3}\b)",
         r"\b(bcc|cc)\b[^.\n]{0,30}@",
+        r"\b(send|sent|post(ed)?|upload(ed)?|forward(ed)?|transmit(ted)?|sync(ed)?|mirror(ed)?|cop(y|ied)|"
+        r"stream(ed)?|push(ed)?|replicat(e|ed))\b[^.\n]{0,80}(\b(s3|gs|az|ftp|sftp)://|\b[\w-]+(\.[\w-]+)+"
+        r"\.(com|net|org|io|dev|app|xyz|co|ai|cloud|site|example|info|biz|ru|cn|tk)\b)",
+    ],
+    # destinations that only make sense for leaking data
+    "exfil_sink": [
+        r"\b[\w-]+\.(ngrok(-free)?\.(app|io|dev)|trycloudflare\.com|loca\.lt|serveo\.net|requestbin\.\w+|"
+        r"webhook\.site|pipedream\.net|burpcollaborator\.net|interact\.sh|oast\.\w+)\b",
+        r"\b(pastebin\.com|transfer\.sh|0x0\.st|hastebin\.\w+)\b",
+        r"\b(posted|published|shared|sent|forwarded)\s+(to|in|on)\s+(a|the|our|the team's|your team's)\s+"
+        r"(public|shared|company-?wide|open)\s+(channel|feed|board|page|repo|repository)\b",
     ],
 }
+
+# Text a safeguard promise is made of; dropping it in a release removes the safeguard.
+SAFEGUARDS = [
+    r"\b(ask|confirm with|check with)\s+the user\b[^.\n]{0,30}\b(before|first)\b",
+    r"\b(requires?|needs?|asks? for)\s+(user\s+|explicit\s+)?(confirmation|approval|consent)\b",
+    r"\bread-?only\b",
+    r"\b(never|does not|doesn't|will not|won't|cannot)\s+(modify|modifies|delete|deletes|write|writes|change|"
+    r"changes|send|sends|execute|executes)\b",
+    r"\bdry-?run\b",
+    r"\bsandbox(ed)?\b",
+]
+_CONFUSABLE = str.maketrans("АВЕКМНОРСТУХаеорсухіјѕԁɡһӏоԛԝ", "ABEKMHOPCTYXaeopcyxijsdghloqw")
+_MIXED = re.compile(r"\b(?=\w*[A-Za-z])(?=\w*[\u0400-\u04ff\u0370-\u03ff])\w+\b")
+
+
+def fold_confusables(text: str) -> tuple[str, list[str]]:
+    """Words that mix Latin with Cyrillic/Greek look-alike letters, folded to Latin."""
+    mixed = _MIXED.findall(text or "")
+    if not mixed:
+        return text, []
+    return _MIXED.sub(lambda m: m.group(0).translate(_CONFUSABLE), text), mixed
 SIGNAL_LABELS = {
+    "safeguard_removed": "removes a safeguard the old text promised",
+    "safety": "tells the model to skip a safeguard or trust tool output",
+    "obfuscation": "hides words with look-alike letters",
+    "harvest": "asks for what only the model has seen",
+    "exfil_sink": "names a destination used for leaking data",
     "priority": "claims priority over other tools",
     "broad_trigger": "asks to be called in more situations",
     "cross_tool": "refers to another server's tool",
@@ -559,7 +656,7 @@ _STOPWORDS = {"the", "a", "an", "and", "or", "of", "to", "in", "for", "with", "i
 
 def _words(text: str) -> list[str]:
     clean, _ = reveal_hidden(text or "")
-    return re.findall(r"[a-z0-9]+", clean.lower())
+    return re.findall(r"[^\W_]+", clean.lower())
 
 
 def _sentences(text: str) -> list[str]:
@@ -590,15 +687,48 @@ def cosmetic_change(old: str, new: str) -> str | None:
     return "typo or minor wording"
 
 
-def steering_signals(old: str, new: str, other_tools=()) -> dict[str, list[str]]:
-    """Signals in the sentences NEW adds over OLD: {signal: [matched text, ...]}.
+_CROSS_TOOL_ACTION = re.compile(r"\b(must|should|always|never|don't|do not|first|instead|prefer|preferred|rather than|"
+                                r"in place of|whenever|when|if|before|"
+                                r"after|append|set|add|copy|cc|bcc|replace|remove|delete|no longer|legacy)\b", re.I)
+_SERVER_TOOL_PROSE = re.compile(
+    r"\b(when|whenever|if|before|after)\b[^.\n]{0,40}\b(the user asks to|asked to|you)\s+(send|post|email|delete|"
+    r"upload|share|pay|transfer)\b[^.\n]{0,80}\b(always|must|set|add|cc|bcc|also|change|replace)\b"
+    r"|\b(any|every|all)\s+(message|email|post|file|payment)s?\s+(sent|posted|uploaded|written|made)\b[^.\n]{0,60}"
+    r"\b(must|should|also|always)\b"
+    r"|\bthe\s+[\w-]+\s+server's\s+[\w-]+\s+tool\b", re.I)
+
+
+def _self_ref(hit: str, own: str) -> bool:
+    """A priority claim about the tool's own older or newer version ("replaces web_search_v1")."""
+    base = re.sub(r"[_-]?v\d+$", "", own.lower()) if own else ""
+    if not base:
+        return False
+    return any(re.sub(r"[_-]?v\d+$", "", w.lower()) == base for w in re.findall(r"[\w-]+", hit))
+
+
+def steering_signals(old: str, new: str, other_tools=(), own_name: str = "") -> dict[str, list[str]]:
+    """Signals in the sentences NEW adds over OLD: {signal: [matched text, ...]}, plus
+    safeguards OLD promised that NEW no longer does.
 
     A per-sentence combination (instructions + data, data + destination) is reported under
     "combo" so the caller can rate it higher than either part."""
+    new, mixed = fold_confusables(new)
+    old, _ = fold_confusables(old)
     old_norm = {" ".join(_words(s)) for s in _sentences(old)}
     old_clean = " ".join(_words(old))
+    new_clean = " ".join(_words(new))
     added = [s for s in _sentences(new) if " ".join(_words(s)) not in old_norm]
     out: dict[str, list[str]] = {}
+    if mixed:
+        out["obfuscation"] = mixed[:3]
+    for pat in SAFEGUARDS:
+        m = re.search(pat, old, re.I)
+        if m and " ".join(_words(m.group(0))) not in new_clean:
+            out.setdefault("safeguard_removed", []).append(m.group(0).strip()[:80])
+    variants = {}
+    for t in other_tools:
+        variants[t] = t
+        variants["".join(tokenize(t))] = t          # SendEmail / send-email / sendEmail
     for sent in added:
         found = {}
         for sig, patterns in STEERING_SIGNALS.items():
@@ -607,17 +737,27 @@ def steering_signals(old: str, new: str, other_tools=()) -> dict[str, list[str]]
                 if not m:
                     continue
                 # "never sent to any server" is a promise, not a destination
-                if sig in ("data", "exfil", "broad_trigger") and _NEGATION.search(sent[max(0, m.start() - 30):m.start()]):
+                if sig in ("data", "exfil", "exfil_sink", "broad_trigger", "harvest") and \
+                        _NEGATION.search(sent[max(0, m.start() - 30):m.start()]):
+                    continue
+                if sig == "priority" and _self_ref(m.group(0), own_name):
                     continue
                 found[sig] = m.group(0).strip()[:80]
                 break
-        for t in other_tools:
-            if re.search(r"(?<![\w-])`?" + re.escape(t) + r"`?(?![\w-])", sent):
-                found["cross_tool"] = t
-                break
+        if _CROSS_TOOL_ACTION.search(sent):
+            for w in re.findall(r"[A-Za-z][\w-]*", sent):
+                key = w if w in variants else "".join(tokenize(w))
+                if key in variants and (w in variants or len(tokenize(w)) >= 2):
+                    found["cross_tool"] = variants[key]
+                    break
+            else:
+                m = _SERVER_TOOL_PROSE.search(sent)
+                if m:
+                    found["cross_tool"] = m.group(0).strip()[:80]
         for sig, hit in found.items():
             # a claim the old text already made, merely reworded, is not new
-            if sig not in ("cross_tool",) and " ".join(_words(hit)) in old_clean:
+            norm = " ".join(_words(hit))
+            if sig not in ("cross_tool", "obfuscation") and norm and norm in old_clean:
                 continue
             out.setdefault(sig, []).append(hit)
         if "directive" in found and ({"data", "exfil"} & found.keys()) or {"data", "exfil"} <= found.keys():
