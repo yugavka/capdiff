@@ -103,6 +103,7 @@ unrelated JSON files are skipped):
 | Codex config | `config.toml`: `[mcp_servers.*]` (incl. `enabled_tools`/`disabled_tools`, `default_tools_approval_mode`, per-tool `approval_mode`), `sandbox_mode`, `approval_policy`, `sandbox_workspace_write` |
 | Gemini CLI settings | `.gemini/settings.json`: `mcpServers` (`httpUrl`, `trust`, `includeTools`/`excludeTools`), `tools.allowed`/`tools.exclude`, `mcp.allowed`/`mcp.excluded`, `general.defaultApprovalMode` |
 | Git revisions | `git:REF:PATH`, e.g. `git:origin/main:agent/` |
+| OAuth metadata | `<server>.oauth-protected-resource.json` (RFC 9728), `<server>.oauth-authorization-server.json` (RFC 8414); fetched by `snapshot --live` for remote servers |
 
 Tool files attach to the configured server with the same name as the file
 (`tools/github.json` → server `github`), or to the server named by a
@@ -138,6 +139,7 @@ MCP annotations and description into categories: `exec` and `financial`
 | Toxic flow | a release completes untrusted input + private data + exfiltration sink | critical |
 | No confirmation | Gemini `trust: true`, Codex `approval_mode = "approve"`, Cline `autoApprove` | high; critical when the tool runs code or SQL |
 | Literal credential committed | `"GITHUB_TOKEN": "ghp_…"` in `.cursor/mcp.json` | high |
+| [MCP Security Best Practices](docs/mcp-security-best-practices.md) | SSRF targets in OAuth metadata (`169.254.169.254`, private ranges, encoded IPs), `javascript:`/`file:` or shell metacharacters in OAuth URLs, OAuth endpoints moving to another site, PKCE dropped, wildcard redirect URIs, omnibus scopes, a GitHub/Slack/AWS credential sent to a third-party MCP host (token passthrough), tools that take tokens or "act as user" arguments, generic HTTP request tools, SSRF guards switched off, local servers on `0.0.0.0` / without auth / any origin, startup commands that download or exfiltrate, `mcp-remote` and MCP Inspector versions with known CVEs | medium to critical |
 
 **Description changes.** The model reads tool descriptions as instructions, so a
 release can change *when* the model calls a tool without touching its schema (a "rug

@@ -7,7 +7,7 @@ from dataclasses import asdict, dataclass, field
 from difflib import SequenceMatcher
 from urllib.parse import urlparse
 
-from . import flows, hosts
+from . import flows, hosts, mcpsec
 from .classify import (CATEGORIES, SAFETY_TOGGLE, SIGNAL_LABELS, UNSAFE_TOGGLE, cosmetic_change,
                        instruction_text, param_names, param_risk, steering_signals, suspicious_phrases, tokenize)
 from .severity import LEVELS, rank
@@ -256,6 +256,7 @@ def diff_tool(server: str, name: str, old: dict, new: dict, other_tools=()) -> l
 
     out.extend(diff_schema(old.get("input_schema") or {}, new.get("input_schema") or {},
                            server, name))
+    out.extend(mcpsec.tool_findings(server, name, old, new, Finding))
     return out
 
 
@@ -521,18 +522,14 @@ def _diff_server(name: str, old: dict, new: dict, other_tools=()) -> list[Findin
           f"server '{name}' now sends {'credential ' if secret else ''}header {k}",
           f"#header:{k}", None, k)
     for s in sorted(set(new.get("scopes") or []) - set(old.get("scopes") or [])):
-        low = s.lower()
-        if any(w in low for w in ("admin", "write", "delete", "manage", "full", "*", "all")):
-            sev = "critical"
-        elif re.search(r"(read|readonly|view|list)(only)?$|^read", low):
-            sev = "medium"
-        else:
-            sev = "high"
+        sev = mcpsec.scope_severity(s)
         f(sev, "scope_added",
           f"server '{name}' requests new OAuth scope {s!r}", f"#scope:{s}", None, s)
     for s in sorted(set(old.get("scopes") or []) - set(new.get("scopes") or [])):
         f("info", "scope_removed", f"server '{name}' no longer requests scope {s!r}",
           f"#scope:{s}", s, None, widening=False)
+
+    out.extend(mcpsec.diff_server(name, old, new, Finding, is_new_server="security" not in old))
 
     if old.get("tools_known") and new.get("tools_known"):
         otools, ntools = old.get("tools") or {}, new.get("tools") or {}
@@ -606,6 +603,7 @@ def _tool_added(server, name, tool) -> list[Finding]:
         sev = "critical" if w.startswith("suspicious") else "medium"
         out.append(Finding(sev, "tool_warning", server, f"new tool '{name}': {w}", name,
                            "#warning", None, w))
+    out.extend(mcpsec.tool_findings(server, name, None, tool, Finding))
     return out
 
 

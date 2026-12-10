@@ -2,6 +2,41 @@
 
 ## Unreleased
 
+- Checks for the attack classes in the MCP spec's
+  [Security Best Practices](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices)
+  page, as far as a config, a tool list and a server's OAuth metadata show them
+  (coverage table and what stays invisible:
+  [docs/mcp-security-best-practices.md](docs/mcp-security-best-practices.md)):
+  - SSRF: `ssrf_private_target` (OAuth URLs on metadata / private / loopback /
+    wildcard-DNS addresses, encoded IPs decoded), `http_request_tool`,
+    `ssrf_surface` (medium), `ssrf_guard_removed`;
+  - OAuth URLs: `oauth_url_unsafe` (non-http(s) schemes, shell metacharacters),
+    `oauth_url_http`; mix-up: `oauth_endpoint_moved`, `oauth_issuer_mismatch`,
+    `oauth_pkce_weakened`, `oauth_iss_dropped` (medium); confused deputy:
+    `oauth_redirect_uri_unsafe`, `oauth_dcr_enabled` (medium);
+  - token passthrough: `token_passthrough`, `credential_param_added`; state
+    handles: `identity_param_added`, session handles in URLs are now redacted
+    and reported as `hardcoded_secret` (before, they were copied into output);
+  - local servers: `local_server_exposed`, `local_server_auth_disabled`,
+    `dns_rebinding_unprotected`, `server_command_risky`,
+    `known_vulnerable_package` (mcp-remote CVE-2025-6514, MCP Inspector
+    CVE-2025-49596); `endpoint_insecure` now also for new servers and
+    `mcp-remote` URLs;
+  - scopes: `scope_broad`; `scope_added` severity is judged by word, so
+    `calls:read` is no longer critical because it contains "all".
+  - New inputs: OAuth protected-resource / authorization-server metadata files,
+    Gemini CLI `oauth` blocks, `mcp-remote` arguments (`--header`,
+    `--static-oauth-client-metadata`, `--allow-http`). `snapshot --live` fetches
+    a remote server's OAuth metadata without following redirects or fetching
+    server-supplied URLs that fail the SSRF checks.
+  - Benchmark: new `mcp_security` category, written from the page before the
+    checks (49 + 68 cases at the time, now 53 tuning + 69 held-out). capdiff 0.7.0:
+    recall 6%. Now: tuning 100% / 100%, held-out 100% / 98% precision / recall;
+    the first held-out run was 100% / 92% (same author for cases and checks, so
+    not independent). Real releases: 9 new high findings on 262 tuning pairs, all
+    real; 1 on 18 held-out pairs (debatable, labeled real). Other categories
+    unchanged.
+
 - Description changes are graded by meaning. A reworded tool description (or
   title, or parameter description) can change when the model calls a tool with
   no schema change. capdiff now judges the sentences a release added:
