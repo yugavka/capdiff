@@ -18,7 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 INIT = ROOT / "src" / "capdiff" / "__init__.py"
 CHANGELOG = ROOT / "CHANGELOG.md"
-SEMVER = re.compile(r"^\d+\.\d+\.\d+$")
+SEMVER = re.compile(r"^\d+\.\d+\.\d+(rc\d+)?$")
 
 
 def current_version() -> str:
@@ -31,13 +31,20 @@ def section(text: str, version: str) -> str | None:
     return m.group(1).strip() + "\n" if m else None
 
 
+def is_prerelease(v: str) -> bool:
+    return "rc" in v
+
+
 def _key(v: str):
-    return tuple(int(x) for x in v.split("."))
+    """Order versions: 1.0.0rc1 < 1.0.0rc2 < 1.0.0."""
+    m = re.match(r"^(\d+)\.(\d+)\.(\d+)(?:rc(\d+))?$", v)
+    major, minor, patch, rc = m.groups()
+    return (int(major), int(minor), int(patch), int(rc) if rc else float("inf"))
 
 
 def bump(version: str, title: str | None) -> None:
     if not SEMVER.match(version):
-        sys.exit(f"release: '{version}' is not X.Y.Z")
+        sys.exit(f"release: '{version}' is not X.Y.Z or X.Y.ZrcN")
     old = current_version()
     if _key(version) <= _key(old):
         sys.exit(f"release: {version} is not newer than the current {old}")
