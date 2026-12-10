@@ -67,6 +67,7 @@ on:
   pull_request:
 permissions:
   contents: read
+  pull-requests: write    # one summary comment per PR, updated on each push (comment: false turns it off)
 jobs:
   capdiff:
     runs-on: ubuntu-latest
