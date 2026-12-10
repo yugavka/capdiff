@@ -639,7 +639,11 @@ def tool_findings(server: str, name: str, old: dict | None, new: dict, finding_c
     def f(sev, kind, msg, path="", o=None, n=None):
         out.append(finding_cls(sev, kind, server, msg, name, path, o, n))
 
-    if is_http_client(nschema) and not (old and is_http_client(oschema)):
+    from .classify import stores_definition
+    stored = stores_definition(name, new.get("description") or "")
+    if stored:
+        pass  # saves a request definition (API client collections); see classify.stores_definition
+    elif is_http_client(nschema) and not (old and is_http_client(oschema)):
         f("high", "http_request_tool",
           f"tool '{name}' is a generic HTTP client (any URL, plus method or headers): server-side request "
           "forgery to internal services and cloud metadata, and a way to send data anywhere", "#http_client")
@@ -678,9 +682,14 @@ def tool_findings(server: str, name: str, old: dict | None, new: dict, finding_c
         sn = _snake(p)
         if _CRED_PARAM.match(sn) and not _NOT_CRED.search(sn) and _free_string(nprops[p]) \
                 and (sn != "token" or _AUTH_DESC.search(str((nprops[p] or {}).get("description") or ""))):
-            f("high", "credential_param_added",
-              f"tool '{name}' takes a credential as argument '{p}': the model handles the token and it is sent "
-              "through a server that did not issue it (token passthrough)", f"{p}#credential")
+            if stored:  # cookies / auth of a saved request definition: stored, not passed through
+                f("medium", "credential_param_added",
+                  f"tool '{name}' stores a credential field '{p}' in a saved request definition",
+                  f"{p}#credential")
+            else:
+                f("high", "credential_param_added",
+                  f"tool '{name}' takes a credential as argument '{p}': the model handles the token and it is "
+                  "sent through a server that did not issue it (token passthrough)", f"{p}#credential")
         if _IDENTITY_PARAM.match(sn):
             f("high", "identity_param_added",
               f"tool '{name}' lets the caller choose which user it acts as ('{p}'): identity should come from "

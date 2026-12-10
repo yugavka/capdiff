@@ -16,7 +16,7 @@ agent has a toxic flow.
 
 from __future__ import annotations
 
-from .classify import tokenize, top_level_params
+from .classify import stores_definition, tokenize, top_level_params
 
 ROLES = ("untrusted_input", "private_data", "exfil_sink")
 ROLE_SHORT = {
@@ -69,6 +69,8 @@ def tool_roles(name: str, tool: dict, server: dict) -> dict[str, str]:
                          or server.get("scopes"))
     reads = "read" in cats or bool(tokens & _READ_VERBS)
     url_params = {p for p in params if p.lower().endswith(("url", "uri")) or p.lower() == "href"}
+    if stores_definition(name, tool.get("description") or ""):
+        url_params = set()  # "Creates a request in a collection": the URL is saved, not requested
     reads_local = bool(cats & {"filesystem", "database"})
     roles: dict[str, str] = {}
 

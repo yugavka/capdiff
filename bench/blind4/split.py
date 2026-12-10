@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Split blind batch 3 at random, stratified by group, into dev (tuned on) and held-out (run once).
+"""Split blind batch 4 at random, stratified by group, into dev (tuned on) and held-out (run once).
 
 Seed 20261212 was fixed before capdiff was run on the batch.
 """
