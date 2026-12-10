@@ -418,11 +418,21 @@ def normalize_tool(raw: dict) -> tuple[str, dict]:
     name = raw.get("name")
     if not name:
         raise LoadError(f"tool without a name: {str(raw)[:80]}")
+    if not isinstance(name, str):
+        raise LoadError(f"tool name must be a string, got {type(name).__name__}: {str(raw)[:80]}")
     schema = (raw.get("inputSchema") or raw.get("input_schema") or raw.get("parameters")
               or {"type": "object", "properties": {}})
+    if not isinstance(schema, dict):
+        raise LoadError(f"tool '{name}': inputSchema must be a JSON object, got {type(schema).__name__}")
     annotations = raw.get("annotations") or {}
+    if not isinstance(annotations, dict):
+        raise LoadError(f"tool '{name}': annotations must be a JSON object, got {type(annotations).__name__}")
     description = raw.get("description") or ""
+    if not isinstance(description, str):
+        raise LoadError(f"tool '{name}': description must be a string, got {type(description).__name__}")
     output_schema = raw.get("outputSchema") or raw.get("output_schema")
+    if output_schema is not None and not isinstance(output_schema, dict):
+        output_schema = None
     title = raw.get("title") if isinstance(raw.get("title"), str) else None
     tool = {
         "description": description,
@@ -483,7 +493,10 @@ class Inventory:
     def add_tools(self, server: str, tools: list, source: str):
         srv = self.server(server)
         for raw in tools:
-            name, tool = normalize_tool(raw)
+            try:
+                name, tool = normalize_tool(raw)
+            except LoadError as exc:
+                raise MalformedToolList(f"{source}: {exc}") from exc
             srv["tools"][name] = tool
         srv["tools_known"] = True
         self.sources.append(source)
@@ -582,7 +595,24 @@ def _ingest(inv: Inventory, data, path: Path):
     if isinstance(data, list) and all(_looks_like_tool(i) for i in data):
         inv.add_tools(stem, data, source)
         return
-    raise LoadError(f"{path}: not a recognized MCP config, tool list or capdiff inventory")
+    raise LoadError(f"{path}: not a recognized MCP config, tool list or capdiff inventory "
+                    "(expected e.g. {\"mcpServers\": {...}}, {\"servers\": {...}}, {\"tools\": [...]} "
+                    "or a capdiff snapshot; see `Inputs` in the README)")
+
+
+class MalformedToolList(LoadError):
+    """A file that is a tool list but has a broken entry: reported even inside a directory."""
+
+
+class MissingAtRevision(LoadError):
+    """The path did not exist at that git revision (e.g. a config added in this pull request)."""
+
+
+def _git(*args: str, cwd: str | None = None) -> subprocess.CompletedProcess:
+    try:
+        return subprocess.run(["git", *(["-C", cwd] if cwd else []), *args], capture_output=True)
+    except FileNotFoundError as exc:
+        raise LoadError("git:REF:PATH needs git, and git is not installed") from exc
 
 
 def _git_checkout(spec: str) -> tuple[Path, tempfile.TemporaryDirectory]:
@@ -590,18 +620,25 @@ def _git_checkout(spec: str) -> tuple[Path, tempfile.TemporaryDirectory]:
         _, ref, rel = spec.split(":", 2)
     except ValueError as exc:
         raise LoadError(f"bad git spec '{spec}', expected git:REF:PATH") from exc
+    if not ref or not rel:
+        raise LoadError(f"bad git spec '{spec}', expected git:REF:PATH (e.g. git:origin/main:.mcp.json)")
+    top = _git("rev-parse", "--show-toplevel")
+    if top.returncode:
+        raise LoadError(f"{spec}: {os.getcwd()} is not inside a git repository")
+    toplevel = top.stdout.decode().strip()
+    if _git("rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}", cwd=toplevel).returncode:
+        hint = ("; in CI, check out with full history (actions/checkout: fetch-depth: 0) "
+                f"or run `git fetch origin {ref.removeprefix('origin/')}` first")
+        raise LoadError(f"{spec}: unknown git revision '{ref}'{hint}")
+    prefix = os.path.relpath(os.getcwd(), toplevel)
+    full = os.path.normpath(os.path.join(prefix, rel)) if prefix != "." else os.path.normpath(rel)
+    if _git("cat-file", "-e", f"{ref}:{full}", cwd=toplevel).returncode:
+        raise MissingAtRevision(f"{spec}: '{rel}' does not exist at {ref}")
     tmp = tempfile.TemporaryDirectory(prefix="capdiff-")
-    try:
-        toplevel = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True,
-                                  text=True, check=True).stdout.strip()
-        prefix = os.path.relpath(os.getcwd(), toplevel)
-        full = os.path.normpath(os.path.join(prefix, rel)) if prefix != "." else os.path.normpath(rel)
-        proc = subprocess.run(["git", "-C", toplevel, "archive", "--format=tar", ref, "--", full],
-                              capture_output=True, check=True)
-    except subprocess.CalledProcessError as exc:
+    proc = _git("archive", "--format=tar", ref, "--", full, cwd=toplevel)
+    if proc.returncode:
         tmp.cleanup()
-        msg = exc.stderr.decode() if isinstance(exc.stderr, bytes) else exc.stderr
-        raise LoadError(f"{spec}: git failed: {(msg or '').strip()}") from exc
+        raise LoadError(f"{spec}: git failed: {proc.stderr.decode(errors='replace').strip()}")
     tar_path = Path(tmp.name) / "snapshot.tar"
     tar_path.write_bytes(proc.stdout)
     with tarfile.open(tar_path) as tar:
@@ -609,14 +646,25 @@ def _git_checkout(spec: str) -> tuple[Path, tempfile.TemporaryDirectory]:
     return Path(tmp.name) / "tree" / full, tmp
 
 
-def load(paths: list[str]) -> dict:
-    """Load one or more paths into a single normalized inventory dict."""
+def load(paths: list[str], missing_ok: bool = False, notes: list[str] | None = None) -> dict:
+    """Load one or more paths into a single normalized inventory dict.
+
+    With ``missing_ok``, a ``git:REF:PATH`` whose PATH did not exist at REF counts as an empty
+    config (the base side of a pull request that adds the config); a note goes to ``notes``.
+    """
     inv = Inventory()
     temps = []
     try:
         for spec in paths:
             if spec.startswith("git:"):
-                path, tmp = _git_checkout(spec)
+                try:
+                    path, tmp = _git_checkout(spec)
+                except MissingAtRevision as exc:
+                    if not missing_ok:
+                        raise
+                    if notes is not None:
+                        notes.append(f"{exc}; compared as an empty config (everything in it is new)")
+                    continue
                 temps.append(tmp)
             else:
                 path = Path(spec)
@@ -633,6 +681,8 @@ def load(paths: list[str]) -> dict:
                 try:
                     _ingest(inv, data, f)
                     recognized += 1
+                except MalformedToolList:
+                    raise
                 except LoadError:
                     if not path.is_dir():
                         raise

@@ -10,6 +10,7 @@ from pathlib import Path
 
 from . import __version__
 from .diff import diff_inventories
+from .init import InitError, cmd_init
 from .loader import LoadError, _iter_files, _read_structured, is_hidden, load, normalize_tool
 from .policy import PolicyError, apply_policy, load_policy
 from .report import (diff_json, diff_markdown, diff_text, inventory_markdown, inventory_text)
@@ -106,7 +107,10 @@ def cmd_diff(args) -> int:
     fail_on = args.fail_on or policy.get("fail_on") or "high"
     old_paths = [p.strip() for p in args.old.split(",")]
     new_paths = [p.strip() for p in args.new.split(",")]
-    old, new = load(old_paths), load(new_paths)
+    notes: list[str] = []
+    old, new = load(old_paths, missing_ok=True, notes=notes), load(new_paths)
+    for note in notes:
+        print(f"capdiff: note: {note}", file=sys.stderr)
     findings = diff_inventories(old, new, policy.get("rule"))
     if getattr(args, "llm_review", False):
         from .diff import Finding
@@ -149,7 +153,10 @@ def _release(args):
     baseline, base_paths = None, []
     if args.baseline:
         base_paths = [p.strip() for p in args.baseline.split(",")]
-        baseline = load(base_paths)
+        notes: list[str] = []
+        baseline = load(base_paths, missing_ok=True, notes=notes)
+        for note in notes:
+            print(f"capdiff: note: {note}", file=sys.stderr)
         active, accepted = apply_policy(diff_inventories(baseline, current, policy.get("rule")), policy)
     else:
         active, accepted = apply_policy(check(current, policy.get("rule") or [], Finding), policy)
@@ -525,6 +532,19 @@ def build_parser() -> argparse.ArgumentParser:
     live_opts(lk)
     lk.set_defaults(func=cmd_lock)
 
+    it = sub.add_parser("init", help="set up capdiff in this repository: capdiff.toml and a GitHub "
+                                     "Actions workflow that checks every pull request",
+                        description="Finds the agent configs in the current folder and writes "
+                                    "capdiff.toml and .github/workflows/capdiff.yml. Existing files "
+                                    "are left alone unless --force.")
+    it.add_argument("paths", nargs="*", help="agent configs or folders to check (default: detected)")
+    it.add_argument("--fail-on", choices=LEVELS + ["none"], default="high",
+                    help="level that fails a pull request (default: high)")
+    it.add_argument("--no-ci", action="store_true", help="do not write the GitHub Actions workflow")
+    it.add_argument("--force", action="store_true", help="overwrite existing files")
+    it.add_argument("--dry-run", action="store_true", help="print what would be written")
+    it.set_defaults(func=cmd_init)
+
     sh = sub.add_parser("shell", help="interactive shell with guided prompts, Tab completion and "
                                       "history (also: capdiff with no arguments in a terminal)")
     sh.set_defaults(func=cmd_shell)
@@ -542,8 +562,21 @@ def main(argv=None) -> int:
     args = build_parser().parse_args(argv)
     try:
         return args.func(args)
-    except (LoadError, PolicyError, UsageError, LockError, AttestError) as exc:
+    except (LoadError, PolicyError, UsageError, LockError, AttestError, InitError) as exc:
         sys.stderr.write(f"capdiff: error: {exc}\n")
+        return EXIT_ERROR
+    except KeyboardInterrupt:
+        sys.stderr.write("capdiff: interrupted\n")
+        return 130
+    except BrokenPipeError:  # `capdiff inventory ... | head`
+        return EXIT_OK
+    except Exception as exc:  # never let a crash look like a failed gate (exit 1)
+        if os.environ.get("CAPDIFF_DEBUG"):
+            raise
+        sys.stderr.write(
+            f"capdiff: internal error: {type(exc).__name__}: {exc}\n"
+            "This is a bug in capdiff, not in your config. Re-run with CAPDIFF_DEBUG=1 for the "
+            "traceback and report it at https://github.com/yugavka/capdiff/issues\n")
         return EXIT_ERROR
 
 
