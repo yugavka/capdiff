@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.8.0: lockfile, attestation, release gate
+
 - Detector gaps closed against blind batch 3 (`bench/blind3`, 139 cases written and
   committed before capdiff ran on them, split at random into dev and held-out halves):
   version pins that still move (`@1`, `@1.x`, `@next`, Docker `:stable`/`:edge`/`:main`/

@@ -63,12 +63,12 @@ Result: FAIL (9 change(s) at or above 'high' need review)
 ## Install
 
 ```bash
-pip install git+https://github.com/yugavka/capdiff        # PyPI release coming
-pip install "capdiff[yaml] @ git+https://github.com/yugavka/capdiff"   # to read YAML configs too
+pip install capdiff              # or: pipx install capdiff
+pip install "capdiff[yaml]"      # to read YAML configs too
 ```
 
-Once released on PyPI: `pip install capdiff` (or `pipx install capdiff`). Releases are
-listed in [CHANGELOG.md](CHANGELOG.md).
+Latest code from `main`: `pip install git+https://github.com/yugavka/capdiff`. Releases
+are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## Commands
 
@@ -504,15 +504,14 @@ jobs:
         with: { fetch-depth: 0 }
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - uses: yugavka/capdiff@main      # no release tags yet: pin a commit SHA in production
+      - uses: yugavka/capdiff@v0        # or a full tag (@v0.8.0) or commit SHA in production
         with:
           path: agent/
           fail-on: high
           policy: capdiff.toml
 ```
 
-After the first tagged release, use `yugavka/capdiff@v0` (moves with every 0.x
-release) or a full tag such as `@v0.8.0`.
+`@v0` moves with every 0.x release; pin `@v0.8.0` or a commit SHA to stay put.
 
 The Markdown report lands in the job summary. To compare live tool lists
 rather than committed files, run `capdiff snapshot --live` in CI and diff it
@@ -525,7 +524,7 @@ Stop a widening before it is even committed. In `.pre-commit-config.yaml`:
 ```yaml
 repos:
   - repo: https://github.com/yugavka/capdiff
-    rev: v0.8.0            # first tagged release; `pre-commit autoupdate` keeps it current
+    rev: v0.8.0            # `pre-commit autoupdate` keeps it current
     hooks:
       - id: capdiff
         # args: [--fail-on, medium, --policy, capdiff.toml]
