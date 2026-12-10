@@ -23,7 +23,7 @@ runs:
   using: composite
   steps:
     - shell: bash
-      run: pip install --quiet "${{ github.action_path }}"
+      run: python3 -m pip install --quiet --disable-pip-version-check "${{ github.action_path }}"
     - shell: bash
       env:
         BASE: ${{ inputs.base-ref || github.base_ref || 'HEAD~1' }}

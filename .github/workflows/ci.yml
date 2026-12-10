@@ -20,3 +20,8 @@ jobs:
           python bench/run.py -f md -o bench-results.md
           cat bench-results.md >> "$GITHUB_STEP_SUMMARY"
           python bench/run.py --check bench/baseline.json > /dev/null
+      - name: Package builds and its metadata renders on PyPI
+        run: |
+          pip install build twine
+          python -m build
+          twine check --strict dist/*
