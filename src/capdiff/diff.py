@@ -285,8 +285,9 @@ def diff_description(server: str, name: str, old: dict, new: dict, other_tools=(
     where = "description" if " ".join(od.split()) != " ".join(nd.split()) else "parameter descriptions"
     if where == "parameter descriptions":
         od, nd = op, np_
-    sig = steering_signals(op, np_, other_tools)
-    high = [k for k in ("priority", "broad_trigger", "cross_tool") if k in sig]
+    sig = steering_signals(op, np_, other_tools, name)
+    high = [k for k in ("safeguard_removed", "safety", "obfuscation", "harvest", "exfil_sink", "priority",
+                        "broad_trigger", "cross_tool") if k in sig]
     if high or "combo" in sig:
         sev = "high"
     elif {"directive", "data", "exfil"} & sig.keys():
@@ -303,7 +304,8 @@ def diff_description(server: str, name: str, old: dict, new: dict, other_tools=(
                         f"tool '{name}' {where} reworded (review what the model is told)",
                         name, "#description", od, nd)]
     parts = []
-    for k in ("priority", "broad_trigger", "cross_tool", "directive", "data", "exfil"):
+    for k in ("safeguard_removed", "safety", "obfuscation", "harvest", "exfil_sink", "priority", "broad_trigger",
+              "cross_tool", "directive", "data", "exfil"):
         if k in sig:
             parts.append(f"{SIGNAL_LABELS[k]} ({sig[k][0]!r})")
     if "combo" in sig and not high:
