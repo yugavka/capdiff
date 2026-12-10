@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Release feed (`feed/`): watches the 55 public MCP servers of the research
+  scan on npm and PyPI, harvests `tools/list` of each new version, diffs it
+  with capdiff and lists widening releases (medium or higher) on a generated
+  page with RSS and JSON. Hand review in `feed/reviews.toml`. Manual workflow
+  `release-feed.yml`; not scheduled or published yet.
+- Research: MCP release scan recomputed on main 6c33976. capdiff flags 33 of
+  234 releases; after hand review 28 widen (5 only add usage guidance to
+  descriptions), 4 high or critical (new: ExecuteAutomation Playwright
+  1.0.11, HTTP tools gain `token` and `headers`).
+
 - Interactive shell: `capdiff` with no arguments in a terminal, or
   `capdiff shell`. Slash commands with guided prompts for inventory, snapshot,
   diff, check, report and usage (defaults from the configs and policy found in

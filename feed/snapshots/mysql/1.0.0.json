@@ -1,0 +1,18 @@
+{
+ "server": "mysql",
+ "package": "@benborla29/mcp-server-mysql@1.0.0",
+ "tools": [
+  {
+   "name": "mysql_query",
+   "description": "Run a read-only MySQL query",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "sql": {
+      "type": "string"
+     }
+    }
+   }
+  }
+ ]
+}

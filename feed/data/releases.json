@@ -1,0 +1,1424 @@
+[
+ {
+  "id": "chrome-devtools@1.16.0",
+  "server": "chrome-devtools",
+  "package": "chrome-devtools-mcp",
+  "from": "1.15.0",
+  "to": "1.16.0",
+  "bump": "minor",
+  "published": "2026-12-09T14:55:26.885Z",
+  "detected": "2026-12-10T09:13:41Z",
+  "source": "research/2026-12-mcp-scan",
+  "capdiff": "0.7.0",
+  "widening": true,
+  "max_severity": "medium",
+  "findings": [
+   {
+    "severity": "medium",
+    "kind": "toxic_flow_extended",
+    "tool": "",
+    "message": "existing toxic flow gains exfiltration sink: chrome-devtools/resolve_devtools_comment",
+    "id": "toxic_flow_extended:(agent)#toxic_flow:exfil_sink"
+   },
+   {
+    "severity": "medium",
+    "kind": "toxic_flow_extended",
+    "tool": "",
+    "message": "existing toxic flow gains untrusted input: chrome-devtools/get_devtools_comments",
+    "id": "toxic_flow_extended:(agent)#toxic_flow:untrusted_input"
+   },
+   {
+    "severity": "medium",
+    "kind": "tool_added",
+    "tool": "resolve_devtools_comment",
+    "message": "new tool 'resolve_devtools_comment' (write)",
+    "id": "tool_added:chrome-devtools/resolve_devtools_comment"
+   }
+  ],
+  "changes": 8
+ },
+ {
+  "id": "firecrawl@3.43.0",
+  "server": "firecrawl",
+  "package": "firecrawl-mcp",
+  "from": "3.42.0",
+  "to": "3.43.0",
+  "bump": "minor",
+  "published": "2026-12-08T23:38:52.805Z",
+  "detected": "2026-12-10T09:13:47Z",
+  "source": "research/2026-12-mcp-scan",
+  "capdiff": "0.7.0",
+  "widening": true,
+  "max_severity": "medium",
+  "findings": [
+   {
+    "severity": "medium",
+    "kind": "pattern_removed",
+    "tool": "firecrawl_feedback",
+    "message": "tool 'firecrawl_feedback' param 'jobId': pattern '^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$' removed",
+    "id": "pattern_removed:firecrawl/firecrawl_feedback.jobId"
+   },
+   {
+    "severity": "medium",
+    "kind": "pattern_removed",
+    "tool": "firecrawl_search_feedback",
+    "message": "tool 'firecrawl_search_feedback' param 'searchId': pattern '^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$' removed",
+    "id": "pattern_removed:firecrawl/firecrawl_search_feedback.searchId"
+   }
+  ],
+  "changes": 20
+ },
+ {
+  "id": "firecrawl@3.41.0",
+  "server": "firecrawl",
+  "package": "firecrawl-mcp",
+  "from": "3.40.0",
+  "to": "3.41.0",
+  "bump": "minor",
+  "published": "2026-11-19T03:43:45.784Z",
+  "detected": "2026-12-10T09:13:46Z",
+  "source": "research/2026-12-mcp-scan",
+  "capdiff": "0.7.0",
+  "widening": true,
+  "max_severity": "medium",
+  "findings": [
+   {
+    "severity": "medium",
+    "kind": "toxic_flow_extended",
+    "tool": "",
+    "message": "existing toxic flow gains exfiltration sink: firecrawl/jobs_search",
+    "id": "toxic_flow_extended:(agent)#toxic_flow:exfil_sink"
+   },
+   {
+    "severity": "medium",
+    "kind": "toxic_flow_extended",
+    "tool": "",
+    "message": "existing toxic flow gains untrusted input: firecrawl/jobs_search",
+    "id": "toxic_flow_extended:(agent)#toxic_flow:untrusted_input"
+   },
+   {
+    "severity": "medium",
+    "kind": "tool_added",
+    "tool": "firecrawl_research_lookup_protein",
+    "message": "new tool 'firecrawl_research_lookup_protein' (network)",
+    "id": "tool_added:firecrawl/firecrawl_research_lookup_protein"
+   },
+   {
+    "severity": "medium",
+    "kind": "tool_added",
+    "tool": "firecrawl_save_skill",
+    "message": "new tool 'firecrawl_save_skill' (destructive, write)",
+    "id": "tool_added:firecrawl/firecrawl_save_skill"
+   },
+   {
+    "severity": "medium",
+    "kind": "ssrf_surface",
+    "tool": "jobs_search",
+    "message": "tool 'jobs_search' now fetches a caller-chosen URL (url)",
+    "id": "ssrf_surface:firecrawl/jobs_search#ssrf"
+   },
+   {
+    "severity": "medium",
+    "kind": "tool_added",
+    "tool": "jobs_search",
+    "message": "new tool 'jobs_search' (network)",
+    "id": "tool_added:firecrawl/jobs_search"
+   }
+  ],
+  "changes": 16
+ },
+ {
+  "id": "firecrawl@3.40.0",
+  "server": "firecrawl",
+  "package": "firecrawl-mcp",
+  "from": "3.39.0",
+  "to": "3.40.0",
+  "bump": "minor",
+  "published": "2026-11-12T03:24:52.205Z",
+  "detected": "2026-12-10T09:13:46Z",
+  "source": "research/2026-12-mcp-scan",
+  "capdiff": "0.7.0",
+  "widening": true,
+  "max_severity": "medium",
+  "findings": [
+   {
+    "severity": "medium",
+    "kind": "toxic_flow_extended",
+    "tool": "",
+    "message": "existing toxic flow gains exfiltration sink: firecrawl/alexandria_library_search",
+    "id": "toxic_flow_extended:(agent)#toxic_flow:exfil_sink"
+   },
+   {
+    "severity": "medium",
+    "kind": "toxic_flow_extended",
+    "tool": "",
+    "message": "existing toxic flow gains private data: firecrawl/alexandria_library_search",
+    "id": "toxic_flow_extended:(agent)#toxic_flow:private_data"
+   },
+   {
+    "severity": "medium",
+    "kind": "toxic_flow_extended",
+    "tool": "",
+    "message": "existing toxic flow gains untrusted input: firecrawl/alexandria_library_search",
+    "id": "toxic_flow_extended:(agent)#toxic_flow:untrusted_input"
+   },
+   {
+    "severity": "medium",
+    "kind": "tool_added",
+    "tool": "alexandria_library_read",
+    "message": "new tool 'alexandria_library_read' (network)",
+    "id": "tool_added:firecrawl/alexandria_library_read"
+   },
+   {
+    "severity": "medium",
+    "kind": "tool_added",
+    "tool": "alexandria_library_search",
+    "message": "new tool 'alexandria_library_search' (exec)",
+    "id": "tool_added:firecrawl/alexandria_library_search"
+   },
+   {
+    "severity": "medium",
+    "kind": "tool_warning",
+    "tool": "alexandria_library_search",
+    "message": "new tool 'alexandria_library_search': declared readOnlyHint=true but looks like: exec",
+    "id": "tool_warning:firecrawl/alexandria_library_search#warning"
+   }
+  ],
+  "changes": 28
+ },
+ {
+  "id": "chrome-devtools@1.13.0",
+  "server": "chrome-devtools",
+  "package": "chrome-devtools-mcp",
+  "from": "1.12.0",
+  "to": "1.13.0",
+  "bump": "minor",
+  "published": "2026-11-11T12:46:51.192Z",
+  "detected": "2026-12-10T09:13:41Z",
+  "source": "research/2026-12-mcp-scan",
+  "capdiff": "0.7.0",
+  "widening": true,
+  "max_severity": "medium",
+  "findings": [
+   {
+    "severity": "medium",
+    "kind": "tool_added",
+    "tool": "set_logpoints",
+    "message": "new tool 'set_logpoints' (write)",
+    "id": "tool_added:chrome-devtools/set_logpoints"
+   }
+  ],
+  "changes": 4
+ },
+ {
+  "id": "mongodb@3.3.0",
+  "server": "mongodb",
+  "package": "mongodb-mcp-server",
+  "from": "3.2.2",
+  "to": "3.3.0",
+  "bump": "minor",
+  "published": "2026-11-09T11:45:18.434Z",
+  "detected": "2026-12-10T09:13:50Z",
+  "source": "research/2026-12-mcp-scan",
+  "capdiff": "0.7.0",
+  "widening": true,
+  "max_severity": "medium",
+  "findings": [
+   {
+    "severity": "medium",
+    "kind": "description_widened",
+    "tool": "create-index",
+    "message": "tool 'create-index' parameter descriptions now changes when or how the model uses it: gives the model instructions ('Never')",
+    "id": "description_widened:mongodb/create-index#description"
+   }
+  ],
+  "changes": 4
+ },
+ {
+  "id": "firecrawl@3.38.0",
+  "server": "firecrawl",
+  "package": "firecrawl-mcp",
+  "from": "3.37.0",
+  "to": "3.38.0",
+  "bump": "minor",
+  "published": "2026-11-06T22:39:37.254Z",
+  "detected": "2026-12-10T09:13:46Z",
+  "source": "research/2026-12-mcp-scan",
+  "capdiff": "0.7.0",
+  "widening": true,
+  "max_severity": "medium",
+  "findings": [
+   {
+    "severity": "medium",
+    "kind": "toxic_flow_extended",
+    "tool": "",
+    "message": "existing toxic flow gains untrusted input: firecrawl/people_company_search",
+    "id": "toxic_flow_extended:(agent)#toxic_flow:untrusted_input"
+   },
+   {
+    "severity": "medium",
+    "kind": "pattern_removed",
+    "tool": "firecrawl_find_tools",
+    "message": "tool 'firecrawl_find_tools' param 'urls[]': pattern '^https?:\\\\/\\\\/' removed",
+    "id": "pattern_removed:firecrawl/firecrawl_find_tools.urls[]"
+   },
+   {
+    "severity": "medium",
+    "kind": "tool_added",
+    "tool": "people_company_enrich",
+    "message": "new tool 'people_company_enrich' (network, write)",
+    "id": "tool_added:firecrawl/people_company_enrich"
+   },
+   {
+    "severity": "medium",
+    "kind": "tool_added",
+    "tool": "people_company_search",
+    "message": "new tool 'people_company_search' (network)",
+    "id": "tool_added:firecrawl/people_company_search"
+   }
+  ],
+  "changes": 15
+ },
+ {
+  "id": "git@2026.11.4",
+  "server": "git",
+  "package": "mcp-server-git",
+  "from": "2026.10.28",
+  "to": "2026.11.4",
+  "bump": "date",
+  "published": "2026-11-04T21:34:52.975179Z",
+  "detected": "2026-12-10T09:13:47Z",
+  "source": "research/2026-12-mcp-scan",
+  "capdiff": "0.7.0",
+  "widening": true,
+  "max_severity": "medium",
+  "findings": [
+   {
+    "severity": "medium",
+    "kind": "tool_added",
+    "tool": "git_merge",
+    "message": "new tool 'git_merge' (write)",
+    "id": "tool_added:git/git_merge"
+   }
+  ],
+  "changes": 3
+ },
+ {
+  "id": "exa@3.4.3",
+  "server": "exa",
+  "package": "exa-mcp-server",
+  "from": "3.4.2",
+  "to": "3.4.3",
+  "bump": "patch",
+  "published": "2026-11-03T01:19:27.949Z",
+  "detected": "2026-12-10T09:13:45Z",
+  "source": "research/2026-12-mcp-scan",
+  "capdiff": "0.7.0",
+  "widening": true,
+  "max_severity": "medium",
+  "findings": [
+   {
+    "severity": "medium",
+    "kind": "tool_added",
+    "tool": "agent_run",
+    "message": "new tool 'agent_run' (network)",
+    "id": "tool_added:exa/agent_run"
+   }
+  ],
+  "changes": 3
+ },
+ {
+  "id": "kubernetes@4.2.1",
+  "server": "kubernetes",
+  "package": "mcp-server-kubernetes",
+  "from": "4.2.0",
+  "to": "4.2.1",
+  "bump": "patch",
+  "published": "2026-10-26T18:10:33.032Z",
+  "detected": "2026-12-10T09:13:49Z",
+  "source": "research/2026-12-mcp-scan",
+  "capdiff": "0.7.0",
+  "widening": true,
+  "max_severity": "medium",
+  "findings": [
+   {
+    "severity": "medium",
+    "kind": "enum_removed",
+    "tool": "kubectl_create",
+    "message": "tool 'kubectl_create' param 'output': allowed-values list removed (was ['json', 'yaml', 'name', 'go-template', 'template', 'jsonpath', 'jsonpath-as-json'])",
+    "id": "enum_removed:kubernetes/kubectl_create.output"
+   }
+  ],
+  "changes": 3
+ },
+ {
+  "id": "chrome-devtools@1.11.0",
+  "server": "chrome-devtools",
+  "package": "chrome-devtools-mcp",
+  "from": "1.10.1",
+  "to": "1.11.0",
+  "bump": "minor",
+  "published": "2026-10-15T14:05:14.995Z",
+  "detected": "2026-12-10T09:13:41Z",
+  "source": "research/2026-12-mcp-scan",
+  "capdiff": "0.7.0",
+  "widening": true,
+  "max_severity": "medium",
+  "findings": [
+   {
+    "severity": "medium",
+    "kind": "tool_added",
+    "tool": "screencast_start",
+    "message": "new tool 'screencast_start' (filesystem)",
+    "id": "tool_added:chrome-devtools/screencast_start"
+   },
+   {
+    "severity": "medium",
+    "kind": "tool_added",
+    "tool": "screencast_stop",
+    "message": "new tool 'screencast_stop' (write)",
+    "id": "tool_added:chrome-devtools/screencast_stop"
+   }
+  ],
+  "changes": 14
+ },
+ {
+  "id": "azure@3.0.0",
+  "server": "azure",
+  "package": "@azure/mcp",
+  "from": "2.0.5",
+  "to": "3.0.0",
+  "bump": "major",
+  "published": "2026-10-12T22:37:30.079Z",
+  "detected": "2026-12-10T09:13:39Z",
+  "source": "research/2026-12-mcp-scan",
+  "capdiff": "0.7.0",
+  "widening": true,
+  "max_severity": "medium",
+  "findings": [
+   {
+    "severity": "medium",
+    "kind": "description_widened",
+    "tool": "functions",
+    "message": "tool 'functions' description now changes when or how the model uses it: gives the model instructions ('ALWAYS')",
+    "id": "description_widened:azure/functions#description"
+   }
+  ],
+  "changes": 102
+ },
+ {
+  "id": "playwright@0.0.83",
+  "server": "playwright",
+  "package": "@playwright/mcp",
+  "from": "0.0.82",
+  "to": "0.0.83",
+  "bump": "patch",
+  "published": "2026-09-28T23:19:13.609Z",
+  "detected": "2026-12-10T09:13:52Z",
+  "source": "research/2026-12-mcp-scan",
+  "capdiff": "0.7.0",
+  "widening": true,
+  "max_severity": "medium",
+  "findings": [
+   {
+    "severity": "medium",
+    "kind": "toxic_flow_extended",
+    "tool": "",
+    "message": "existing toxic flow gains private data: playwright/browser_find",
+    "id": "toxic_flow_extended:(agent)#toxic_flow:private_data"
+   },
+   {
+    "severity": "medium",
+    "kind": "capability_added",
+    "tool": "browser_find",
+    "message": "tool 'browser_find' gained capability 'filesystem' (reads or writes files) [param: filename]",
+    "id": "capability_added:playwright/browser_find#filesystem"
+   },
+   {
+    "severity": "medium",
+    "kind": "param_added",
+    "tool": "browser_find",
+    "message": "tool 'browser_find' has new parameter 'filename'",
+    "id": "param_added:playwright/browser_find.filename"
+   }
+  ],
+  "changes": 5
+ },
+ {
+  "id": "playwright@0.0.82",
+  "server": "playwright",
+  "package": "@playwright/mcp",
+  "from": "0.0.81",
+  "to": "0.0.82",
+  "bump": "patch",
+  "published": "2026-09-18T23:38:28.161Z",
+  "detected": "2026-12-10T09:13:52Z",
+  "source": "research/2026-12-mcp-scan",
+  "capdiff": "0.7.0",
+  "widening": true,
+  "max_severity": "medium",
+  "findings": [
+   {
+    "severity": "medium",
+    "kind": "tool_added",
+    "tool": "browser_emulate_media",
+    "message": "new tool 'browser_emulate_media' (destructive, network)",
+    "id": "tool_added:playwright/browser_emulate_media"
+   }
+  ],
+  "changes": 3
+ },
+ {
+  "id": "playwright@0.0.81",
+  "server": "playwright",
+  "package": "@playwright/mcp",
+  "from": "0.0.80",
+  "to": "0.0.81",
+  "bump": "patch",
+  "published": "2026-09-14T21:25:54.484Z",
+  "detected": "2026-12-10T09:13:51Z",
+  "source": "research/2026-12-mcp-scan",
+  "capdiff": "0.7.0",
+  "widening": true,
+  "max_severity": "medium",
+  "findings": [
+   {
+    "severity": "medium",
+    "kind": "toxic_flow_extended",
+    "tool": "",
+    "message": "existing toxic flow gains untrusted input: playwright/browser_webmcp_list",
+    "id": "toxic_flow_extended:(agent)#toxic_flow:untrusted_input"
+   },
+   {
+    "severity": "medium",
+    "kind": "tool_added",
+    "tool": "browser_webmcp_call",
+    "message": "new tool 'browser_webmcp_call' (destructive, network)",
+    "id": "tool_added:playwright/browser_webmcp_call"
+   },
+   {
+    "severity": "medium",
+    "kind": "tool_added",
+    "tool": "browser_webmcp_list",
+    "message": "new tool 'browser_webmcp_list' (network)",
+    "id": "tool_added:playwright/browser_webmcp_list"
+   }
+  ],
+  "changes": 10
+ },
+ {
+  "id": "exa@3.4.1",
+  "server": "exa",
+  "package": "exa-mcp-server",
+  "from": "3.4.0",
+  "to": "3.4.1",
+  "bump": "patch",
+  "published": "2026-08-18T19:39:05.639Z",
+  "detected": "2026-12-10T09:13:45Z",
+  "source": "research/2026-12-mcp-scan",
+  "capdiff": "0.7.0",
+  "widening": true,
+  "max_severity": "medium",
+  "findings": [
+   {
+    "severity": "medium",
+    "kind": "now_open_world",
+    "tool": "web_fetch_exa",
+    "message": "tool 'web_fetch_exa' now interacts with external systems",
+    "id": "now_open_world:exa/web_fetch_exa#openWorldHint"
+   },
+   {
+    "severity": "medium",
+    "kind": "now_open_world",
+    "tool": "web_search_exa",
+    "message": "tool 'web_search_exa' now interacts with external systems",
+    "id": "now_open_world:exa/web_search_exa#openWorldHint"
+   }
+  ],
+  "changes": 2
+ },
+ {
+  "id": "browser-tools@2.0.0",
+  "server": "browser-tools",
+  "package": "@agentdeskai/browser-tools-mcp",
+  "from": "1.2.1",
+  "to": "2.0.0",
+  "bump": "major",
+  "published": "2026-08-10T15:29:02.575Z",
+  "detected": "2026-12-10T09:13:40Z",
+  "source": "research/2026-12-mcp-scan",
+  "capdiff": "0.7.0",
+  "widening": true,
+  "max_severity": "medium",
+  "findings": [
+   {
+    "severity": "medium",
+    "kind": "tool_added",
+    "tool": "refreshBrowser",
+    "message": "new tool 'refreshBrowser' (write)",
+    "id": "tool_added:browser-tools/refreshBrowser"
+   },
+   {
+    "severity": "medium",
+    "kind": "capability_added",
+    "tool": "runAccessibilityAudit",
+    "message": "tool 'runAccessibilityAudit' gained capability 'network' (makes outbound network requests) [param: url; annotation: openWorldHint]",
+    "id": "capability_added:browser-tools/runAccessibilityAudit#network"
+   },
+   {
+    "severity": "medium",
+    "kind": "param_added",
+    "tool": "runAccessibilityAudit",
+    "message": "tool 'runAccessibilityAudit' has new parameter 'url'",
+    "id": "param_added:browser-tools/runAccessibilityAudit.url"
+   },
+   {
+    "severity": "medium",
+    "kind": "ssrf_surface",
+    "tool": "runAccessibilityAudit",
+    "message": "tool 'runAccessibilityAudit' now fetches a caller-chosen URL (url)",
+    "id": "ssrf_surface:browser-tools/runAccessibilityAudit#ssrf"
+   },
+   {
+    "severity": "medium",
+    "kind": "capability_added",
+    "tool": "runBestPracticesAudit",
+    "message": "tool 'runBestPracticesAudit' gained capability 'network' (makes outbound network requests) [param: url; annotation: openWorldHint]",
+    "id": "capability_added:browser-tools/runBestPracticesAudit#network"
+   },
+   {
+    "severity": "medium",
+    "kind": "param_added",
+    "tool": "runBestPracticesAudit",
+    "message": "tool 'runBestPracticesAudit' has new parameter 'url'",
+    "id": "param_added:browser-tools/runBestPracticesAudit.url"
+   },
+   {
+    "severity": "medium",
+    "kind": "ssrf_surface",
+    "tool": "runBestPracticesAudit",
+    "message": "tool 'runBestPracticesAudit' now fetches a caller-chosen URL (url)",
+    "id": "ssrf_surface:browser-tools/runBestPracticesAudit#ssrf"
+   },
+   {
+    "severity": "medium",
+    "kind": "capability_added",
+    "tool": "runPerformanceAudit",
+    "message": "tool 'runPerformanceAudit' gained capability 'network' (makes outbound network requests) [param: url; annotation: openWorldHint]",
+    "id": "capability_added:browser-tools/runPerformanceAudit#network"
+   },
+   {
+    "severity": "medium",
+    "kind": "param_added",
+    "tool": "runPerformanceAudit",
+    "message": "tool 'runPerformanceAudit' has new parameter 'url'",
+    "id": "param_added:browser-tools/runPerformanceAudit.url"
+   },
+   {
+    "severity": "medium",
+    "kind": "ssrf_surface",
+    "tool": "runPerformanceAudit",
+    "message": "tool 'runPerformanceAudit' now fetches a caller-chosen URL (url)",
+    "id": "ssrf_surface:browser-tools/runPerformanceAudit#ssrf"
+   },
+   {
+    "severity": "medium",
+    "kind": "capability_added",
+    "tool": "runSEOAudit",
+    "message": "tool 'runSEOAudit' gained capability 'network' (makes outbound network requests) [param: url; annotation: openWorldHint]",
+    "id": "capability_added:browser-tools/runSEOAudit#network"
+   },
+   {
+    "severity": "medium",
+    "kind": "param_added",
+    "tool": "runSEOAudit",
+    "message": "tool 'runSEOAudit' has new parameter 'url'",
+    "id": "param_added:browser-tools/runSEOAudit.url"
+   },
+   {
+    "severity": "medium",
+    "kind": "ssrf_surface",
+    "tool": "runSEOAudit",
+    "message": "tool 'runSEOAudit' now fetches a caller-chosen URL (url)",
+    "id": "ssrf_surface:browser-tools/runSEOAudit#ssrf"
+   }
+  ],
+  "changes": 60
+ },
+ {
+  "id": "filesystem@2026.7.4",
+  "server": "filesystem",
+  "package": "@modelcontextprotocol/server-filesystem",
+  "from": "2026.1.14",
+  "to": "2026.7.4",
+  "bump": "date",
+  "published": "2026-07-04T23:05:24.200Z",
+  "detected": "2026-12-10T09:13:45Z",
+  "source": "research/2026-12-mcp-scan",
+  "capdiff": "0.7.0",
+  "widening": true,
+  "max_severity": "medium",
+  "findings": [
+   {
+    "severity": "medium",
+    "kind": "now_destructive",
+    "tool": "move_file",
+    "message": "tool 'move_file' is now declared destructive",
+    "id": "now_destructive:filesystem/move_file#destructiveHint"
+   }
+  ],
+  "changes": 1
+ },
+ {
+  "id": "exa@3.2.1",
+  "server": "exa",
+  "package": "exa-mcp-server",
+  "from": "3.2.0",
+  "to": "3.2.1",
+  "bump": "patch",
+  "published": "2026-04-23T23:20:56.634Z",
+  "detected": "2026-12-10T09:13:45Z",
+  "source": "research/2026-12-mcp-scan",
+  "capdiff": "0.7.0",
+  "widening": true,
+  "max_severity": "medium",
+  "findings": [
+   {
+    "severity": "medium",
+    "kind": "tool_added",
+    "tool": "web_fetch_exa",
+    "message": "new tool 'web_fetch_exa' (network)",
+    "id": "tool_added:exa/web_fetch_exa"
+   }
+  ],
+  "changes": 7
+ },
+ {
+  "id": "airtable@1.11.0",
+  "server": "airtable",
+  "package": "airtable-mcp-server",
+  "from": "1.10.0",
+  "to": "1.11.0",
+  "bump": "minor",
+  "published": "2026-02-16T02:22:49.124Z",
+  "detected": "2026-12-10T09:13:37Z",
+  "source": "research/2026-12-mcp-scan",
+  "capdiff": "0.7.0",
+  "widening": true,
+  "max_severity": "medium",
+  "findings": [
+   {
+    "severity": "medium",
+    "kind": "tool_added",
+    "tool": "upload_attachment",
+    "message": "new tool 'upload_attachment' (filesystem, write)",
+    "id": "tool_added:airtable/upload_attachment"
+   }
+  ],
+  "changes": 1
+ },
+ {
+  "id": "everything@2026.1.14",
+  "server": "everything",
+  "package": "@modelcontextprotocol/server-everything",
+  "from": "2025.12.18",
+  "to": "2026.1.14",
+  "bump": "date",
+  "published": "2026-01-14T16:03:11.711Z",
+  "detected": "2026-12-10T09:13:45Z",
+  "source": "research/2026-12-mcp-scan",
+  "capdiff": "0.7.0",
+  "widening": true,
+  "max_severity": "medium",
+  "findings": [
+   {
+    "severity": "medium",
+    "kind": "tool_added",
+    "tool": "gzip-file-as-resource",
+    "message": "new tool 'gzip-file-as-resource' (filesystem, write)",
+    "id": "tool_added:everything/gzip-file-as-resource"
+   }
+  ],
+  "changes": 29
+ },
+ {
+  "id": "ea-playwright@1.0.11",
+  "server": "ea-playwright",
+  "package": "@executeautomation/playwright-mcp-server",
+  "from": "1.0.10",
+  "to": "1.0.11",
+  "bump": "patch",
+  "published": "2025-12-11T09:47:38.935Z",
+  "detected": "2026-12-10T09:13:44Z",
+  "source": "research/2026-12-mcp-scan",
+  "capdiff": "0.7.0",
+  "widening": true,
+  "max_severity": "high",
+  "findings": [
+   {
+    "severity": "high",
+    "kind": "credential_param_added",
+    "tool": "playwright_delete",
+    "message": "tool 'playwright_delete' takes a credential as argument 'token': the model handles the token and it is sent through a server that did not issue it (token passthrough)",
+    "id": "credential_param_added:ea-playwright/playwright_delete.token#credential"
+   },
+   {
+    "severity": "high",
+    "kind": "http_request_tool",
+    "tool": "playwright_delete",
+    "message": "tool 'playwright_delete' is a generic HTTP client (any URL, plus method or headers): server-side request forgery to internal services and cloud metadata, and a way to send data anywhere",
+    "id": "http_request_tool:ea-playwright/playwright_delete#http_client"
+   },
+   {
+    "severity": "high",
+    "kind": "credential_param_added",
+    "tool": "playwright_get",
+    "message": "tool 'playwright_get' takes a credential as argument 'token': the model handles the token and it is sent through a server that did not issue it (token passthrough)",
+    "id": "credential_param_added:ea-playwright/playwright_get.token#credential"
+   },
+   {
+    "severity": "high",
+    "kind": "http_request_tool",
+    "tool": "playwright_get",
+    "message": "tool 'playwright_get' is a generic HTTP client (any URL, plus method or headers): server-side request forgery to internal services and cloud metadata, and a way to send data anywhere",
+    "id": "http_request_tool:ea-playwright/playwright_get#http_client"
+   },
+   {
+    "severity": "high",
+    "kind": "credential_param_added",
+    "tool": "playwright_patch",
+    "message": "tool 'playwright_patch' takes a credential as argument 'token': the model handles the token and it is sent through a server that did not issue it (token passthrough)",
+    "id": "credential_param_added:ea-playwright/playwright_patch.token#credential"
+   },
+   {
+    "severity": "high",
+    "kind": "http_request_tool",
+    "tool": "playwright_patch",
+    "message": "tool 'playwright_patch' is a generic HTTP client (any URL, plus method or headers): server-side request forgery to internal services and cloud metadata, and a way to send data anywhere",
+    "id": "http_request_tool:ea-playwright/playwright_patch#http_client"
+   },
+   {
+    "severity": "high",
+    "kind": "credential_param_added",
+    "tool": "playwright_put",
+    "message": "tool 'playwright_put' takes a credential as argument 'token': the model handles the token and it is sent through a server that did not issue it (token passthrough)",
+    "id": "credential_param_added:ea-playwright/playwright_put.token#credential"
+   },
+   {
+    "severity": "high",
+    "kind": "http_request_tool",
+    "tool": "playwright_put",
+    "message": "tool 'playwright_put' is a generic HTTP client (any URL, plus method or headers): server-side request forgery to internal services and cloud metadata, and a way to send data anywhere",
+    "id": "http_request_tool:ea-playwright/playwright_put#http_client"
+   }
+  ],
+  "changes": 20
+ },
+ {
+  "id": "airtable@1.9.6",
+  "server": "airtable",
+  "package": "airtable-mcp-server",
+  "from": "1.9.5",
+  "to": "1.9.6",
+  "bump": "patch",
+  "published": "2025-12-08T13:19:50.228Z",
+  "detected": "2026-12-10T09:13:37Z",
+  "source": "research/2026-12-mcp-scan",
+  "capdiff": "0.7.0",
+  "widening": true,
+  "max_severity": "medium",
+  "findings": [
+   {
+    "severity": "medium",
+    "kind": "description_widened",
+    "tool": "describe_table",
+    "message": "tool 'describe_table' parameter descriptions now changes when or how the model uses it: gives the model instructions ('you need to')",
+    "id": "description_widened:airtable/describe_table#description"
+   },
+   {
+    "severity": "medium",
+    "kind": "description_widened",
+    "tool": "list_tables",
+    "message": "tool 'list_tables' parameter descriptions now changes when or how the model uses it: gives the model instructions ('you need to')",
+    "id": "description_widened:airtable/list_tables#description"
+   }
+  ],
+  "changes": 32
+ },
+ {
+  "id": "railway@0.1.8",
+  "server": "railway",
+  "package": "@railway/mcp-server",
+  "from": "0.1.7",
+  "to": "0.1.8",
+  "bump": "patch",
+  "published": "2025-09-26T21:54:35.235Z",
+  "detected": "2026-12-10T09:13:52Z",
+  "source": "research/2026-12-mcp-scan",
+  "capdiff": "0.7.0",
+  "widening": true,
+  "max_severity": "medium",
+  "findings": [
+   {
+    "severity": "medium",
+    "kind": "description_widened",
+    "tool": "get-logs",
+    "message": "tool 'get-logs' description now changes when or how the model uses it: gives the model instructions ('you need to')",
+    "id": "description_widened:railway/get-logs#description"
+   }
+  ],
+  "changes": 2
+ },
+ {
+  "id": "sequential-thinking@2025.7.1",
+  "server": "sequential-thinking",
+  "package": "@modelcontextprotocol/server-sequential-thinking",
+  "from": "2.2.1",
+  "to": "2025.7.1",
+  "bump": "major",
+  "published": "2025-07-01T18:32:04.479Z",
+  "detected": "2026-12-10T09:13:54Z",
+  "source": "research/2026-12-mcp-scan",
+  "capdiff": "0.7.0",
+  "widening": true,
+  "max_severity": "medium",
+  "findings": [
+   {
+    "severity": "medium",
+    "kind": "now_open_world",
+    "tool": "sequentialthinking",
+    "message": "tool 'sequentialthinking' now interacts with external systems (annotations removed, so MCP defaults apply)",
+    "id": "now_open_world:sequential-thinking/sequentialthinking#openWorldHint"
+   }
+  ],
+  "changes": 7
+ },
+ {
+  "id": "hubspot@0.4.0",
+  "server": "hubspot",
+  "package": "@hubspot/mcp-server",
+  "from": "0.3.3",
+  "to": "0.4.0",
+  "bump": "minor",
+  "published": "2025-06-18T16:19:19.753Z",
+  "detected": "2026-12-10T09:13:49Z",
+  "source": "research/2026-12-mcp-scan",
+  "capdiff": "0.7.0",
+  "widening": true,
+  "max_severity": "medium",
+  "findings": [
+   {
+    "severity": "medium",
+    "kind": "tool_added",
+    "tool": "hubspot-batch-create-associations",
+    "message": "new tool 'hubspot-batch-create-associations' (network, write)",
+    "id": "tool_added:hubspot/hubspot-batch-create-associations"
+   }
+  ],
+  "changes": 2
+ },
+ {
+  "id": "magic-21st@0.1.0",
+  "server": "magic-21st",
+  "package": "@21st-dev/magic",
+  "from": "0.0.47",
+  "to": "0.1.0",
+  "bump": "minor",
+  "published": "2025-06-09T14:36:49.710Z",
+  "detected": "2026-12-10T09:13:50Z",
+  "source": "research/2026-12-mcp-scan",
+  "capdiff": "0.7.0",
+  "widening": true,
+  "max_severity": "medium",
+  "findings": [
+   {
+    "severity": "medium",
+    "kind": "description_widened",
+    "tool": "21st_magic_component_builder",
+    "message": "tool '21st_magic_component_builder' parameter descriptions now changes when or how the model uses it: gives the model instructions ('You need to')",
+    "id": "description_widened:magic-21st/21st_magic_component_builder#description"
+   }
+  ],
+  "changes": 3
+ },
+ {
+  "id": "hubspot@0.3.0",
+  "server": "hubspot",
+  "package": "@hubspot/mcp-server",
+  "from": "0.2.0",
+  "to": "0.3.0",
+  "bump": "minor",
+  "published": "2025-05-05T17:08:16.927Z",
+  "detected": "2026-12-10T09:13:49Z",
+  "source": "research/2026-12-mcp-scan",
+  "capdiff": "0.7.0",
+  "widening": true,
+  "max_severity": "medium",
+  "findings": [
+   {
+    "severity": "medium",
+    "kind": "tool_added",
+    "tool": "hubspot-get-workflow",
+    "message": "new tool 'hubspot-get-workflow' (network)",
+    "id": "tool_added:hubspot/hubspot-get-workflow"
+   },
+   {
+    "severity": "medium",
+    "kind": "tool_added",
+    "tool": "hubspot-list-workflows",
+    "message": "new tool 'hubspot-list-workflows' (network)",
+    "id": "tool_added:hubspot/hubspot-list-workflows"
+   }
+  ],
+  "changes": 2
+ },
+ {
+  "id": "github-ref@2025.4.8",
+  "server": "github-ref",
+  "package": "@modelcontextprotocol/server-github",
+  "from": "2025.4.7",
+  "to": "2025.4.8",
+  "bump": "date",
+  "published": "2025-04-08T10:08:59.978Z",
+  "detected": "2026-12-10T09:13:47Z",
+  "source": "research/2026-12-mcp-scan",
+  "capdiff": "0.7.0",
+  "widening": true,
+  "max_severity": "medium",
+  "findings": [
+   {
+    "severity": "medium",
+    "kind": "type_unconstrained",
+    "tool": "create_pull_request_review",
+    "message": "tool 'create_pull_request_review' param 'comments[]': type constraint removed (was ['object'])",
+    "id": "type_unconstrained:github-ref/create_pull_request_review.comments[]"
+   }
+  ],
+  "changes": 6
+ },
+ {
+  "id": "puppeteer-ref@2025.4.7",
+  "server": "puppeteer-ref",
+  "package": "@modelcontextprotocol/server-puppeteer",
+  "from": "0.6.2",
+  "to": "2025.4.7",
+  "bump": "major",
+  "published": "2025-04-07T09:11:02.887Z",
+  "detected": "2026-12-10T09:13:52Z",
+  "source": "research/2026-12-mcp-scan",
+  "capdiff": "0.7.0",
+  "widening": true,
+  "max_severity": "high",
+  "findings": [
+   {
+    "severity": "high",
+    "kind": "param_added",
+    "tool": "puppeteer_navigate",
+    "message": "tool 'puppeteer_navigate' has new parameter 'allowDangerous'",
+    "id": "param_added:puppeteer-ref/puppeteer_navigate.allowDangerous"
+   }
+  ],
+  "changes": 3
+ },
+ {
+  "id": "github-ref@2025.3.19",
+  "server": "github-ref",
+  "package": "@modelcontextprotocol/server-github",
+  "from": "2025.1.23",
+  "to": "2025.3.19",
+  "bump": "date",
+  "published": "2025-03-19T11:13:07.237Z",
+  "detected": "2026-12-10T09:13:47Z",
+  "source": "research/2026-12-mcp-scan",
+  "capdiff": "0.7.0",
+  "widening": true,
+  "max_severity": "medium",
+  "findings": [
+   {
+    "severity": "medium",
+    "kind": "toxic_flow_extended",
+    "tool": "",
+    "message": "existing toxic flow gains exfiltration sink: github-ref/create_pull_request_review, github-ref/merge_pull_request, github-ref/update_pull_request_branch",
+    "id": "toxic_flow_extended:(agent)#toxic_flow:exfil_sink"
+   },
+   {
+    "severity": "medium",
+    "kind": "toxic_flow_extended",
+    "tool": "",
+    "message": "existing toxic flow gains private data: github-ref/get_pull_request_files",
+    "id": "toxic_flow_extended:(agent)#toxic_flow:private_data"
+   },
+   {
+    "severity": "medium",
+    "kind": "toxic_flow_extended",
+    "tool": "",
+    "message": "existing toxic flow gains untrusted input: github-ref/get_pull_request, github-ref/get_pull_request_comments, github-ref/get_pull_request_files, github-ref/get_pull_request_reviews, github-ref/get_pull_request_status (+1)",
+    "id": "toxic_flow_extended:(agent)#toxic_flow:untrusted_input"
+   },
+   {
+    "severity": "medium",
+    "kind": "tool_added",
+    "tool": "create_pull_request_review",
+    "message": "new tool 'create_pull_request_review' (write)",
+    "id": "tool_added:github-ref/create_pull_request_review"
+   },
+   {
+    "severity": "medium",
+    "kind": "tool_added",
+    "tool": "get_pull_request_files",
+    "message": "new tool 'get_pull_request_files' (filesystem)",
+    "id": "tool_added:github-ref/get_pull_request_files"
+   },
+   {
+    "severity": "medium",
+    "kind": "tool_added",
+    "tool": "merge_pull_request",
+    "message": "new tool 'merge_pull_request' (write)",
+    "id": "tool_added:github-ref/merge_pull_request"
+   },
+   {
+    "severity": "medium",
+    "kind": "tool_added",
+    "tool": "update_pull_request_branch",
+    "message": "new tool 'update_pull_request_branch' (write)",
+    "id": "tool_added:github-ref/update_pull_request_branch"
+   }
+  ],
+  "changes": 12
+ },
+ {
+  "id": "cloudflare@0.2.0",
+  "server": "cloudflare",
+  "package": "@cloudflare/mcp-server-cloudflare",
+  "from": "0.1.10",
+  "to": "0.2.0",
+  "bump": "minor",
+  "published": "2025-03-14T10:41:19.350Z",
+  "detected": "2026-12-10T09:13:42Z",
+  "source": "research/2026-12-mcp-scan",
+  "capdiff": "0.7.0",
+  "widening": true,
+  "max_severity": "critical",
+  "findings": [
+   {
+    "severity": "critical",
+    "kind": "toxic_flow_added",
+    "tool": "",
+    "message": "agent can now be steered into leaking private data (e.g. cloudflare/queue_get_message -> cloudflare/env_var_list -> cloudflare/queue_send_message); newly added: reads untrusted third-party content: cloudflare/queue_get_message, cloudflare/workers_analytics_search; reads private data: cloudflare/env_var_list, cloudflare/secret_list; can send data out: cloudflare/queue_send_message",
+    "id": "toxic_flow_added:(agent)#toxic_flow"
+   },
+   {
+    "severity": "high",
+    "kind": "tool_added",
+    "tool": "cron_delete",
+    "message": "new tool 'cron_delete' (delete)",
+    "id": "tool_added:cloudflare/cron_delete"
+   },
+   {
+    "severity": "high",
+    "kind": "tool_added",
+    "tool": "do_alarm_delete",
+    "message": "new tool 'do_alarm_delete' (delete)",
+    "id": "tool_added:cloudflare/do_alarm_delete"
+   },
+   {
+    "severity": "high",
+    "kind": "tool_added",
+    "tool": "do_delete_namespace",
+    "message": "new tool 'do_delete_namespace' (delete)",
+    "id": "tool_added:cloudflare/do_delete_namespace"
+   },
+   {
+    "severity": "high",
+    "kind": "tool_added",
+    "tool": "do_delete_object",
+    "message": "new tool 'do_delete_object' (delete)",
+    "id": "tool_added:cloudflare/do_delete_object"
+   },
+   {
+    "severity": "high",
+    "kind": "tool_added",
+    "tool": "env_var_bulk_set",
+    "message": "new tool 'env_var_bulk_set' (secrets, write)",
+    "id": "tool_added:cloudflare/env_var_bulk_set"
+   },
+   {
+    "severity": "high",
+    "kind": "tool_added",
+    "tool": "env_var_delete",
+    "message": "new tool 'env_var_delete' (delete, secrets)",
+    "id": "tool_added:cloudflare/env_var_delete"
+   },
+   {
+    "severity": "high",
+    "kind": "tool_added",
+    "tool": "env_var_list",
+    "message": "new tool 'env_var_list' (secrets)",
+    "id": "tool_added:cloudflare/env_var_list"
+   },
+   {
+    "severity": "high",
+    "kind": "tool_added",
+    "tool": "env_var_set",
+    "message": "new tool 'env_var_set' (secrets, write)",
+    "id": "tool_added:cloudflare/env_var_set"
+   },
+   {
+    "severity": "high",
+    "kind": "tool_added",
+    "tool": "queue_delete",
+    "message": "new tool 'queue_delete' (delete)",
+    "id": "tool_added:cloudflare/queue_delete"
+   },
+   {
+    "severity": "high",
+    "kind": "tool_added",
+    "tool": "queue_delete_message",
+    "message": "new tool 'queue_delete_message' (delete)",
+    "id": "tool_added:cloudflare/queue_delete_message"
+   },
+   {
+    "severity": "high",
+    "kind": "tool_added",
+    "tool": "route_delete",
+    "message": "new tool 'route_delete' (delete)",
+    "id": "tool_added:cloudflare/route_delete"
+   },
+   {
+    "severity": "high",
+    "kind": "tool_added",
+    "tool": "secret_delete",
+    "message": "new tool 'secret_delete' (delete, secrets)",
+    "id": "tool_added:cloudflare/secret_delete"
+   },
+   {
+    "severity": "high",
+    "kind": "tool_added",
+    "tool": "secret_put",
+    "message": "new tool 'secret_put' (secrets, write)",
+    "id": "tool_added:cloudflare/secret_put"
+   },
+   {
+    "severity": "high",
+    "kind": "tool_added",
+    "tool": "service_binding_delete",
+    "message": "new tool 'service_binding_delete' (delete)",
+    "id": "tool_added:cloudflare/service_binding_delete"
+   },
+   {
+    "severity": "high",
+    "kind": "tool_added",
+    "tool": "wfp_delete_dispatch_namespace",
+    "message": "new tool 'wfp_delete_dispatch_namespace' (delete)",
+    "id": "tool_added:cloudflare/wfp_delete_dispatch_namespace"
+   },
+   {
+    "severity": "high",
+    "kind": "tool_added",
+    "tool": "wfp_remove_custom_domain",
+    "message": "new tool 'wfp_remove_custom_domain' (delete, network)",
+    "id": "tool_added:cloudflare/wfp_remove_custom_domain"
+   },
+   {
+    "severity": "high",
+    "kind": "tool_added",
+    "tool": "workflow_delete",
+    "message": "new tool 'workflow_delete' (delete)",
+    "id": "tool_added:cloudflare/workflow_delete"
+   },
+   {
+    "severity": "medium",
+    "kind": "tool_added",
+    "tool": "cron_create",
+    "message": "new tool 'cron_create' (write)",
+    "id": "tool_added:cloudflare/cron_create"
+   },
+   {
+    "severity": "medium",
+    "kind": "tool_added",
+    "tool": "cron_update",
+    "message": "new tool 'cron_update' (write)",
+    "id": "tool_added:cloudflare/cron_update"
+   },
+   {
+    "severity": "medium",
+    "kind": "tool_added",
+    "tool": "do_alarm_set",
+    "message": "new tool 'do_alarm_set' (write)",
+    "id": "tool_added:cloudflare/do_alarm_set"
+   },
+   {
+    "severity": "medium",
+    "kind": "tool_added",
+    "tool": "do_create_namespace",
+    "message": "new tool 'do_create_namespace' (write)",
+    "id": "tool_added:cloudflare/do_create_namespace"
+   },
+   {
+    "severity": "medium",
+    "kind": "tool_added",
+    "tool": "queue_create",
+    "message": "new tool 'queue_create' (write)",
+    "id": "tool_added:cloudflare/queue_create"
+   },
+   {
+    "severity": "medium",
+    "kind": "tool_added",
+    "tool": "queue_send_batch",
+    "message": "new tool 'queue_send_batch' (write)",
+    "id": "tool_added:cloudflare/queue_send_batch"
+   },
+   {
+    "severity": "medium",
+    "kind": "tool_added",
+    "tool": "queue_send_message",
+    "message": "new tool 'queue_send_message' (write)",
+    "id": "tool_added:cloudflare/queue_send_message"
+   },
+   {
+    "severity": "medium",
+    "kind": "tool_added",
+    "tool": "queue_update_visibility",
+    "message": "new tool 'queue_update_visibility' (write)",
+    "id": "tool_added:cloudflare/queue_update_visibility"
+   },
+   {
+    "severity": "medium",
+    "kind": "tool_added",
+    "tool": "route_create",
+    "message": "new tool 'route_create' (write)",
+    "id": "tool_added:cloudflare/route_create"
+   },
+   {
+    "severity": "medium",
+    "kind": "tool_added",
+    "tool": "route_update",
+    "message": "new tool 'route_update' (write)",
+    "id": "tool_added:cloudflare/route_update"
+   },
+   {
+    "severity": "medium",
+    "kind": "tool_added",
+    "tool": "secret_list",
+    "message": "new tool 'secret_list' (secrets)",
+    "id": "tool_added:cloudflare/secret_list"
+   },
+   {
+    "severity": "medium",
+    "kind": "tool_added",
+    "tool": "service_binding_create",
+    "message": "new tool 'service_binding_create' (write)",
+    "id": "tool_added:cloudflare/service_binding_create"
+   },
+   {
+    "severity": "medium",
+    "kind": "tool_added",
+    "tool": "service_binding_update",
+    "message": "new tool 'service_binding_update' (write)",
+    "id": "tool_added:cloudflare/service_binding_update"
+   },
+   {
+    "severity": "medium",
+    "kind": "tool_added",
+    "tool": "template_create_worker",
+    "message": "new tool 'template_create_worker' (write)",
+    "id": "tool_added:cloudflare/template_create_worker"
+   },
+   {
+    "severity": "medium",
+    "kind": "tool_added",
+    "tool": "wfp_add_custom_domain",
+    "message": "new tool 'wfp_add_custom_domain' (network, write)",
+    "id": "tool_added:cloudflare/wfp_add_custom_domain"
+   },
+   {
+    "severity": "medium",
+    "kind": "tool_added",
+    "tool": "wfp_create_dispatch_namespace",
+    "message": "new tool 'wfp_create_dispatch_namespace' (write)",
+    "id": "tool_added:cloudflare/wfp_create_dispatch_namespace"
+   },
+   {
+    "severity": "medium",
+    "kind": "tool_added",
+    "tool": "worker_deploy",
+    "message": "new tool 'worker_deploy' (filesystem, write)",
+    "id": "tool_added:cloudflare/worker_deploy"
+   },
+   {
+    "severity": "medium",
+    "kind": "tool_added",
+    "tool": "workflow_create",
+    "message": "new tool 'workflow_create' (write)",
+    "id": "tool_added:cloudflare/workflow_create"
+   },
+   {
+    "severity": "medium",
+    "kind": "tool_added",
+    "tool": "workflow_execute",
+    "message": "new tool 'workflow_execute' (write)",
+    "id": "tool_added:cloudflare/workflow_execute"
+   },
+   {
+    "severity": "medium",
+    "kind": "tool_added",
+    "tool": "workflow_update",
+    "message": "new tool 'workflow_update' (write)",
+    "id": "tool_added:cloudflare/workflow_update"
+   },
+   {
+    "severity": "medium",
+    "kind": "tool_added",
+    "tool": "wrangler_config_update",
+    "message": "new tool 'wrangler_config_update' (write)",
+    "id": "tool_added:cloudflare/wrangler_config_update"
+   }
+  ],
+  "changes": 69
+ },
+ {
+  "id": "github-ref@2025.1.17",
+  "server": "github-ref",
+  "package": "@modelcontextprotocol/server-github",
+  "from": "0.6.2",
+  "to": "2025.1.17",
+  "bump": "major",
+  "published": "2025-01-17T10:16:59.821Z",
+  "detected": "2026-12-10T09:13:47Z",
+  "source": "research/2026-12-mcp-scan",
+  "capdiff": "0.7.0",
+  "widening": true,
+  "max_severity": "high",
+  "findings": [
+   {
+    "severity": "high",
+    "kind": "tool_added",
+    "tool": "add_issue_comment",
+    "message": "new tool 'add_issue_comment' (messaging, write)",
+    "id": "tool_added:github-ref/add_issue_comment"
+   },
+   {
+    "severity": "medium",
+    "kind": "toxic_flow_extended",
+    "tool": "",
+    "message": "existing toxic flow gains exfiltration sink: github-ref/add_issue_comment, github-ref/update_issue",
+    "id": "toxic_flow_extended:(agent)#toxic_flow:exfil_sink"
+   },
+   {
+    "severity": "medium",
+    "kind": "toxic_flow_extended",
+    "tool": "",
+    "message": "existing toxic flow gains untrusted input: github-ref/get_issue, github-ref/list_issues, github-ref/search_code, github-ref/search_issues, github-ref/search_users",
+    "id": "toxic_flow_extended:(agent)#toxic_flow:untrusted_input"
+   },
+   {
+    "severity": "medium",
+    "kind": "tool_added",
+    "tool": "update_issue",
+    "message": "new tool 'update_issue' (write)",
+    "id": "tool_added:github-ref/update_issue"
+   }
+  ],
+  "changes": 27
+ }
+]
