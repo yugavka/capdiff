@@ -8,7 +8,7 @@ version and the seven most recent stable versions from npm or PyPI, started
 each one over stdio with placeholder credentials, saved its `tools/list`
 response, and diffed adjacent versions with capdiff.
 
-## Headline numbers (capdiff main 6cb7509, after 0.7.0)
+## Headline numbers (capdiff main 6c33976, 10 December 2026)
 
 | Measure | Value |
 |---|---|
@@ -16,11 +16,17 @@ response, and diffed adjacent versions with capdiff.
 | Versions captured | 309 |
 | Tools in latest versions | 854 (558 in first versions) |
 | Consecutive release pairs analysed | 234 |
-| Releases that widened capabilities (medium or higher) | 27 (12%), 3 of them annotation-only |
-| ...of which shipped as minor or patch versions | 23 |
-| Releases with a high or critical widening | 3 (Cloudflare 0.2.0, Puppeteer reference 2025.4.7, GitHub reference 2025.1.17) |
+| Releases capdiff flags as widening (medium or higher) | 33 (14%) |
+| ...after hand review: releases that widened capabilities | 28 (12%), 3 of them annotation-only |
+| ...of which shipped as minor or patch versions | 24 |
+| Releases with a high or critical widening | 4 (Cloudflare 0.2.0, ExecuteAutomation Playwright 1.0.11, Puppeteer reference 2025.4.7, GitHub reference 2025.1.17) |
+| Releases whose descriptions changed (beyond cosmetic edits and parameter rewording) | 46 (20%), 25 servers |
 | Servers that form a complete toxic flow on their own | 12 |
 | Tools with no MCP annotations | 270 (32%) |
+
+The 5 flagged releases left out after review only add usage guidance to a
+description (`description_widened`, medium): airtable 1.9.6, azure 3.0.0,
+magic-21st 0.1.0, mongodb 3.3.0, railway 0.1.8. None adds reach.
 
 `stats.txt` has the full output, including every widening finding.
 
@@ -59,7 +65,11 @@ variables are removed from their environment.
 * Tools are matched by name, so a rename counts as a new tool. The
   `server-everything` 2026.1.14 rewrite (`printEnv` → `get-env`, `zip` →
   `gzip-file-as-resource`) is one such release (rated medium); without it
-  the total is 26 widening.
+  the total is 27 widening.
+* Between 6cb7509 (27 widening, 3 high) and 6c33976 the MCP Security Best
+  Practices checks added ExecuteAutomation Playwright 1.0.11 (HTTP tools gain
+  `token` and `headers`, high), and description grading added the 5
+  guidance-only releases above.
 * Earlier capdiff versions rated 6 to 7 releases high or critical. Hand
   review found renames, annotation-only changes, a read-only virtual shell
   and a tool that sends nothing outside the service; the classifier was
