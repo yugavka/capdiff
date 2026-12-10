@@ -1,0 +1,808 @@
+{
+ "server": "paddle",
+ "package": "@paddle/paddle-mcp@0.1.2",
+ "tools": [
+  {
+   "name": "list_products",
+   "description": "\nThis tool will list products in your Paddle catalog.\n\nUse the maximum perPage by default (200) to ensure comprehensive results.\nFilter products by status, tax category, and type as needed.\nResults are paginated - use the 'after' parameter with the last ID from previous results to get the next page.\nSort results using orderBy parameter.\nInclude related entities like prices if needed.\nAmounts are in the smallest currency unit (e.g., cents).\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "after": {
+      "type": "string",
+      "description": "Cursor for use in pagination. Represents the ID of the last entity in the previous page of results."
+     },
+     "type": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "standard",
+        "custom"
+       ]
+      },
+      "description": "Filter products by their type. Accepts multiple values."
+     },
+     "id": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Filter products by their ID. Accepts multiple values."
+     },
+     "include": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "prices"
+       ]
+      },
+      "description": "Related data to include in the response."
+     },
+     "orderBy": {
+      "type": "string",
+      "enum": [
+       "created_at[ASC]",
+       "created_at[DESC]",
+       "custom_data[ASC]",
+       "custom_data[DESC]",
+       "description[ASC]",
+       "description[DESC]",
+       "id[ASC]",
+       "id[DESC]",
+       "image_url[ASC]",
+       "image_url[DESC]",
+       "name[ASC]",
+       "name[DESC]",
+       "status[ASC]",
+       "status[DESC]",
+       "tax_category[ASC]",
+       "tax_category[DESC]",
+       "updated_at[ASC]",
+       "updated_at[DESC]"
+      ],
+      "description": "Sort order for returned items."
+     },
+     "perPage": {
+      "type": "number",
+      "description": "Number of items to be returned per page (default: 25, maximum: 50)."
+     },
+     "status": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "active",
+        "archived"
+       ]
+      },
+      "description": "Filter products by their status. Accepts multiple values."
+     },
+     "taxCategory": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "digital-goods",
+        "ebooks",
+        "implementation-services",
+        "professional-services",
+        "saas",
+        "software-programming-services",
+        "standard",
+        "training-services",
+        "website-hosting"
+       ]
+      },
+      "description": "Filter products by their tax category. Accepts multiple values."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "create_product",
+   "description": "\nThis tool will create a new product in Paddle.\n\nWhen selecting a tax category, choose the one that best describes your product:\n\n- standard: Software products that are pre-written and can be downloaded and installed onto a local device\n- digital-goods: Non-customizable digital files or media (not software) acquired with an up front payment that can be accessed without any physical product being delivered\n- ebooks: Digital books and educational material which is sold with permanent rights for use by the customer\n- implementation-services: Remote configuration, set-up, and integrating software on behalf of a customer\n- professional-services: Services that involve the application of your expertise and specialized knowledge of a software product\n- saas: Products that allow users to connect to and use online or cloud-based applications over the Internet\n- software-programming-services: Services that can be used to customize and white label software products\n- training-services: Training and education services related to software products\n- website-hosting: Cloud storage service for personal or corporate information, assets, or intellectual property\n\nThe tax category affects how taxes are calculated in different jurisdictions. Choose carefully as it impacts your customers' tax rates.\nWhen using the standard tax category, prompt the user to review the tax category in the Paddle dashboard.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "The name of the product. Must be unique within your catalog."
+     },
+     "taxCategory": {
+      "type": "string",
+      "enum": [
+       "digital-goods",
+       "ebooks",
+       "implementation-services",
+       "professional-services",
+       "saas",
+       "software-programming-services",
+       "standard",
+       "training-services",
+       "website-hosting"
+      ],
+      "description": "The tax category that best describes your product. Used to automatically calculate tax rates."
+     },
+     "description": {
+      "type": "string",
+      "description": "A description of the product that will be displayed to customers."
+     },
+     "imageUrl": {
+      "type": "string",
+      "description": "A URL to an image that will be displayed to customers. Must be publicly accessible."
+     },
+     "customData": {
+      "type": "object",
+      "additionalProperties": {},
+      "description": "A JSON object containing custom data. Limited to 50 keys, with key names up to 40 characters long."
+     }
+    },
+    "required": [
+     "name",
+     "taxCategory"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "list_prices",
+   "description": "\nThis tool will list prices in your Paddle catalog.\n\nUse the maximum perPage by default (200) to ensure comprehensive results.\nFilter prices by product ID, status, recurring, and type as needed.\nResults are paginated - use the 'after' parameter with the last ID from previous results to get the next page.\nSort results using orderBy parameter.\nInclude related entities like products if needed.\nAmounts are in the smallest currency unit (e.g., cents).\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "after": {
+      "type": "string",
+      "description": "Cursor for pagination. Returns results after the cursor position."
+     },
+     "id": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Filter by a list of price IDs. Use this to retrieve multiple prices by ID."
+     },
+     "include": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "product"
+       ]
+      },
+      "description": "Related entities to include in the response."
+     },
+     "orderBy": {
+      "type": "string",
+      "enum": [
+       "billing_cycle.frequency[ASC]",
+       "billing_cycle.frequency[DESC]",
+       "billing_cycle.interval[ASC]",
+       "billing_cycle.interval[DESC]",
+       "id[ASC]",
+       "id[DESC]",
+       "product_id[ASC]",
+       "product_id[DESC]",
+       "quantity.maximum[ASC]",
+       "quantity.maximum[DESC]",
+       "quantity.minimum[ASC]",
+       "quantity.minimum[DESC]",
+       "status[ASC]",
+       "status[DESC]",
+       "tax_mode[ASC]",
+       "tax_mode[DESC]",
+       "unit_price.amount[ASC]",
+       "unit_price.amount[DESC]",
+       "unit_price.currency_code[ASC]",
+       "unit_price.currency_code[DESC]"
+      ],
+      "description": "Sort field and order."
+     },
+     "perPage": {
+      "type": "number",
+      "description": "Number of records to return per page. Default is 25, maximum is 50."
+     },
+     "productId": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Filter by a list of product IDs. Returns prices for the specified products."
+     },
+     "status": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "active",
+        "archived"
+       ]
+      },
+      "description": "Filter by price status. Returns prices with the specified statuses."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "create_price",
+   "description": "\nThis tool will create a new price for a product in Paddle.\n\nWhen using unitPriceOverrides:\n1. Group countries based on purchasing power parity (PPP), not just currency zones\n2. Create separate overrides for countries with different economic conditions even if they share the same currency (e.g., Greece and Ireland should have different price points)\n3. Adjust prices relative to local economic conditions - higher in wealthy markets, lower in developing economies\n4. For optimal conversion rates, set prices using local market research and willingness-to-pay data\n5. Use local currencies where preferred by the customer\n\nExample unitPriceOverrides structure:\n[\n  {\n    \"countryCodes\": [\"GB\"],\n    \"unitPrice\": {\n      \"amount\": \"8500\",\n      \"currencyCode\": \"GBP\"\n    }\n  },\n  {\n    \"countryCodes\": [\"IE\"],\n    \"unitPrice\": {\n      \"amount\": \"9500\",\n      \"currencyCode\": \"EUR\"\n    }\n  },\n  {\n    \"countryCodes\": [\"GR\"],\n    \"unitPrice\": {\n      \"amount\": \"6500\",\n      \"currencyCode\": \"EUR\"\n    }\n  },\n  {\n    \"countryCodes\": [\"IN\"],\n    \"unitPrice\": {\n      \"amount\": \"30000\",\n      \"currencyCode\": \"INR\"\n    }\n  },\n  {\n    \"countryCodes\": [\"CN\"],\n    \"unitPrice\": {\n      \"amount\": \"20000\",\n      \"currencyCode\": \"CNY\"\n    }\n  }\n]\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "productId": {
+      "type": "string",
+      "description": "The ID of the product this price is for"
+     },
+     "description": {
+      "type": "string",
+      "description": "A description of this price that will be displayed to customers"
+     },
+     "unitPrice": {
+      "type": "object",
+      "properties": {
+       "amount": {
+        "type": "string",
+        "description": "The price amount in the smallest currency unit (e.g., cents). Must be a positive integer represented as a string"
+       },
+       "currencyCode": {
+        "type": "string",
+        "description": "The three-letter ISO 4217 currency code (e.g., USD, EUR, GBP)"
+       }
+      },
+      "required": [
+       "amount",
+       "currencyCode"
+      ],
+      "additionalProperties": false,
+      "description": "The base price details"
+     },
+     "name": {
+      "type": "string",
+      "description": "The name of the price"
+     },
+     "billingCycle": {
+      "type": "object",
+      "properties": {
+       "interval": {
+        "type": "string",
+        "enum": [
+         "day",
+         "week",
+         "month",
+         "year"
+        ],
+        "description": "The billing period unit (day, week, month, or year)"
+       },
+       "frequency": {
+        "type": "number",
+        "description": "How many intervals make up one billing cycle (e.g., 2 weeks, 3 months)"
+       }
+      },
+      "required": [
+       "interval",
+       "frequency"
+      ],
+      "additionalProperties": false,
+      "description": "For subscription prices, defines the recurring billing period"
+     },
+     "trialPeriod": {
+      "type": "object",
+      "properties": {
+       "interval": {
+        "type": "string",
+        "enum": [
+         "day",
+         "week",
+         "month",
+         "year"
+        ],
+        "description": "The trial period unit (day, week, month, or year)"
+       },
+       "frequency": {
+        "type": "number",
+        "description": "How many intervals make up the trial period (e.g., 14 days, 1 month)"
+       }
+      },
+      "required": [
+       "interval",
+       "frequency"
+      ],
+      "additionalProperties": false,
+      "description": "For subscription prices with a trial, defines the trial period duration"
+     },
+     "customData": {
+      "type": "object",
+      "additionalProperties": {},
+      "description": "A JSON object of custom metadata. Limited to 50 keys, with key names up to 40 characters"
+     },
+     "quantity": {
+      "type": "object",
+      "properties": {
+       "minimum": {
+        "type": "number",
+        "description": "The minimum quantity that can be purchased. Must be at least 1 if specified"
+       },
+       "maximum": {
+        "type": "number",
+        "description": "The maximum quantity that can be purchased. Must be greater than minimum if specified"
+       }
+      },
+      "additionalProperties": false,
+      "description": "Quantity limits for this price"
+     },
+     "unitPriceOverrides": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "countryCodes": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         },
+         "description": "List of two-letter ISO 3166-1 alpha-2 country codes where this override applies"
+        },
+        "unitPrice": {
+         "type": "object",
+         "properties": {
+          "amount": {
+           "type": "string",
+           "description": "The override price amount in the smallest currency unit. Must be a positive integer represented as a string"
+          },
+          "currencyCode": {
+           "type": "string",
+           "description": "The three-letter ISO 4217 currency code (e.g., USD, EUR, GBP)"
+          }
+         },
+         "required": [
+          "amount",
+          "currencyCode"
+         ],
+         "additionalProperties": false,
+         "description": "The override price details"
+        }
+       },
+       "required": [
+        "countryCodes",
+        "unitPrice"
+       ],
+       "additionalProperties": false
+      },
+      "description": "Country-specific price overrides. Used for regional pricing"
+     }
+    },
+    "required": [
+     "productId",
+     "description",
+     "unitPrice"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "list_customers",
+   "description": "\nThis tool will list customers in your Paddle account.\n\nUse the maximum perPage by default (200) to ensure comprehensive results.\nFilter customers by email, ID, and status as needed.\nUse the search parameter to find customers by ID, name, or email address.\nResults are paginated - use the 'after' parameter with the last ID from previous results to get the next page.\nSort results using orderBy parameter.\nCustomers can have either 'active' or 'archived' status.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "after": {
+      "type": "string",
+      "description": "Return entities after the specified Paddle ID when working with paginated endpoints."
+     },
+     "email": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Return entities that exactly match the specified email address."
+     },
+     "id": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Return only the IDs specified."
+     },
+     "orderBy": {
+      "type": "string",
+      "enum": [
+       "id[ASC]",
+       "id[DESC]"
+      ],
+      "description": "Order returned entities by the specified field and direction."
+     },
+     "perPage": {
+      "type": "number",
+      "description": "Set how many entities are returned per page. Default: 50; Maximum: 200."
+     },
+     "search": {
+      "type": "string",
+      "description": "Return entities that match a search query. Searches id, name, and email fields."
+     },
+     "status": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "active",
+        "archived"
+       ]
+      },
+      "description": "Return entities that match the specified status."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "list_transactions",
+   "description": "\nThis tool will list transactions from your Paddle account.\n\nUse the maximum perPage by default (30) to ensure comprehensive results. \nFilter transactions by billing and creation dates, collection mode, customer ID, invoice number, origin, status and subscription ID as required. \nYou can include related information such as addresses, adjustments, adjustment totals, available payment methods, business details, customer data, and discounts when needed.\nResults are paginated - use the 'after' parameter with the last ID from previous results to get the next page.\nSort results using orderBy parameter.\nAmounts are in the smallest currency unit (e.g., cents).\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "after": {
+      "type": "string",
+      "description": "Return entities after the specified Paddle ID when working with paginated endpoints."
+     },
+     "billedAt": {
+      "type": "string",
+      "description": "Return entities billed at a specific time. Pass an RFC 3339 datetime string."
+     },
+     "billedAt_lt": {
+      "type": "string",
+      "description": "Return entities billed before a specific time. Pass an RFC 3339 datetime string."
+     },
+     "billedAt_lte": {
+      "type": "string",
+      "description": "Return entities billed at or before a specific time. Pass an RFC 3339 datetime string."
+     },
+     "billedAt_gt": {
+      "type": "string",
+      "description": "Return entities billed after a specific time. Pass an RFC 3339 datetime string."
+     },
+     "billedAt_gte": {
+      "type": "string",
+      "description": "Return entities billed at or after a specific time. Pass an RFC 3339 datetime string."
+     },
+     "collectionMode": {
+      "type": "string",
+      "enum": [
+       "automatic",
+       "manual"
+      ],
+      "description": "Return entities that match the specified collection mode."
+     },
+     "createdAt": {
+      "type": "string",
+      "description": "Return entities created at a specific time. Pass an RFC 3339 datetime string."
+     },
+     "createdAt_lt": {
+      "type": "string",
+      "description": "Return entities created before a specific time. Pass an RFC 3339 datetime string."
+     },
+     "createdAt_lte": {
+      "type": "string",
+      "description": "Return entities created at or before a specific time. Pass an RFC 3339 datetime string."
+     },
+     "createdAt_gt": {
+      "type": "string",
+      "description": "Return entities created after a specific time. Pass an RFC 3339 datetime string."
+     },
+     "createdAt_gte": {
+      "type": "string",
+      "description": "Return entities created at or after a specific time. Pass an RFC 3339 datetime string."
+     },
+     "customerId": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Return entities related to the specified customer."
+     },
+     "id": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Return only the IDs specified."
+     },
+     "include": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "address",
+        "adjustment",
+        "adjustments_totals",
+        "business",
+        "customer",
+        "discount"
+       ]
+      },
+      "description": "Include related entities in the response."
+     },
+     "invoiceNumber": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Return entities that match the invoice number."
+     },
+     "origin": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "api",
+        "subscription_charge",
+        "subscription_payment_method_change",
+        "subscription_recurring",
+        "subscription_update",
+        "web"
+       ]
+      },
+      "description": "Return entities related to the specified origin."
+     },
+     "orderBy": {
+      "type": "string",
+      "enum": [
+       "billed_at[ASC]",
+       "billed_at[DESC]",
+       "created_at[ASC]",
+       "created_at[DESC]",
+       "id[ASC]",
+       "id[DESC]",
+       "updated_at[ASC]",
+       "updated_at[DESC]"
+      ],
+      "description": "Order returned entities by field and direction."
+     },
+     "status": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "draft",
+        "ready",
+        "billed",
+        "paid",
+        "completed",
+        "canceled",
+        "past_due"
+       ]
+      },
+      "description": "Return entities that match the specified status."
+     },
+     "subscriptionId": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Return entities related to the specified subscription. Pass null to return entities not related to any subscription."
+     },
+     "perPage": {
+      "type": "number",
+      "description": "Set how many entities are returned per page."
+     },
+     "updatedAt": {
+      "type": "string",
+      "description": "Return entities updated at a specific time. Pass an RFC 3339 datetime string."
+     },
+     "updatedAt_lt": {
+      "type": "string",
+      "description": "Return entities updated before a specific time. Pass an RFC 3339 datetime string."
+     },
+     "updatedAt_lte": {
+      "type": "string",
+      "description": "Return entities updated at or before a specific time. Pass an RFC 3339 datetime string."
+     },
+     "updatedAt_gt": {
+      "type": "string",
+      "description": "Return entities updated after a specific time. Pass an RFC 3339 datetime string."
+     },
+     "updatedAt_gte": {
+      "type": "string",
+      "description": "Return entities updated at or after a specific time. Pass an RFC 3339 datetime string."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "list_subscriptions",
+   "description": "\nThis tool will list subscriptions from your Paddle account.\n\nUse the maximum perPage by default (200) to ensure comprehensive results. \nFilter subscriptions by address ID, customer ID, price ID, collection mode, scheduled change action, and status as needed. \nResults are paginated - use the 'after' parameter with the last ID from previous results to get the next page.\nSort results using orderBy parameter.\nAmounts are in the smallest currency unit (e.g., cents).\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "addressId": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Return entities related to the specified address."
+     },
+     "after": {
+      "type": "string",
+      "description": "Return entities after the specified Paddle ID when working with paginated endpoints."
+     },
+     "collectionMode": {
+      "type": "string",
+      "enum": [
+       "automatic",
+       "manual"
+      ],
+      "description": "Return entities that match the specified collection mode."
+     },
+     "customerId": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Return entities related to the specified customer."
+     },
+     "id": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Return only the IDs specified."
+     },
+     "orderBy": {
+      "type": "string",
+      "enum": [
+       "id[ASC]",
+       "id[DESC]"
+      ],
+      "description": "Order returned entities by field and direction."
+     },
+     "perPage": {
+      "type": "number",
+      "description": "Set how many entities are returned per page. Default: 50; Maximum: 200."
+     },
+     "priceId": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Return entities related to the specified price."
+     },
+     "scheduledChangeAction": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "cancel",
+        "pause",
+        "resume"
+       ]
+      },
+      "description": "Return subscriptions that have a scheduled change."
+     },
+     "status": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "active",
+        "canceled",
+        "past_due",
+        "paused",
+        "trialing"
+       ]
+      },
+      "description": "Return entities that match the specified status."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "create_report",
+   "description": "\nThis tool creates custom reports in your Paddle account for financial analysis and reconciliation.\n\nUse this tool over list_transactions when trying to gather larger amounts of data from Paddle.\n\nAvailable report types:\n- 'adjustments': For information about refunds, credits, and chargebacks\n- 'adjustment_line_items': For information about refunds, credits, and chargebacks, broken down by line item level\n- 'transactions': For information about revenue received, past due invoices, draft and issued invoices, and canceled transactions\n- 'transaction_line_items': For information about revenue received, past due invoices, draft and issued invoices, and canceled transactions, broken down by line item level\n- 'products_prices': For information about your products and prices. May include non-catalog products and prices.\n- 'discounts': For information about your product and checkout discounts\n\nReports are generated asynchronously - you'll receive a report ID that can be used to check status.\nReports initially have 'pending' status, then move to 'ready' when available to download.\nReports are available in CSV format and can be downloaded once ready.\nReports expire after a certain period and are no longer available to download after expiration.\n\nUse this tool when you need detailed financial data for analysis, reconciliation, or export to spreadsheet applications.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "type": {
+      "type": "string",
+      "enum": [
+       "adjustments",
+       "adjustment_line_items",
+       "transactions",
+       "transaction_line_items",
+       "products_prices",
+       "discounts"
+      ],
+      "description": "Type of report to create."
+     },
+     "filters": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string",
+         "enum": [
+          "collection_mode",
+          "currency_code",
+          "origin",
+          "status",
+          "updated_at"
+         ],
+         "description": "Field name to filter by."
+        },
+        "operator": {
+         "type": "string",
+         "enum": [
+          "lt",
+          "gte"
+         ],
+         "description": "Operator to use when filtering. Valid when filtering by updated_at, null otherwise."
+        },
+        "value": {
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          }
+         ],
+         "description": "Value to filter by. Check the allowed values descriptions for the name field to see valid values for a field."
+        }
+       },
+       "required": [
+        "name",
+        "operator",
+        "value"
+       ],
+       "additionalProperties": false
+      },
+      "description": "Filter criteria for this report."
+     }
+    },
+    "required": [
+     "type"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  }
+ ]
+}

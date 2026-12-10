@@ -23,8 +23,10 @@
  "cases.unpinned.recall": 1.0,
  "mcp_scan.precision": 1.0,
  "mcp_scan.recall_vs_labels": 1.0,
- "mcp_scan_fresh.precision": 0.38095238095238093,
+ "mcp_scan_fresh.precision": 0.8888888888888888,
  "mcp_scan_fresh.recall_vs_labels": 1.0,
+ "mcp_scan_fresh3.precision": 0.7542372881355932,
+ "mcp_scan_fresh3.recall_vs_labels": 1.0,
  "mcp_scan_heldout.precision": 1.0,
  "mcp_scan_heldout.recall_vs_labels": 0.8461538461538461,
  "outcomes": {

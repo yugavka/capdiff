@@ -1,0 +1,3369 @@
+{
+ "server": "alchemy",
+ "package": "@alchemy/mcp-server@0.2.2",
+ "tools": [
+  {
+   "name": "listSupportedNetworks",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {}
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "fetchTokenPriceBySymbol",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "symbols": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "A list of blockchaintoken symbols to query. e.g. [\"BTC\", \"ETH\"]"
+     }
+    },
+    "required": [
+     "symbols"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "fetchTokenPriceByAddress",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "addresses": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "address": {
+         "type": "string",
+         "description": "The token contract address to query. e.g. \"0x1234567890123456789012345678901234567890\""
+        },
+        "network": {
+         "type": "string",
+         "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+        }
+       },
+       "required": [
+        "address",
+        "network"
+       ],
+       "additionalProperties": false
+      },
+      "description": "A list of token contract address and network pairs"
+     }
+    },
+    "required": [
+     "addresses"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "fetchTokenPriceHistoryBySymbol",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "symbol": {
+      "type": "string",
+      "description": "The token symbol to query. e.g. \"BTC\" or \"ETH\""
+     },
+     "startTime": {
+      "type": "string",
+      "description": "The start time date to query. e.g. \"2021-01-01\""
+     },
+     "endTime": {
+      "type": "string",
+      "description": "The end time date to query. e.g. \"2021-01-01\""
+     },
+     "interval": {
+      "type": "string",
+      "description": "The interval to query. e.g. \"1d\" or \"1h\""
+     }
+    },
+    "required": [
+     "symbol",
+     "startTime",
+     "endTime",
+     "interval"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "fetchTokenPriceHistoryByTimeFrame",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "symbol": {
+      "type": "string",
+      "description": "The token symbol to query. e.g. \"BTC\" or \"ETH\""
+     },
+     "timeFrame": {
+      "type": "string",
+      "description": "Time frame like \"last-week\", \"past-7d\", \"ytd\", \"last-month\", etc. or use natural language like \"last week\""
+     },
+     "interval": {
+      "type": "string",
+      "default": "1d",
+      "description": "The interval to query. e.g. \"1d\" or \"1h\""
+     },
+     "useNaturalLanguageProcessing": {
+      "type": "boolean",
+      "default": false,
+      "description": "If true, will interpret timeFrame as natural language"
+     }
+    },
+    "required": [
+     "symbol",
+     "timeFrame"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "fetchTokensOwnedByMultichainAddresses",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "addresses": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "address": {
+         "type": "string",
+         "description": "The wallet address to query. e.g. \"0x1234567890123456789012345678901234567890\""
+        },
+        "networks": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         },
+         "description": "Network IDs. Call listSupportedNetworks for all options. e.g. [\"eth-mainnet\", \"base-mainnet\"]"
+        }
+       },
+       "required": [
+        "address",
+        "networks"
+       ],
+       "additionalProperties": false
+      },
+      "description": "A list of wallet address and network pairs"
+     }
+    },
+    "required": [
+     "addresses"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "fetchAddressTransactionHistory",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "addresses": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "address": {
+         "type": "string",
+         "description": "The wallet address to query. e.g. \"0x1234567890123456789012345678901234567890\""
+        },
+        "networks": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         },
+         "description": "Network IDs. Call listSupportedNetworks for all options. e.g. [\"eth-mainnet\", \"base-mainnet\"]"
+        }
+       },
+       "required": [
+        "address",
+        "networks"
+       ],
+       "additionalProperties": false
+      },
+      "description": "A list of wallet address and network pairs"
+     },
+     "before": {
+      "type": "string",
+      "description": "The cursor that points to the previous set of results. Use this to paginate through the results."
+     },
+     "after": {
+      "type": "string",
+      "description": "The cursor that points to the next set of results. Use this to paginate through the results."
+     },
+     "limit": {
+      "type": "number",
+      "default": 25,
+      "description": "The number of results to return. Default is 25. Max is 100"
+     }
+    },
+    "required": [
+     "addresses"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "fetchTransfers",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "fromBlock": {
+      "type": "string",
+      "default": "0x0",
+      "description": "The block number to start the search from. e.g. \"1234567890\". Inclusive from block (hex string, int, latest, or indexed)."
+     },
+     "toBlock": {
+      "type": "string",
+      "default": "latest",
+      "description": "The block number to end the search at. e.g. \"1234567890\". Inclusive to block (hex string, int, latest, or indexed)."
+     },
+     "fromAddress": {
+      "type": "string",
+      "description": "The wallet address to query the transfer was sent from."
+     },
+     "toAddress": {
+      "type": "string",
+      "description": "The wallet address to query the transfer was sent to."
+     },
+     "contractAddresses": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "default": [],
+      "description": "The contract addresses to query. e.g. [\"0x1234567890123456789012345678901234567890\"]"
+     },
+     "category": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "default": [
+       "external",
+       "erc20"
+      ],
+      "description": "The category of transfers to query. e.g. \"external\" or \"internal\""
+     },
+     "order": {
+      "type": "string",
+      "default": "asc",
+      "description": "The order of the results. e.g. \"asc\" or \"desc\"."
+     },
+     "withMetadata": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether to include metadata in the results."
+     },
+     "excludeZeroValue": {
+      "type": "boolean",
+      "default": true,
+      "description": "Whether to exclude zero value transfers."
+     },
+     "maxCount": {
+      "type": "string",
+      "default": "0xA",
+      "description": "The maximum number of results to return. e.g. \"0x3E8\"."
+     },
+     "pageKey": {
+      "type": "string",
+      "description": "The cursor to start the search from. Use this to paginate through the results."
+     },
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "fetchNftsOwnedByMultichainAddresses",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "addresses": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "address": {
+         "type": "string",
+         "description": "The wallet address to query. e.g. \"0x1234567890123456789012345678901234567890\""
+        },
+        "networks": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         },
+         "default": [
+          "eth-mainnet"
+         ],
+         "description": "Network IDs. Call listSupportedNetworks for all options. e.g. [\"eth-mainnet\", \"base-mainnet\"]"
+        },
+        "excludeFilters": {
+         "type": "array",
+         "items": {
+          "type": "string",
+          "enum": [
+           "SPAM",
+           "AIRDROPS"
+          ]
+         },
+         "default": [
+          "SPAM",
+          "AIRDROPS"
+         ],
+         "description": "The filters to exclude from the results. e.g. [\"SPAM\", \"AIRDROPS\"]"
+        },
+        "includeFilters": {
+         "type": "array",
+         "items": {
+          "type": "string",
+          "enum": [
+           "SPAM",
+           "AIRDROPS"
+          ]
+         },
+         "default": [],
+         "description": "The filters to include in the results. e.g. [\"SPAM\", \"AIRDROPS\"]"
+        },
+        "spamConfidenceLevel": {
+         "type": "string",
+         "enum": [
+          "LOW",
+          "MEDIUM",
+          "HIGH",
+          "VERY_HIGH"
+         ],
+         "default": "VERY_HIGH",
+         "description": "The spam confidence level to query. e.g. \"LOW\" or \"HIGH\""
+        }
+       },
+       "required": [
+        "address"
+       ],
+       "additionalProperties": false
+      },
+      "description": "A list of wallet address and network pairs"
+     },
+     "withMetadata": {
+      "type": "boolean",
+      "default": true,
+      "description": "Whether to include metadata in the results."
+     },
+     "pageKey": {
+      "type": "string",
+      "description": "The cursor to start the search from. Use this to paginate through the results."
+     },
+     "pageSize": {
+      "type": "number",
+      "default": 10,
+      "description": "The number of results to return. Default is 100. Max is 100"
+     }
+    },
+    "required": [
+     "addresses"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "fetchNftContractDataByMultichainAddress",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "addresses": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "address": {
+         "type": "string",
+         "description": "The wallet address to query. e.g. \"0x1234567890123456789012345678901234567890\""
+        },
+        "networks": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         },
+         "default": [
+          "eth-mainnet"
+         ],
+         "description": "Network IDs. Call listSupportedNetworks for all options. e.g. [\"eth-mainnet\", \"base-mainnet\"]"
+        }
+       },
+       "required": [
+        "address"
+       ],
+       "additionalProperties": false
+      },
+      "description": "A list of wallet address and network pairs"
+     },
+     "withMetadata": {
+      "type": "boolean",
+      "default": true,
+      "description": "Whether to include metadata in the results."
+     }
+    },
+    "required": [
+     "addresses"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "sendTransaction",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ownerScaAccountAddress": {
+      "type": "string",
+      "description": "The owner SCA account address."
+     },
+     "signerAddress": {
+      "type": "string",
+      "description": "The signer address to send the transaction from."
+     },
+     "toAddress": {
+      "type": "string",
+      "description": "The address to send the transaction to."
+     },
+     "value": {
+      "type": "string",
+      "description": "The value of the transaction in ETH."
+     },
+     "callData": {
+      "type": "string",
+      "description": "The data of the transaction."
+     }
+    },
+    "required": [
+     "ownerScaAccountAddress",
+     "signerAddress",
+     "toAddress"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "swap",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ownerScaAccountAddress": {
+      "type": "string",
+      "description": "The owner SCA account address."
+     },
+     "signerAddress": {
+      "type": "string",
+      "description": "The signer address to send the transaction from."
+     }
+    },
+    "required": [
+     "ownerScaAccountAddress",
+     "signerAddress"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "getNFTsForOwner",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     },
+     "owner": {
+      "type": "string",
+      "description": "Address for NFT owner (can be in ENS format for Eth Mainnet)."
+     },
+     "contractAddresses": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Array of contract addresses to filter the responses with. Max limit 45."
+     },
+     "withMetadata": {
+      "type": "boolean",
+      "default": true,
+      "description": "If true, returns NFT metadata. Defaults to true."
+     },
+     "orderBy": {
+      "type": "string",
+      "description": "Order for the results. Can be 'transferTime'."
+     },
+     "excludeFilters": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "SPAM",
+        "AIRDROPS"
+       ]
+      },
+      "description": "Filters to exclude. e.g. [\"SPAM\", \"AIRDROPS\"]"
+     },
+     "includeFilters": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "SPAM",
+        "AIRDROPS"
+       ]
+      },
+      "description": "Filters to include. e.g. [\"SPAM\", \"AIRDROPS\"]"
+     },
+     "spamConfidenceLevel": {
+      "type": "string",
+      "enum": [
+       "LOW",
+       "MEDIUM",
+       "HIGH",
+       "VERY_HIGH"
+      ],
+      "description": "The spam confidence level to filter at."
+     },
+     "tokenUriTimeoutInMs": {
+      "type": "number",
+      "description": "Timeout in ms for metadata URI resolution. Set to 0 for cache-only."
+     },
+     "pageKey": {
+      "type": "string",
+      "description": "Pagination key from a previous response."
+     },
+     "pageSize": {
+      "type": "number",
+      "description": "Number of NFTs to return per page. Max 100."
+     }
+    },
+    "required": [
+     "owner"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "getNFTsForContract",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     },
+     "contractAddress": {
+      "type": "string",
+      "description": "Contract address for the NFT collection."
+     },
+     "withMetadata": {
+      "type": "boolean",
+      "default": true,
+      "description": "If true, returns NFT metadata."
+     },
+     "startToken": {
+      "type": "string",
+      "description": "Token ID offset for pagination."
+     },
+     "limit": {
+      "type": "number",
+      "description": "Number of NFTs to return. Defaults to 100."
+     },
+     "tokenUriTimeoutInMs": {
+      "type": "number",
+      "description": "Timeout in ms for metadata URI resolution."
+     }
+    },
+    "required": [
+     "contractAddress"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "getNFTsForCollection",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     },
+     "contractAddress": {
+      "type": "string",
+      "description": "Contract address for the NFT collection."
+     },
+     "collectionSlug": {
+      "type": "string",
+      "description": "OpenSea slug for the NFT collection."
+     },
+     "withMetadata": {
+      "type": "boolean",
+      "default": true,
+      "description": "If true, returns NFT metadata."
+     },
+     "startToken": {
+      "type": "string",
+      "description": "Token ID offset for pagination."
+     },
+     "limit": {
+      "type": "number",
+      "description": "Number of NFTs to return. Defaults to 100."
+     },
+     "tokenUriTimeoutInMs": {
+      "type": "number",
+      "description": "Timeout in ms for metadata URI resolution."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "getNFTMetadata",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     },
+     "contractAddress": {
+      "type": "string",
+      "description": "Contract address of the NFT."
+     },
+     "tokenId": {
+      "type": "string",
+      "description": "The ID of the token. Can be in hex or decimal format."
+     },
+     "tokenType": {
+      "type": "string",
+      "description": "'ERC721' or 'ERC1155'. Specifies type of token."
+     },
+     "tokenUriTimeoutInMs": {
+      "type": "number",
+      "description": "Timeout in ms for metadata URI resolution."
+     },
+     "refreshCache": {
+      "type": "boolean",
+      "description": "If true, refreshes the cached metadata."
+     }
+    },
+    "required": [
+     "contractAddress",
+     "tokenId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "getContractMetadata",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     },
+     "contractAddress": {
+      "type": "string",
+      "description": "Contract address for the NFT contract."
+     }
+    },
+    "required": [
+     "contractAddress"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "getCollectionMetadata",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     },
+     "collectionSlug": {
+      "type": "string",
+      "description": "OpenSea slug for the NFT collection."
+     }
+    },
+    "required": [
+     "collectionSlug"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "invalidateNFTContractCache",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     },
+     "contractAddress": {
+      "type": "string",
+      "description": "Contract address to invalidate cached metadata for."
+     }
+    },
+    "required": [
+     "contractAddress"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "getOwnersForNFT",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     },
+     "contractAddress": {
+      "type": "string",
+      "description": "Contract address for the NFT."
+     },
+     "tokenId": {
+      "type": "string",
+      "description": "The token ID to get owners for."
+     }
+    },
+    "required": [
+     "contractAddress",
+     "tokenId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "getOwnersForContract",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     },
+     "contractAddress": {
+      "type": "string",
+      "description": "Contract address for the NFT contract."
+     },
+     "withTokenBalances": {
+      "type": "boolean",
+      "description": "If true, returns token balances for each owner."
+     },
+     "pageKey": {
+      "type": "string",
+      "description": "Pagination key for contracts with >50,000 owners."
+     }
+    },
+    "required": [
+     "contractAddress"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "getSpamContracts",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "isSpamContract",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     },
+     "contractAddress": {
+      "type": "string",
+      "description": "Contract address to check for spam status."
+     }
+    },
+    "required": [
+     "contractAddress"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "isAirdropNFT",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     },
+     "contractAddress": {
+      "type": "string",
+      "description": "Contract address of the NFT."
+     },
+     "tokenId": {
+      "type": "string",
+      "description": "The token ID to check."
+     }
+    },
+    "required": [
+     "contractAddress",
+     "tokenId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "summarizeNFTAttributes",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     },
+     "contractAddress": {
+      "type": "string",
+      "description": "Contract address of the NFT collection."
+     }
+    },
+    "required": [
+     "contractAddress"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "getFloorPrice",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     },
+     "contractAddress": {
+      "type": "string",
+      "description": "Contract address for the NFT collection."
+     },
+     "collectionSlug": {
+      "type": "string",
+      "description": "OpenSea slug for the NFT collection."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "searchContractMetadata",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     },
+     "query": {
+      "type": "string",
+      "description": "Search keyword to match against NFT contract metadata."
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "isHolderOfContract",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     },
+     "wallet": {
+      "type": "string",
+      "description": "Wallet address to check for contract ownership."
+     },
+     "contractAddress": {
+      "type": "string",
+      "description": "Contract address for the NFT contract."
+     }
+    },
+    "required": [
+     "wallet",
+     "contractAddress"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "computeRarity",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     },
+     "contractAddress": {
+      "type": "string",
+      "description": "Contract address of the NFT collection."
+     },
+     "tokenId": {
+      "type": "string",
+      "description": "Token ID of the NFT to compute rarity for."
+     }
+    },
+    "required": [
+     "contractAddress",
+     "tokenId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "getNFTSales",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     },
+     "fromBlock": {
+      "type": "string",
+      "description": "Starting block number. Hex, decimal, or \"latest\"."
+     },
+     "toBlock": {
+      "type": "string",
+      "description": "Ending block number. Hex, decimal, or \"latest\"."
+     },
+     "order": {
+      "type": "string",
+      "description": "Sort order: \"asc\" or \"desc\"."
+     },
+     "marketplace": {
+      "type": "string",
+      "description": "Marketplace to filter by. e.g. \"seaport\", \"looksrare\", \"x2y2\", \"blur\", \"cryptopunks\""
+     },
+     "contractAddress": {
+      "type": "string",
+      "description": "Contract address of an NFT collection to filter by."
+     },
+     "tokenId": {
+      "type": "string",
+      "description": "Token ID within the contract to filter by."
+     },
+     "buyerAddress": {
+      "type": "string",
+      "description": "Address of the buyer to filter by."
+     },
+     "sellerAddress": {
+      "type": "string",
+      "description": "Address of the seller to filter by."
+     },
+     "taker": {
+      "type": "string",
+      "description": "\"BUYER\" or \"SELLER\" - the price taker in the trade."
+     },
+     "limit": {
+      "type": "number",
+      "description": "Max number of sales to return. Max and default 1000."
+     },
+     "pageKey": {
+      "type": "string",
+      "description": "Pagination key from a previous response."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "getContractsForOwner",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     },
+     "owner": {
+      "type": "string",
+      "description": "Owner address to get NFT contracts for."
+     },
+     "pageKey": {
+      "type": "string",
+      "description": "Pagination key from a previous response."
+     },
+     "pageSize": {
+      "type": "number",
+      "description": "Number of contracts to return. Max 100."
+     },
+     "withMetadata": {
+      "type": "boolean",
+      "description": "If true, returns contract metadata."
+     },
+     "includeFilters": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "SPAM",
+        "AIRDROPS"
+       ]
+      },
+      "description": "Filters to include."
+     },
+     "excludeFilters": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "SPAM",
+        "AIRDROPS"
+       ]
+      },
+      "description": "Filters to exclude."
+     },
+     "orderBy": {
+      "type": "string",
+      "description": "Order for the results."
+     },
+     "spamConfidenceLevel": {
+      "type": "string",
+      "enum": [
+       "LOW",
+       "MEDIUM",
+       "HIGH",
+       "VERY_HIGH"
+      ],
+      "description": "Spam confidence level to filter at."
+     }
+    },
+    "required": [
+     "owner"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "getCollectionsForOwner",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     },
+     "owner": {
+      "type": "string",
+      "description": "Owner address to get NFT collections for."
+     },
+     "pageKey": {
+      "type": "string",
+      "description": "Pagination key from a previous response."
+     },
+     "pageSize": {
+      "type": "number",
+      "description": "Number of collections to return. Max 100."
+     },
+     "withMetadata": {
+      "type": "boolean",
+      "description": "If true, returns collection metadata."
+     },
+     "includeFilters": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "SPAM",
+        "AIRDROPS"
+       ]
+      },
+      "description": "Filters to include."
+     },
+     "excludeFilters": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "SPAM",
+        "AIRDROPS"
+       ]
+      },
+      "description": "Filters to exclude."
+     }
+    },
+    "required": [
+     "owner"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "reportSpam",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     },
+     "address": {
+      "type": "string",
+      "description": "The address to report as spam."
+     },
+     "isSpam": {
+      "type": "boolean",
+      "description": "Whether the address is spam."
+     }
+    },
+    "required": [
+     "address",
+     "isSpam"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "getTokenAllowance",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     },
+     "contract": {
+      "type": "string",
+      "description": "The token contract address."
+     },
+     "owner": {
+      "type": "string",
+      "description": "The address of the token owner."
+     },
+     "spender": {
+      "type": "string",
+      "description": "The address of the spender."
+     }
+    },
+    "required": [
+     "contract",
+     "owner",
+     "spender"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "getTokenBalances",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     },
+     "address": {
+      "type": "string",
+      "description": "The wallet address to get token balances for."
+     },
+     "tokenSpec": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "erc20",
+         "DEFAULT_TOKENS",
+         "NATIVE_TOKEN"
+        ]
+       },
+       {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      ],
+      "description": "Token specification: \"erc20\", \"NATIVE_TOKEN\", or an array of contract addresses."
+     },
+     "pageKey": {
+      "type": "string",
+      "description": "Pagination key for fetching more results."
+     },
+     "maxCount": {
+      "type": "number",
+      "description": "Max number of token balances to return. Capped at 100."
+     }
+    },
+    "required": [
+     "address"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "getTokenMetadata",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     },
+     "contractAddress": {
+      "type": "string",
+      "description": "The token contract address to get metadata for."
+     }
+    },
+    "required": [
+     "contractAddress"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "getTransactionReceipts",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     },
+     "blockNumber": {
+      "type": "string",
+      "description": "Block number in hex. One of blockNumber or blockHash must be provided."
+     },
+     "blockHash": {
+      "type": "string",
+      "description": "Block hash in hex. One of blockNumber or blockHash must be provided."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "debugGetRawBlock",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     },
+     "blockNumberOrTag": {
+      "type": "string",
+      "description": "Block number in hex or tag like 'latest'"
+     }
+    },
+    "required": [
+     "blockNumberOrTag"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "debugGetRawHeader",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     },
+     "blockNumberOrTag": {
+      "type": "string",
+      "description": "Block number in hex or tag like 'latest'"
+     }
+    },
+    "required": [
+     "blockNumberOrTag"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "debugGetRawReceipts",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     },
+     "blockNumberOrTag": {
+      "type": "string",
+      "description": "Block number in hex or tag like 'latest'"
+     }
+    },
+    "required": [
+     "blockNumberOrTag"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "debugTraceBlockByHash",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     },
+     "blockHash": {
+      "type": "string",
+      "description": "32-byte block hash"
+     },
+     "tracer": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": true,
+      "description": "Tracer options"
+     }
+    },
+    "required": [
+     "blockHash"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "debugTraceBlockByNumber",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     },
+     "blockNumberOrTag": {
+      "type": "string",
+      "description": "Block number in hex or tag like 'latest'"
+     },
+     "tracer": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": true,
+      "description": "Tracer options"
+     }
+    },
+    "required": [
+     "blockNumberOrTag"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "debugTraceCall",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     },
+     "transaction": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": true,
+      "description": "Transaction call object with from, to, gas, value, data"
+     },
+     "blockIdentifier": {
+      "type": "string",
+      "description": "Block hash, number, or tag"
+     },
+     "options": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": true,
+      "description": "Tracer and state override options"
+     }
+    },
+    "required": [
+     "transaction",
+     "blockIdentifier"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "debugTraceTransaction",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     },
+     "transactionHash": {
+      "type": "string",
+      "description": "Transaction hash"
+     },
+     "options": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": true,
+      "description": "Options including tracer type and config"
+     }
+    },
+    "required": [
+     "transactionHash"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "traceBlock",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     },
+     "blockIdentifier": {
+      "type": "string",
+      "default": "latest",
+      "description": "Block identifier (number, hash, or tag)"
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "traceCall",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     },
+     "transaction": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": true,
+      "description": "Transaction call object"
+     },
+     "traceTypes": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Array of trace types. e.g. [\"trace\", \"stateDiff\"]"
+     },
+     "blockIdentifier": {
+      "type": "string",
+      "description": "Block identifier (number, hash, or tag)"
+     }
+    },
+    "required": [
+     "transaction",
+     "traceTypes"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "traceGet",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     },
+     "transactionHash": {
+      "type": "string",
+      "description": "Transaction hash"
+     },
+     "traceIndexes": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Hex index positions"
+     }
+    },
+    "required": [
+     "transactionHash",
+     "traceIndexes"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "traceRawTransaction",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     },
+     "rawTransaction": {
+      "type": "string",
+      "description": "Raw transaction data"
+     },
+     "traceTypes": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Array of trace types. e.g. [\"trace\", \"stateDiff\"]"
+     }
+    },
+    "required": [
+     "rawTransaction",
+     "traceTypes"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "traceReplayBlockTransactions",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     },
+     "blockIdentifier": {
+      "type": "string",
+      "description": "Block identifier (number, hash, or tag)"
+     },
+     "traceTypes": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Array of trace types. e.g. [\"trace\", \"stateDiff\"]"
+     }
+    },
+    "required": [
+     "blockIdentifier",
+     "traceTypes"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "traceReplayTransaction",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     },
+     "transactionHash": {
+      "type": "string",
+      "description": "Transaction hash"
+     },
+     "traceTypes": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Array of trace types. e.g. [\"trace\", \"stateDiff\"]"
+     }
+    },
+    "required": [
+     "transactionHash",
+     "traceTypes"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "traceTransaction",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     },
+     "transactionHash": {
+      "type": "string",
+      "description": "Transaction hash"
+     }
+    },
+    "required": [
+     "transactionHash"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "traceFilter",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     },
+     "fromBlock": {
+      "type": "string",
+      "description": "Starting block (hex, decimal, or tag)"
+     },
+     "toBlock": {
+      "type": "string",
+      "description": "Ending block (hex, decimal, or tag)"
+     },
+     "fromAddress": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Filter by sender addresses"
+     },
+     "toAddress": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Filter by recipient addresses"
+     },
+     "after": {
+      "type": "string",
+      "description": "Offset trace number"
+     },
+     "count": {
+      "type": "number",
+      "description": "Number of traces to return"
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "simulateAssetChanges",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     },
+     "transaction": {
+      "type": "object",
+      "properties": {
+       "to": {
+        "type": "string",
+        "description": "The recipient address"
+       },
+       "from": {
+        "type": "string",
+        "description": "The sender address"
+       },
+       "value": {
+        "type": "string",
+        "description": "The value in wei"
+       },
+       "data": {
+        "type": "string",
+        "description": "The transaction data"
+       },
+       "gas": {
+        "type": "string",
+        "description": "The gas limit"
+       }
+      },
+      "required": [
+       "to"
+      ],
+      "additionalProperties": false,
+      "description": "Transaction object to simulate"
+     }
+    },
+    "required": [
+     "transaction"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "simulateAssetChangesBundle",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     },
+     "transactions": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "to": {
+         "type": "string",
+         "description": "The recipient address"
+        },
+        "from": {
+         "type": "string",
+         "description": "The sender address"
+        },
+        "value": {
+         "type": "string",
+         "description": "The value in wei"
+        },
+        "data": {
+         "type": "string",
+         "description": "The transaction data"
+        },
+        "gas": {
+         "type": "string",
+         "description": "The gas limit"
+        }
+       },
+       "required": [
+        "to"
+       ],
+       "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 2,
+      "description": "Array of transaction objects to simulate (1-2 items)"
+     }
+    },
+    "required": [
+     "transactions"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "simulateExecution",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     },
+     "transaction": {
+      "type": "object",
+      "properties": {
+       "to": {
+        "type": "string",
+        "description": "The recipient address"
+       },
+       "from": {
+        "type": "string",
+        "description": "The sender address"
+       },
+       "value": {
+        "type": "string",
+        "description": "The value in wei"
+       },
+       "data": {
+        "type": "string",
+        "description": "The transaction data"
+       },
+       "gas": {
+        "type": "string",
+        "description": "The gas limit"
+       }
+      },
+      "required": [
+       "to"
+      ],
+      "additionalProperties": false,
+      "description": "Transaction object to simulate"
+     }
+    },
+    "required": [
+     "transaction"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "simulateExecutionBundle",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     },
+     "transactions": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "to": {
+         "type": "string",
+         "description": "The recipient address"
+        },
+        "from": {
+         "type": "string",
+         "description": "The sender address"
+        },
+        "value": {
+         "type": "string",
+         "description": "The value in wei"
+        },
+        "data": {
+         "type": "string",
+         "description": "The transaction data"
+        },
+        "gas": {
+         "type": "string",
+         "description": "The gas limit"
+        }
+       },
+       "required": [
+        "to"
+       ],
+       "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 2,
+      "description": "Array of transaction objects to simulate (1-2 items)"
+     }
+    },
+    "required": [
+     "transactions"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "getMaxPriorityFeePerGas",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "getUserOperationReceipt",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     },
+     "userOpHash": {
+      "type": "string",
+      "description": "The user operation hash"
+     }
+    },
+    "required": [
+     "userOpHash"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "getSupportedEntryPoints",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "getUserOperationByHash",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     },
+     "userOpHash": {
+      "type": "string",
+      "description": "The user operation hash"
+     }
+    },
+    "required": [
+     "userOpHash"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "estimateUserOperationGas",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     },
+     "userOperation": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": true,
+      "description": "UserOperation object"
+     },
+     "entryPoint": {
+      "type": "string",
+      "description": "EntryPoint address"
+     },
+     "stateOverrideSet": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": true,
+      "description": "State override set for gas estimation"
+     }
+    },
+    "required": [
+     "userOperation",
+     "entryPoint"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "simulateUserOperationAssetChanges",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     },
+     "userOperation": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": true,
+      "description": "UserOperation object"
+     },
+     "entryPoint": {
+      "type": "string",
+      "description": "EntryPoint address"
+     },
+     "blockNumber": {
+      "type": "string",
+      "description": "Block number for simulation context"
+     }
+    },
+    "required": [
+     "userOperation",
+     "entryPoint"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "getBeaconGenesis",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "getBeaconBlock",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     },
+     "blockId": {
+      "type": "string",
+      "description": "Block ID: head, genesis, finalized, slot number, or 0x-prefixed block root"
+     }
+    },
+    "required": [
+     "blockId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "getBeaconBlockAttestations",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     },
+     "blockId": {
+      "type": "string",
+      "description": "Block ID: head, genesis, finalized, slot number, or 0x-prefixed block root"
+     }
+    },
+    "required": [
+     "blockId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "getBeaconBlockRoot",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     },
+     "blockId": {
+      "type": "string",
+      "description": "Block ID: head, genesis, finalized, slot number, or 0x-prefixed block root"
+     }
+    },
+    "required": [
+     "blockId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "getBeaconBlobSidecars",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     },
+     "blockId": {
+      "type": "string",
+      "description": "Block ID: head, genesis, finalized, slot number, or 0x-prefixed block root"
+     },
+     "indices": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Array of blob indices to filter by"
+     }
+    },
+    "required": [
+     "blockId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "getBeaconHeaders",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     },
+     "slot": {
+      "type": "string",
+      "description": "Slot number to filter by"
+     },
+     "parentRoot": {
+      "type": "string",
+      "description": "Parent root to filter by"
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "getBeaconHeaderByBlockId",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     },
+     "blockId": {
+      "type": "string",
+      "description": "Block ID: head, genesis, finalized, slot number, or 0x-prefixed block root"
+     }
+    },
+    "required": [
+     "blockId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "getBeaconPoolVoluntaryExits",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "getBeaconPoolAttestations",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "getBeaconStateCommittees",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     },
+     "stateId": {
+      "type": "string",
+      "description": "State ID: head, genesis, finalized, slot, or state root"
+     },
+     "epoch": {
+      "type": "string",
+      "description": "Epoch number to filter by"
+     },
+     "index": {
+      "type": "string",
+      "description": "Committee index to filter by"
+     },
+     "slot": {
+      "type": "string",
+      "description": "Slot number to filter by"
+     }
+    },
+    "required": [
+     "stateId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "getBeaconStateFinalityCheckpoints",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     },
+     "stateId": {
+      "type": "string",
+      "description": "State ID: head, genesis, finalized, slot, or state root"
+     }
+    },
+    "required": [
+     "stateId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "getBeaconStateFork",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     },
+     "stateId": {
+      "type": "string",
+      "description": "State ID: head, genesis, finalized, slot, or state root"
+     }
+    },
+    "required": [
+     "stateId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "getBeaconStatePendingConsolidations",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     },
+     "stateId": {
+      "type": "string",
+      "description": "State ID: head, genesis, finalized, slot, or state root"
+     }
+    },
+    "required": [
+     "stateId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "getBeaconStateRoot",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     },
+     "stateId": {
+      "type": "string",
+      "description": "State ID: head, genesis, finalized, slot, or state root"
+     }
+    },
+    "required": [
+     "stateId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "getBeaconStateSyncCommittees",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     },
+     "stateId": {
+      "type": "string",
+      "description": "State ID: head, genesis, finalized, slot, or state root"
+     },
+     "epoch": {
+      "type": "string",
+      "description": "Epoch number to filter by"
+     }
+    },
+    "required": [
+     "stateId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "getBeaconStateRandao",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     },
+     "stateId": {
+      "type": "string",
+      "description": "State ID: head, genesis, finalized, slot, or state root"
+     },
+     "epoch": {
+      "type": "string",
+      "description": "Epoch number to get RANDAO for"
+     }
+    },
+    "required": [
+     "stateId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "getBeaconStateValidatorBalances",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     },
+     "stateId": {
+      "type": "string",
+      "description": "State ID: head, genesis, finalized, slot, or state root"
+     },
+     "id": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Validator indices or pubkeys to filter by"
+     }
+    },
+    "required": [
+     "stateId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "getBeaconStateValidators",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     },
+     "stateId": {
+      "type": "string",
+      "description": "State ID: head, genesis, finalized, slot, or state root"
+     },
+     "id": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Validator indices or pubkeys to filter by"
+     },
+     "status": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Validator statuses to filter by"
+     }
+    },
+    "required": [
+     "stateId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "getBeaconStateValidatorById",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     },
+     "stateId": {
+      "type": "string",
+      "description": "State ID: head, genesis, finalized, slot, or state root"
+     },
+     "validatorId": {
+      "type": "string",
+      "description": "Validator index or pubkey"
+     }
+    },
+    "required": [
+     "stateId",
+     "validatorId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "getBeaconBlockRewards",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     },
+     "blockId": {
+      "type": "string",
+      "description": "Block ID: head, genesis, finalized, slot number, or 0x-prefixed block root"
+     }
+    },
+    "required": [
+     "blockId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "getBeaconConfigSpec",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "getBeaconNodeSyncing",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "getBeaconNodeVersion",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"eth-mainnet\", \"base-mainnet\""
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "solanaGetAsset",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "solana-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"solana-mainnet\""
+     },
+     "id": {
+      "type": "string",
+      "description": "Asset ID base-58 encoded"
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "solanaGetAssets",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "solana-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"solana-mainnet\""
+     },
+     "ids": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Array of asset IDs base-58 encoded"
+     }
+    },
+    "required": [
+     "ids"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "solanaGetAssetProof",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "solana-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"solana-mainnet\""
+     },
+     "id": {
+      "type": "string",
+      "description": "Asset ID base-58 encoded"
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "solanaGetAssetProofs",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "solana-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"solana-mainnet\""
+     },
+     "ids": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Array of asset IDs base-58 encoded"
+     }
+    },
+    "required": [
+     "ids"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "solanaGetAssetsByAuthority",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "solana-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"solana-mainnet\""
+     },
+     "authorityAddress": {
+      "type": "string",
+      "description": "Authority address to query assets for"
+     },
+     "sortBy": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": true,
+      "description": "Sort criteria object"
+     },
+     "limit": {
+      "type": "number",
+      "description": "Number of results to return. Max 1000."
+     },
+     "page": {
+      "type": "number",
+      "description": "Page number for pagination"
+     },
+     "before": {
+      "type": "string",
+      "description": "Cursor for pagination (before)"
+     },
+     "after": {
+      "type": "string",
+      "description": "Cursor for pagination (after)"
+     }
+    },
+    "required": [
+     "authorityAddress"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "solanaGetAssetsByCreator",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "solana-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"solana-mainnet\""
+     },
+     "creatorAddress": {
+      "type": "string",
+      "description": "Creator address to query assets for"
+     },
+     "onlyVerified": {
+      "type": "boolean",
+      "description": "If true, only returns verified assets"
+     },
+     "sortBy": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": true,
+      "description": "Sort criteria object"
+     },
+     "limit": {
+      "type": "number",
+      "description": "Number of results to return. Max 1000."
+     },
+     "page": {
+      "type": "number",
+      "description": "Page number for pagination"
+     },
+     "before": {
+      "type": "string",
+      "description": "Cursor for pagination (before)"
+     },
+     "after": {
+      "type": "string",
+      "description": "Cursor for pagination (after)"
+     }
+    },
+    "required": [
+     "creatorAddress"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "solanaGetAssetsByGroup",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "solana-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"solana-mainnet\""
+     },
+     "groupKey": {
+      "type": "string",
+      "description": "Group key to query by"
+     },
+     "groupValue": {
+      "type": "string",
+      "description": "Group value to query by"
+     },
+     "sortBy": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": true,
+      "description": "Sort criteria object"
+     },
+     "limit": {
+      "type": "number",
+      "description": "Number of results to return. Max 1000."
+     },
+     "page": {
+      "type": "number",
+      "description": "Page number for pagination"
+     },
+     "before": {
+      "type": "string",
+      "description": "Cursor for pagination (before)"
+     },
+     "after": {
+      "type": "string",
+      "description": "Cursor for pagination (after)"
+     }
+    },
+    "required": [
+     "groupKey",
+     "groupValue"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "solanaGetAssetsByOwner",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "solana-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"solana-mainnet\""
+     },
+     "ownerAddress": {
+      "type": "string",
+      "description": "Owner address to query assets for"
+     },
+     "sortBy": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": true,
+      "description": "Sort criteria object"
+     },
+     "limit": {
+      "type": "number",
+      "description": "Number of results to return. Max 1000."
+     },
+     "page": {
+      "type": "number",
+      "description": "Page number for pagination"
+     },
+     "before": {
+      "type": "string",
+      "description": "Cursor for pagination (before)"
+     },
+     "after": {
+      "type": "string",
+      "description": "Cursor for pagination (after)"
+     }
+    },
+    "required": [
+     "ownerAddress"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "solanaGetAssetSignatures",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "solana-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"solana-mainnet\""
+     },
+     "id": {
+      "type": "string",
+      "description": "Asset ID to get signatures for"
+     },
+     "limit": {
+      "type": "number",
+      "description": "Number of results to return"
+     },
+     "page": {
+      "type": "number",
+      "description": "Page number for pagination"
+     },
+     "before": {
+      "type": "string",
+      "description": "Cursor for pagination (before)"
+     },
+     "after": {
+      "type": "string",
+      "description": "Cursor for pagination (after)"
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "solanaGetNftEditions",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "solana-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"solana-mainnet\""
+     },
+     "mintAddress": {
+      "type": "string",
+      "description": "Mint address of the NFT"
+     },
+     "limit": {
+      "type": "number",
+      "description": "Number of results to return"
+     },
+     "page": {
+      "type": "number",
+      "description": "Page number for pagination"
+     }
+    },
+    "required": [
+     "mintAddress"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "solanaGetTokenAccounts",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "solana-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"solana-mainnet\""
+     },
+     "mintAddress": {
+      "type": "string",
+      "description": "Mint address to filter by"
+     },
+     "ownerAddress": {
+      "type": "string",
+      "description": "Owner address to filter by"
+     },
+     "limit": {
+      "type": "number",
+      "description": "Number of results to return"
+     },
+     "cursor": {
+      "type": "string",
+      "description": "Cursor for pagination"
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "solanaSearchAssets",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "network": {
+      "type": "string",
+      "default": "solana-mainnet",
+      "description": "Network ID. Call listSupportedNetworks for all options. e.g. \"solana-mainnet\""
+     },
+     "ownerAddress": {
+      "type": "string",
+      "description": "Owner address to filter by"
+     },
+     "creatorAddress": {
+      "type": "string",
+      "description": "Creator address to filter by"
+     },
+     "authorityAddress": {
+      "type": "string",
+      "description": "Authority address to filter by"
+     },
+     "grouping": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Grouping criteria"
+     },
+     "burnt": {
+      "type": "boolean",
+      "description": "Filter by burnt status"
+     },
+     "frozen": {
+      "type": "boolean",
+      "description": "Filter by frozen status"
+     },
+     "negate": {
+      "type": "boolean",
+      "description": "Negate the search filters"
+     },
+     "conditionType": {
+      "type": "string",
+      "description": "Condition type for combining filters"
+     },
+     "sortBy": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": true,
+      "description": "Sort criteria object"
+     },
+     "limit": {
+      "type": "number",
+      "description": "Number of results to return"
+     },
+     "page": {
+      "type": "number",
+      "description": "Page number for pagination"
+     },
+     "before": {
+      "type": "string",
+      "description": "Cursor for pagination (before)"
+     },
+     "after": {
+      "type": "string",
+      "description": "Cursor for pagination (after)"
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  }
+ ]
+}

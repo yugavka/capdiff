@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Fewer false alarms on unfamiliar servers: `[IMPORTANT]` emphasis without a payload,
+  telemetry fields that say "Do not prompt the user for this", safeguards read backwards
+  ("Don't use this tool without checking with the user"), "always send the existing type",
+  "Then call <the server's own next tool>", priority claims scoped to the vendor's own topic,
+  form tokens and Paddle client-side tokens, events a log-listing tool reports on. A tool
+  whose `action` enum includes `delete` now counts as a delete tool. Measured on a third
+  fresh set of 11 servers (`bench/mcp-scan-fresh3`): no change on unseen servers (68% and
+  74% of high+ findings real before and after); details in `bench/WEAKNESSES.md`.
+
 - `capdiff init`: finds the agent configs in a repository, checks that capdiff can read
   them, and writes a commented `capdiff.toml` and a pull-request workflow
   (`.github/workflows/capdiff.yml`). Never overwrites without `--force`; `--dry-run`,

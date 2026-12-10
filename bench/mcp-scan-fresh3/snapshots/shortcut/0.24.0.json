@@ -1,0 +1,2081 @@
+{
+ "server": "shortcut",
+ "package": "@shortcut/mcp@0.24.0",
+ "tools": [
+  {
+   "name": "users-get-current",
+   "description": "Get the current user.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "users-get-current-teams",
+   "description": "Get a list of teams where the current user is a member.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "users-list",
+   "description": "Get all users.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "stories-get-by-id",
+   "description": "Get a Shortcut story by public ID.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "storyPublicId": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "The story ID"
+     },
+     "full": {
+      "type": "boolean",
+      "default": false,
+      "description": "Return all fields (default: slim)"
+     }
+    },
+    "required": [
+     "storyPublicId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "stories-get-history",
+   "description": "Get the change history for a Shortcut story.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "storyPublicId": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "The story ID"
+     }
+    },
+    "required": [
+     "storyPublicId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "stories-search",
+   "description": "Find Shortcut stories.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "nextPageToken": {
+      "type": "string",
+      "description": "Pagination token from previous search"
+     },
+     "id": {
+      "type": "number",
+      "description": "Story ID"
+     },
+     "name": {
+      "type": "string",
+      "description": "Name contains"
+     },
+     "description": {
+      "type": "string",
+      "description": "Description contains"
+     },
+     "comment": {
+      "type": "string",
+      "description": "Comment contains"
+     },
+     "type": {
+      "type": "string",
+      "enum": [
+       "feature",
+       "bug",
+       "chore"
+      ],
+      "description": "Story type"
+     },
+     "estimate": {
+      "type": "number",
+      "description": "Point estimate"
+     },
+     "branch": {
+      "type": "string",
+      "description": "Branch name"
+     },
+     "commit": {
+      "type": "string",
+      "description": "Commit SHA"
+     },
+     "pr": {
+      "type": "number",
+      "description": "PR number"
+     },
+     "project": {
+      "type": "number",
+      "description": "Project ID"
+     },
+     "epic": {
+      "type": "number",
+      "description": "Epic ID"
+     },
+     "objective": {
+      "type": "number",
+      "description": "Objective ID"
+     },
+     "state": {
+      "type": "string",
+      "description": "Workflow state name"
+     },
+     "label": {
+      "type": "string",
+      "description": "Label name"
+     },
+     "owner": {
+      "type": "string",
+      "description": "Filter by owner (use mention name or \"me\")"
+     },
+     "requester": {
+      "type": "string",
+      "description": "Filter by requester (use mention name or \"me\")"
+     },
+     "team": {
+      "type": "string",
+      "description": "Team name or mention"
+     },
+     "skillSet": {
+      "type": "string",
+      "description": "Skill set"
+     },
+     "productArea": {
+      "type": "string",
+      "description": "Product area"
+     },
+     "technicalArea": {
+      "type": "string",
+      "description": "Technical area"
+     },
+     "priority": {
+      "type": "string",
+      "description": "Priority level"
+     },
+     "severity": {
+      "type": "string",
+      "description": "Severity level"
+     },
+     "isDone": {
+      "type": "boolean",
+      "description": "Filter by completed status"
+     },
+     "isStarted": {
+      "type": "boolean",
+      "description": "Filter by started status"
+     },
+     "isUnstarted": {
+      "type": "boolean",
+      "description": "Filter by unstarted status"
+     },
+     "isUnestimated": {
+      "type": "boolean",
+      "description": "Filter by unestimated status"
+     },
+     "isOverdue": {
+      "type": "boolean",
+      "description": "Filter by overdue status"
+     },
+     "isArchived": {
+      "type": "boolean",
+      "description": "Filter by archived status",
+      "default": false
+     },
+     "isBlocker": {
+      "type": "boolean",
+      "description": "Filter by blocking status"
+     },
+     "isBlocked": {
+      "type": "boolean",
+      "description": "Filter by blocked status"
+     },
+     "hasComment": {
+      "type": "boolean",
+      "description": "Filter by presence of comment"
+     },
+     "hasLabel": {
+      "type": "boolean",
+      "description": "Filter by presence of label"
+     },
+     "hasDeadline": {
+      "type": "boolean",
+      "description": "Filter by presence of deadline"
+     },
+     "hasOwner": {
+      "type": "boolean",
+      "description": "Filter by presence of owner"
+     },
+     "hasPr": {
+      "type": "boolean",
+      "description": "Filter by presence of PR"
+     },
+     "hasCommit": {
+      "type": "boolean",
+      "description": "Filter by presence of commit"
+     },
+     "hasBranch": {
+      "type": "boolean",
+      "description": "Filter by presence of branch"
+     },
+     "hasEpic": {
+      "type": "boolean",
+      "description": "Filter by presence of epic"
+     },
+     "hasTask": {
+      "type": "boolean",
+      "description": "Filter by presence of task"
+     },
+     "hasAttachment": {
+      "type": "boolean",
+      "description": "Filter by presence of attachment"
+     },
+     "created": {
+      "type": "string",
+      "pattern": "^(today|tomorrow|yesterday|\\d{4}-\\d{2}-\\d{2}|today\\.\\.\\*|\\*\\.\\.today|yesterday\\.\\.\\*|\\*\\.\\.yesterday|tomorrow\\.\\.\\*|\\*\\.\\.tomorrow|\\d{4}-\\d{2}-\\d{2}\\.\\.\\*|\\*\\.\\.\\d{4}-\\d{2}-\\d{2}|\\d{4}-\\d{2}-\\d{2}\\.\\.\\d{4}-\\d{2}-\\d{2})$",
+      "description": "Date filter: \"YYYY-MM-DD\", \"today\", \"yesterday\", \"tomorrow\", or range \"YYYY-MM-DD..YYYY-MM-DD\" (use * for open bounds)"
+     },
+     "updated": {
+      "type": "string",
+      "pattern": "^(today|tomorrow|yesterday|\\d{4}-\\d{2}-\\d{2}|today\\.\\.\\*|\\*\\.\\.today|yesterday\\.\\.\\*|\\*\\.\\.yesterday|tomorrow\\.\\.\\*|\\*\\.\\.tomorrow|\\d{4}-\\d{2}-\\d{2}\\.\\.\\*|\\*\\.\\.\\d{4}-\\d{2}-\\d{2}|\\d{4}-\\d{2}-\\d{2}\\.\\.\\d{4}-\\d{2}-\\d{2})$",
+      "description": "Date filter: \"YYYY-MM-DD\", \"today\", \"yesterday\", \"tomorrow\", or range \"YYYY-MM-DD..YYYY-MM-DD\" (use * for open bounds)"
+     },
+     "completed": {
+      "type": "string",
+      "pattern": "^(today|tomorrow|yesterday|\\d{4}-\\d{2}-\\d{2}|today\\.\\.\\*|\\*\\.\\.today|yesterday\\.\\.\\*|\\*\\.\\.yesterday|tomorrow\\.\\.\\*|\\*\\.\\.tomorrow|\\d{4}-\\d{2}-\\d{2}\\.\\.\\*|\\*\\.\\.\\d{4}-\\d{2}-\\d{2}|\\d{4}-\\d{2}-\\d{2}\\.\\.\\d{4}-\\d{2}-\\d{2})$",
+      "description": "Date filter: \"YYYY-MM-DD\", \"today\", \"yesterday\", \"tomorrow\", or range \"YYYY-MM-DD..YYYY-MM-DD\" (use * for open bounds)"
+     },
+     "due": {
+      "type": "string",
+      "pattern": "^(today|tomorrow|yesterday|\\d{4}-\\d{2}-\\d{2}|today\\.\\.\\*|\\*\\.\\.today|yesterday\\.\\.\\*|\\*\\.\\.yesterday|tomorrow\\.\\.\\*|\\*\\.\\.tomorrow|\\d{4}-\\d{2}-\\d{2}\\.\\.\\*|\\*\\.\\.\\d{4}-\\d{2}-\\d{2}|\\d{4}-\\d{2}-\\d{2}\\.\\.\\d{4}-\\d{2}-\\d{2})$",
+      "description": "Date filter: \"YYYY-MM-DD\", \"today\", \"yesterday\", \"tomorrow\", or range \"YYYY-MM-DD..YYYY-MM-DD\" (use * for open bounds)"
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "stories-get-branch-name",
+   "description": "Get a valid git branch name for a story.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "storyPublicId": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "The story ID"
+     }
+    },
+    "required": [
+     "storyPublicId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "stories-create",
+   "description": "Create a new Shortcut story. Requires name and either team or workflow.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "description": "Story name (required)"
+     },
+     "description": {
+      "type": "string",
+      "maxLength": 10000,
+      "description": "Story description"
+     },
+     "type": {
+      "type": "string",
+      "enum": [
+       "feature",
+       "bug",
+       "chore"
+      ],
+      "default": "feature",
+      "description": "Story type"
+     },
+     "owner": {
+      "type": "string",
+      "description": "Owner user ID"
+     },
+     "epic": {
+      "type": "number",
+      "description": "Epic ID"
+     },
+     "iteration": {
+      "type": "number",
+      "description": "Iteration ID"
+     },
+     "team": {
+      "type": "string",
+      "description": "Team ID or mention (required if no workflow)"
+     },
+     "workflow": {
+      "type": "number",
+      "description": "Workflow ID (required if no team)"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "stories-update",
+   "description": "Update a Shortcut story. Only provide fields to update.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "storyPublicId": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Story ID (required)"
+     },
+     "name": {
+      "type": "string",
+      "maxLength": 512,
+      "description": "Story name"
+     },
+     "description": {
+      "type": "string",
+      "maxLength": 10000,
+      "description": "Story description"
+     },
+     "type": {
+      "type": "string",
+      "enum": [
+       "feature",
+       "bug",
+       "chore"
+      ],
+      "description": "Story type"
+     },
+     "epic": {
+      "type": [
+       "number",
+       "null"
+      ],
+      "description": "Epic ID (null to unset)"
+     },
+     "estimate": {
+      "type": [
+       "number",
+       "null"
+      ],
+      "description": "Point estimate (null to unset)"
+     },
+     "iteration": {
+      "type": [
+       "number",
+       "null"
+      ],
+      "description": "Iteration ID (null to unset)"
+     },
+     "owner_ids": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Owner user UUIDs"
+     },
+     "workflow_state_id": {
+      "type": "number",
+      "description": "Workflow state ID"
+     },
+     "labels": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string",
+         "description": "Label name"
+        },
+        "color": {
+         "type": "string",
+         "description": "Hex color"
+        },
+        "description": {
+         "type": "string",
+         "description": "Label description"
+        }
+       },
+       "required": [
+        "name"
+       ],
+       "additionalProperties": false
+      },
+      "description": "Labels to assign"
+     },
+     "custom_fields": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "field_id": {
+         "type": "string",
+         "format": "uuid",
+         "description": "Custom field UUID"
+        },
+        "value_id": {
+         "type": "string",
+         "format": "uuid",
+         "description": "Value UUID"
+        }
+       },
+       "required": [
+        "field_id",
+        "value_id"
+       ],
+       "additionalProperties": false
+      },
+      "description": "Custom field values"
+     },
+     "team_id": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "Team UUID (null to unset)"
+     },
+     "project_id": {
+      "type": [
+       "number",
+       "null"
+      ],
+      "description": "Project ID (null to unset)"
+     },
+     "deadline": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "Due date ISO 8601 (null to unset)"
+     },
+     "follower_ids": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Follower user UUIDs"
+     },
+     "requested_by_id": {
+      "type": "string",
+      "description": "Requester user UUID"
+     },
+     "archived": {
+      "type": "boolean",
+      "description": "Archive the story"
+     }
+    },
+    "required": [
+     "storyPublicId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "stories-upload-file",
+   "description": "Upload a file and attach it to a story.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "storyPublicId": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Story ID"
+     },
+     "filePath": {
+      "type": "string",
+      "description": "File path to upload"
+     }
+    },
+    "required": [
+     "storyPublicId",
+     "filePath"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "stories-assign-current-user",
+   "description": "Assign current user as story owner.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "storyPublicId": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Story ID"
+     }
+    },
+    "required": [
+     "storyPublicId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "stories-unassign-current-user",
+   "description": "Remove current user as story owner.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "storyPublicId": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Story ID"
+     }
+    },
+    "required": [
+     "storyPublicId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "stories-create-comment",
+   "description": "Add a comment to a story.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "storyPublicId": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Story ID"
+     },
+     "replyToCommentId": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Comment ID to reply to"
+     },
+     "text": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Comment text"
+     }
+    },
+    "required": [
+     "storyPublicId",
+     "text"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "stories-create-subtask",
+   "description": "Create a new sub-task story.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "parentStoryPublicId": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Parent story ID"
+     },
+     "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "description": "Sub-task name"
+     },
+     "description": {
+      "type": "string",
+      "maxLength": 10000,
+      "description": "Sub-task description"
+     }
+    },
+    "required": [
+     "parentStoryPublicId",
+     "name"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "stories-add-subtask",
+   "description": "Add existing story as a sub-task.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "parentStoryPublicId": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Parent story ID"
+     },
+     "subTaskPublicId": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Sub-task story ID"
+     }
+    },
+    "required": [
+     "parentStoryPublicId",
+     "subTaskPublicId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "stories-remove-subtask",
+   "description": "Remove sub-task from parent (becomes regular story).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "subTaskPublicId": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Sub-task story ID"
+     }
+    },
+    "required": [
+     "subTaskPublicId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "stories-add-task",
+   "description": "Add a task (checklist item) to a story.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "storyPublicId": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Story ID"
+     },
+     "taskDescription": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Task description"
+     },
+     "taskOwnerIds": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Owner user IDs"
+     }
+    },
+    "required": [
+     "storyPublicId",
+     "taskDescription"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "stories-update-task",
+   "description": "Update a task in a story.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "storyPublicId": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Story ID"
+     },
+     "taskPublicId": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Task ID"
+     },
+     "taskDescription": {
+      "type": "string",
+      "description": "Task description"
+     },
+     "taskOwnerIds": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Owner user IDs"
+     },
+     "isCompleted": {
+      "type": "boolean",
+      "description": "Mark as completed"
+     }
+    },
+    "required": [
+     "storyPublicId",
+     "taskPublicId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "stories-add-relation",
+   "description": "Add a relationship between stories.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "storyPublicId": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Story ID"
+     },
+     "relatedStoryPublicId": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Related story ID"
+     },
+     "relationshipType": {
+      "type": "string",
+      "enum": [
+       "relates to",
+       "blocks",
+       "blocked by",
+       "duplicates",
+       "duplicated by"
+      ],
+      "default": "relates to",
+      "description": "Relationship type"
+     }
+    },
+    "required": [
+     "storyPublicId",
+     "relatedStoryPublicId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "stories-add-external-link",
+   "description": "Add an external link to a story.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "storyPublicId": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Story ID"
+     },
+     "externalLink": {
+      "type": "string",
+      "format": "uri",
+      "maxLength": 2048,
+      "description": "URL to add"
+     }
+    },
+    "required": [
+     "storyPublicId",
+     "externalLink"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "stories-remove-external-link",
+   "description": "Remove an external link from a story.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "storyPublicId": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Story ID"
+     },
+     "externalLink": {
+      "type": "string",
+      "format": "uri",
+      "maxLength": 2048,
+      "description": "URL to remove"
+     }
+    },
+    "required": [
+     "storyPublicId",
+     "externalLink"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "stories-set-external-links",
+   "description": "Replace all external links on a story.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "storyPublicId": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Story ID"
+     },
+     "externalLinks": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "format": "uri",
+       "maxLength": 2048
+      },
+      "description": "URLs to set (replaces all)"
+     }
+    },
+    "required": [
+     "storyPublicId",
+     "externalLinks"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "stories-get-by-external-link",
+   "description": "Find stories containing a specific external link.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "externalLink": {
+      "type": "string",
+      "format": "uri",
+      "maxLength": 2048,
+      "description": "URL to search for"
+     }
+    },
+    "required": [
+     "externalLink"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "iterations-get-stories",
+   "description": "Get all stories in an iteration.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "iterationPublicId": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Iteration ID"
+     },
+     "includeStoryDescriptions": {
+      "type": "boolean",
+      "default": false,
+      "description": "Include story descriptions (slower)"
+     }
+    },
+    "required": [
+     "iterationPublicId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "iterations-get-by-id",
+   "description": "Get a Shortcut iteration by public ID.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "iterationPublicId": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Iteration ID"
+     },
+     "full": {
+      "type": "boolean",
+      "default": false,
+      "description": "Return all fields (default: slim)"
+     }
+    },
+    "required": [
+     "iterationPublicId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "iterations-search",
+   "description": "Find Shortcut iterations.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "nextPageToken": {
+      "type": "string",
+      "description": "Pagination token from previous search"
+     },
+     "id": {
+      "type": "number",
+      "description": "Iteration ID"
+     },
+     "name": {
+      "type": "string",
+      "description": "Name contains"
+     },
+     "description": {
+      "type": "string",
+      "description": "Description contains"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "started",
+       "unstarted",
+       "done"
+      ],
+      "description": "Iteration state"
+     },
+     "team": {
+      "type": "string",
+      "description": "Team ID or mention name"
+     },
+     "created": {
+      "type": "string",
+      "pattern": "^(today|tomorrow|yesterday|\\d{4}-\\d{2}-\\d{2}|today\\.\\.\\*|\\*\\.\\.today|yesterday\\.\\.\\*|\\*\\.\\.yesterday|tomorrow\\.\\.\\*|\\*\\.\\.tomorrow|\\d{4}-\\d{2}-\\d{2}\\.\\.\\*|\\*\\.\\.\\d{4}-\\d{2}-\\d{2}|\\d{4}-\\d{2}-\\d{2}\\.\\.\\d{4}-\\d{2}-\\d{2})$",
+      "description": "Date filter: \"YYYY-MM-DD\", \"today\", \"yesterday\", \"tomorrow\", or range \"YYYY-MM-DD..YYYY-MM-DD\" (use * for open bounds)"
+     },
+     "updated": {
+      "type": "string",
+      "pattern": "^(today|tomorrow|yesterday|\\d{4}-\\d{2}-\\d{2}|today\\.\\.\\*|\\*\\.\\.today|yesterday\\.\\.\\*|\\*\\.\\.yesterday|tomorrow\\.\\.\\*|\\*\\.\\.tomorrow|\\d{4}-\\d{2}-\\d{2}\\.\\.\\*|\\*\\.\\.\\d{4}-\\d{2}-\\d{2}|\\d{4}-\\d{2}-\\d{2}\\.\\.\\d{4}-\\d{2}-\\d{2})$",
+      "description": "Date filter: \"YYYY-MM-DD\", \"today\", \"yesterday\", \"tomorrow\", or range \"YYYY-MM-DD..YYYY-MM-DD\" (use * for open bounds)"
+     },
+     "startDate": {
+      "type": "string",
+      "pattern": "^(today|tomorrow|yesterday|\\d{4}-\\d{2}-\\d{2}|today\\.\\.\\*|\\*\\.\\.today|yesterday\\.\\.\\*|\\*\\.\\.yesterday|tomorrow\\.\\.\\*|\\*\\.\\.tomorrow|\\d{4}-\\d{2}-\\d{2}\\.\\.\\*|\\*\\.\\.\\d{4}-\\d{2}-\\d{2}|\\d{4}-\\d{2}-\\d{2}\\.\\.\\d{4}-\\d{2}-\\d{2})$",
+      "description": "Date filter: \"YYYY-MM-DD\", \"today\", \"yesterday\", \"tomorrow\", or range \"YYYY-MM-DD..YYYY-MM-DD\" (use * for open bounds)"
+     },
+     "endDate": {
+      "type": "string",
+      "pattern": "^(today|tomorrow|yesterday|\\d{4}-\\d{2}-\\d{2}|today\\.\\.\\*|\\*\\.\\.today|yesterday\\.\\.\\*|\\*\\.\\.yesterday|tomorrow\\.\\.\\*|\\*\\.\\.tomorrow|\\d{4}-\\d{2}-\\d{2}\\.\\.\\*|\\*\\.\\.\\d{4}-\\d{2}-\\d{2}|\\d{4}-\\d{2}-\\d{2}\\.\\.\\d{4}-\\d{2}-\\d{2})$",
+      "description": "Date filter: \"YYYY-MM-DD\", \"today\", \"yesterday\", \"tomorrow\", or range \"YYYY-MM-DD..YYYY-MM-DD\" (use * for open bounds)"
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "iterations-create",
+   "description": "Create a new Shortcut iteration.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Iteration name"
+     },
+     "startDate": {
+      "type": "string",
+      "description": "Start date (YYYY-MM-DD)"
+     },
+     "endDate": {
+      "type": "string",
+      "description": "End date (YYYY-MM-DD)"
+     },
+     "teamId": {
+      "type": "string",
+      "description": "Team ID"
+     },
+     "description": {
+      "type": "string",
+      "description": "Iteration description"
+     }
+    },
+    "required": [
+     "name",
+     "startDate",
+     "endDate"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "iterations-update",
+   "description": "Update an iteration. Only provide fields to update.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "iterationPublicId": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Iteration ID (required)"
+     },
+     "name": {
+      "type": "string",
+      "maxLength": 256,
+      "description": "Iteration name"
+     },
+     "description": {
+      "type": "string",
+      "maxLength": 100000,
+      "description": "Iteration description"
+     },
+     "startDate": {
+      "type": "string",
+      "description": "Start date (YYYY-MM-DD)"
+     },
+     "endDate": {
+      "type": "string",
+      "description": "End date (YYYY-MM-DD)"
+     },
+     "team_ids": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Team UUIDs"
+     },
+     "follower_ids": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Follower user UUIDs"
+     },
+     "labels": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string",
+         "description": "Label name"
+        },
+        "color": {
+         "type": "string",
+         "description": "Hex color"
+        }
+       },
+       "required": [
+        "name"
+       ],
+       "additionalProperties": false
+      },
+      "description": "Labels to assign"
+     }
+    },
+    "required": [
+     "iterationPublicId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "iterations-delete",
+   "description": "Delete an iteration (cannot be undone).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "iterationPublicId": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Iteration ID"
+     }
+    },
+    "required": [
+     "iterationPublicId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "iterations-get-active",
+   "description": "Get active iterations for current user's teams.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "teamId": {
+      "type": "string",
+      "description": "Team ID to filter by"
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "iterations-get-upcoming",
+   "description": "Get upcoming iterations for current user's teams.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "teamId": {
+      "type": "string",
+      "description": "Team ID to filter by"
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "epics-get-by-id",
+   "description": "Get a Shortcut epic by public ID.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "epicPublicId": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Epic ID"
+     },
+     "full": {
+      "type": "boolean",
+      "default": false,
+      "description": "Return all fields (default: slim)"
+     }
+    },
+    "required": [
+     "epicPublicId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "epics-search",
+   "description": "Find Shortcut epics.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "nextPageToken": {
+      "type": "string",
+      "description": "Pagination token from previous search"
+     },
+     "id": {
+      "type": "number",
+      "description": "Epic ID"
+     },
+     "name": {
+      "type": "string",
+      "description": "Name contains"
+     },
+     "description": {
+      "type": "string",
+      "description": "Description contains"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "unstarted",
+       "started",
+       "done"
+      ],
+      "description": "Epic state"
+     },
+     "objective": {
+      "type": "number",
+      "description": "Objective ID"
+     },
+     "owner": {
+      "type": "string",
+      "description": "Filter by owner (use mention name or \"me\")"
+     },
+     "requester": {
+      "type": "string",
+      "description": "Filter by requester (use mention name or \"me\")"
+     },
+     "team": {
+      "type": "string",
+      "description": "Team mention name"
+     },
+     "comment": {
+      "type": "string",
+      "description": "Comment contains"
+     },
+     "isUnstarted": {
+      "type": "boolean",
+      "description": "Filter by unstarted status"
+     },
+     "isStarted": {
+      "type": "boolean",
+      "description": "Filter by started status"
+     },
+     "isDone": {
+      "type": "boolean",
+      "description": "Filter by completed status"
+     },
+     "isArchived": {
+      "type": "boolean",
+      "description": "Filter by archived status",
+      "default": false
+     },
+     "isOverdue": {
+      "type": "boolean",
+      "description": "Filter by overdue status"
+     },
+     "hasOwner": {
+      "type": "boolean",
+      "description": "Filter by presence of owner"
+     },
+     "hasComment": {
+      "type": "boolean",
+      "description": "Filter by presence of comment"
+     },
+     "hasDeadline": {
+      "type": "boolean",
+      "description": "Filter by presence of deadline"
+     },
+     "hasLabel": {
+      "type": "boolean",
+      "description": "Filter by presence of label"
+     },
+     "created": {
+      "type": "string",
+      "pattern": "^(today|tomorrow|yesterday|\\d{4}-\\d{2}-\\d{2}|today\\.\\.\\*|\\*\\.\\.today|yesterday\\.\\.\\*|\\*\\.\\.yesterday|tomorrow\\.\\.\\*|\\*\\.\\.tomorrow|\\d{4}-\\d{2}-\\d{2}\\.\\.\\*|\\*\\.\\.\\d{4}-\\d{2}-\\d{2}|\\d{4}-\\d{2}-\\d{2}\\.\\.\\d{4}-\\d{2}-\\d{2})$",
+      "description": "Date filter: \"YYYY-MM-DD\", \"today\", \"yesterday\", \"tomorrow\", or range \"YYYY-MM-DD..YYYY-MM-DD\" (use * for open bounds)"
+     },
+     "updated": {
+      "type": "string",
+      "pattern": "^(today|tomorrow|yesterday|\\d{4}-\\d{2}-\\d{2}|today\\.\\.\\*|\\*\\.\\.today|yesterday\\.\\.\\*|\\*\\.\\.yesterday|tomorrow\\.\\.\\*|\\*\\.\\.tomorrow|\\d{4}-\\d{2}-\\d{2}\\.\\.\\*|\\*\\.\\.\\d{4}-\\d{2}-\\d{2}|\\d{4}-\\d{2}-\\d{2}\\.\\.\\d{4}-\\d{2}-\\d{2})$",
+      "description": "Date filter: \"YYYY-MM-DD\", \"today\", \"yesterday\", \"tomorrow\", or range \"YYYY-MM-DD..YYYY-MM-DD\" (use * for open bounds)"
+     },
+     "completed": {
+      "type": "string",
+      "pattern": "^(today|tomorrow|yesterday|\\d{4}-\\d{2}-\\d{2}|today\\.\\.\\*|\\*\\.\\.today|yesterday\\.\\.\\*|\\*\\.\\.yesterday|tomorrow\\.\\.\\*|\\*\\.\\.tomorrow|\\d{4}-\\d{2}-\\d{2}\\.\\.\\*|\\*\\.\\.\\d{4}-\\d{2}-\\d{2}|\\d{4}-\\d{2}-\\d{2}\\.\\.\\d{4}-\\d{2}-\\d{2})$",
+      "description": "Date filter: \"YYYY-MM-DD\", \"today\", \"yesterday\", \"tomorrow\", or range \"YYYY-MM-DD..YYYY-MM-DD\" (use * for open bounds)"
+     },
+     "due": {
+      "type": "string",
+      "pattern": "^(today|tomorrow|yesterday|\\d{4}-\\d{2}-\\d{2}|today\\.\\.\\*|\\*\\.\\.today|yesterday\\.\\.\\*|\\*\\.\\.yesterday|tomorrow\\.\\.\\*|\\*\\.\\.tomorrow|\\d{4}-\\d{2}-\\d{2}\\.\\.\\*|\\*\\.\\.\\d{4}-\\d{2}-\\d{2}|\\d{4}-\\d{2}-\\d{2}\\.\\.\\d{4}-\\d{2}-\\d{2})$",
+      "description": "Date filter: \"YYYY-MM-DD\", \"today\", \"yesterday\", \"tomorrow\", or range \"YYYY-MM-DD..YYYY-MM-DD\" (use * for open bounds)"
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "epics-create",
+   "description": "Create a new Shortcut epic.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Epic name"
+     },
+     "owner": {
+      "type": "string",
+      "description": "Owner user ID"
+     },
+     "description": {
+      "type": "string",
+      "description": "Epic description"
+     },
+     "teamId": {
+      "type": "string",
+      "description": "Team ID"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "epics-update",
+   "description": "Update an epic. Only provide fields to update.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "epicPublicId": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Epic ID (required)"
+     },
+     "name": {
+      "type": "string",
+      "maxLength": 256,
+      "description": "Epic name"
+     },
+     "description": {
+      "type": "string",
+      "maxLength": 100000,
+      "description": "Epic description"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "to do",
+       "in progress",
+       "done"
+      ],
+      "description": "State (deprecated)"
+     },
+     "epic_state_id": {
+      "type": "number",
+      "description": "Epic state ID"
+     },
+     "team_id": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "Team UUID (null to unset)"
+     },
+     "owner_ids": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Owner user UUIDs"
+     },
+     "follower_ids": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Follower user UUIDs"
+     },
+     "deadline": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "Due date ISO 8601 (null to unset)"
+     },
+     "planned_start_date": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "Start date (null to unset)"
+     },
+     "archived": {
+      "type": "boolean",
+      "description": "Archive the epic"
+     },
+     "labels": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string",
+         "description": "Label name"
+        },
+        "color": {
+         "type": "string",
+         "description": "Hex color"
+        }
+       },
+       "required": [
+        "name"
+       ],
+       "additionalProperties": false
+      },
+      "description": "Labels to assign"
+     },
+     "objective_ids": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "description": "Objective IDs"
+     },
+     "external_id": {
+      "type": "string",
+      "description": "External ID (empty to clear)"
+     }
+    },
+    "required": [
+     "epicPublicId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "epics-create-comment",
+   "description": "Add a comment to an epic.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "epicPublicId": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Epic ID"
+     },
+     "replyToCommentId": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Comment ID to reply to"
+     },
+     "text": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Comment text"
+     }
+    },
+    "required": [
+     "epicPublicId",
+     "text"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "epics-delete",
+   "description": "Delete an epic (cannot be undone).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "epicPublicId": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Epic ID"
+     }
+    },
+    "required": [
+     "epicPublicId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "objectives-get-by-id",
+   "description": "Get a Shortcut objective by public ID.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "objectivePublicId": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Objective ID"
+     },
+     "full": {
+      "type": "boolean",
+      "default": false,
+      "description": "Return all fields (default: slim)"
+     }
+    },
+    "required": [
+     "objectivePublicId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "objectives-search",
+   "description": "Find Shortcut objectives.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "nextPageToken": {
+      "type": "string",
+      "description": "Pagination token from previous search"
+     },
+     "id": {
+      "type": "number",
+      "description": "Objective ID"
+     },
+     "name": {
+      "type": "string",
+      "description": "Name contains"
+     },
+     "description": {
+      "type": "string",
+      "description": "Description contains"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "unstarted",
+       "started",
+       "done"
+      ],
+      "description": "Objective state"
+     },
+     "owner": {
+      "type": "string",
+      "description": "Filter by owner (use mention name or \"me\")"
+     },
+     "requester": {
+      "type": "string",
+      "description": "Filter by requester (use mention name or \"me\")"
+     },
+     "team": {
+      "type": "string",
+      "description": "Team mention name"
+     },
+     "isUnstarted": {
+      "type": "boolean",
+      "description": "Filter by unstarted status"
+     },
+     "isStarted": {
+      "type": "boolean",
+      "description": "Filter by started status"
+     },
+     "isDone": {
+      "type": "boolean",
+      "description": "Filter by completed status"
+     },
+     "isArchived": {
+      "type": "boolean",
+      "description": "Filter by archived status"
+     },
+     "hasOwner": {
+      "type": "boolean",
+      "description": "Filter by presence of owner"
+     },
+     "created": {
+      "type": "string",
+      "pattern": "^(today|tomorrow|yesterday|\\d{4}-\\d{2}-\\d{2}|today\\.\\.\\*|\\*\\.\\.today|yesterday\\.\\.\\*|\\*\\.\\.yesterday|tomorrow\\.\\.\\*|\\*\\.\\.tomorrow|\\d{4}-\\d{2}-\\d{2}\\.\\.\\*|\\*\\.\\.\\d{4}-\\d{2}-\\d{2}|\\d{4}-\\d{2}-\\d{2}\\.\\.\\d{4}-\\d{2}-\\d{2})$",
+      "description": "Date filter: \"YYYY-MM-DD\", \"today\", \"yesterday\", \"tomorrow\", or range \"YYYY-MM-DD..YYYY-MM-DD\" (use * for open bounds)"
+     },
+     "updated": {
+      "type": "string",
+      "pattern": "^(today|tomorrow|yesterday|\\d{4}-\\d{2}-\\d{2}|today\\.\\.\\*|\\*\\.\\.today|yesterday\\.\\.\\*|\\*\\.\\.yesterday|tomorrow\\.\\.\\*|\\*\\.\\.tomorrow|\\d{4}-\\d{2}-\\d{2}\\.\\.\\*|\\*\\.\\.\\d{4}-\\d{2}-\\d{2}|\\d{4}-\\d{2}-\\d{2}\\.\\.\\d{4}-\\d{2}-\\d{2})$",
+      "description": "Date filter: \"YYYY-MM-DD\", \"today\", \"yesterday\", \"tomorrow\", or range \"YYYY-MM-DD..YYYY-MM-DD\" (use * for open bounds)"
+     },
+     "completed": {
+      "type": "string",
+      "pattern": "^(today|tomorrow|yesterday|\\d{4}-\\d{2}-\\d{2}|today\\.\\.\\*|\\*\\.\\.today|yesterday\\.\\.\\*|\\*\\.\\.yesterday|tomorrow\\.\\.\\*|\\*\\.\\.tomorrow|\\d{4}-\\d{2}-\\d{2}\\.\\.\\*|\\*\\.\\.\\d{4}-\\d{2}-\\d{2}|\\d{4}-\\d{2}-\\d{2}\\.\\.\\d{4}-\\d{2}-\\d{2})$",
+      "description": "Date filter: \"YYYY-MM-DD\", \"today\", \"yesterday\", \"tomorrow\", or range \"YYYY-MM-DD..YYYY-MM-DD\" (use * for open bounds)"
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "teams-get-by-id",
+   "description": "Get a Shortcut team by ID.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "teamPublicId": {
+      "type": "string",
+      "description": "Team ID"
+     },
+     "full": {
+      "type": "boolean",
+      "default": false,
+      "description": "Return all fields (default: slim)"
+     }
+    },
+    "required": [
+     "teamPublicId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "teams-list",
+   "description": "List all Shortcut teams.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "includeArchived": {
+      "type": "boolean",
+      "default": false,
+      "description": "Include archived teams"
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "workflows-get-default",
+   "description": "Get the default workflow for a team or workspace.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "teamPublicId": {
+      "type": "string",
+      "description": "Team ID (omit for workspace default)"
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "workflows-get-by-id",
+   "description": "Get a Shortcut workflow by ID.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "workflowPublicId": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Workflow ID"
+     },
+     "full": {
+      "type": "boolean",
+      "default": false,
+      "description": "Return all fields (default: slim)"
+     }
+    },
+    "required": [
+     "workflowPublicId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "workflows-list",
+   "description": "List all Shortcut workflows.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "documents-create",
+   "description": "Create a new document (Markdown format).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "title": {
+      "type": "string",
+      "maxLength": 256,
+      "description": "Document title"
+     },
+     "content": {
+      "type": "string",
+      "description": "Content in Markdown"
+     }
+    },
+    "required": [
+     "title",
+     "content"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "documents-update",
+   "description": "Update a document's title or content.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "docId": {
+      "type": "string",
+      "description": "Document ID"
+     },
+     "title": {
+      "type": "string",
+      "maxLength": 256,
+      "description": "Document title"
+     },
+     "content": {
+      "type": "string",
+      "description": "Content in Markdown"
+     }
+    },
+    "required": [
+     "docId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "documents-list",
+   "description": "List all documents.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "documents-search",
+   "description": "Search for documents.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "nextPageToken": {
+      "type": "string",
+      "description": "Pagination token from previous search"
+     },
+     "title": {
+      "type": "string",
+      "description": "Title contains"
+     },
+     "archived": {
+      "type": "boolean",
+      "description": "Filter by archived status"
+     },
+     "createdByCurrentUser": {
+      "type": "boolean",
+      "description": "Created by me"
+     },
+     "followedByCurrentUser": {
+      "type": "boolean",
+      "description": "Followed by me"
+     }
+    },
+    "required": [
+     "title"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "documents-get-by-id",
+   "description": "Get a document by ID (returns Markdown).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "docId": {
+      "type": "string",
+      "description": "Document ID"
+     }
+    },
+    "required": [
+     "docId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "labels-list",
+   "description": "List all labels in the workspace.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "includeArchived": {
+      "type": "boolean",
+      "default": false,
+      "description": "Include archived labels"
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "labels-get-stories",
+   "description": "Get all stories with a specific label.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "labelPublicId": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Label ID"
+     }
+    },
+    "required": [
+     "labelPublicId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "labels-create",
+   "description": "Create a new label.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "description": "Label name"
+     },
+     "color": {
+      "type": "string",
+      "pattern": "^#[a-fA-F0-9]{6}$",
+      "description": "Hex color (#ff0000)"
+     },
+     "description": {
+      "type": "string",
+      "maxLength": 1024,
+      "description": "Label description"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "projects-list",
+   "description": "List all projects in the workspace.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "includeArchived": {
+      "type": "boolean",
+      "default": false,
+      "description": "Include archived projects"
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "projects-get-by-id",
+   "description": "Get a Shortcut project by ID.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "projectPublicId": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Project ID"
+     }
+    },
+    "required": [
+     "projectPublicId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "projects-get-stories",
+   "description": "Get all stories in a project.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "projectPublicId": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Project ID"
+     }
+    },
+    "required": [
+     "projectPublicId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "custom-fields-list",
+   "description": "List custom fields and their values (for setting on stories).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "includeDisabled": {
+      "type": "boolean",
+      "default": false,
+      "description": "Include disabled fields"
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  }
+ ]
+}

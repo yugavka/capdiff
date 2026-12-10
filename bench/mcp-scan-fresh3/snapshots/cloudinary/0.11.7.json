@@ -1,0 +1,4142 @@
+{
+ "server": "cloudinary",
+ "package": "@cloudinary/asset-management-mcp@0.11.7",
+ "tools": [
+  {
+   "name": "upload-asset",
+   "description": "Uploads media assets (images, videos, raw files) to your Cloudinary product environment\n\nUploads media assets (images, videos, raw files) to your Cloudinary product environment. The file is securely stored\nin the cloud with backup and revision history. Cloudinary automatically analyzes and saves important data about each\nasset, such as format, size, resolution, and prominent colors, which is indexed to enable searching on those attributes.\n\nSupports uploading from:\n- Local file paths (SDKs/MCP server only). For MCP server path MUST start with file://\n- Remote HTTP/HTTPS URLs\n- Base64 Data URIs (max ~60 MB)\n- Private storage buckets (S3 or Google Storage)\n- FTP addresses\n\nThe uploaded asset is immediately available for transformation and delivery upon successful upload.\n\nTransform media files using transformation syntax in delivery URLs, which creates derived files accessible immediately without re-uploading the original.\n",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "resource_type": {
+      "default": "auto",
+      "description": "The type of resource (image, video, raw, or auto).",
+      "type": "string",
+      "enum": [
+       "image",
+       "video",
+       "raw",
+       "auto"
+      ]
+     },
+     "upload_request": {
+      "type": "object",
+      "properties": {
+       "access_control": {
+        "description": "Restricts access to the asset by specifying one or more access types.\nThe asset is restricted unless at least one listed access type is valid.\n",
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "access_type": {
+           "type": "string",
+           "enum": [
+            "token",
+            "anonymous"
+           ],
+           "description": "The type of access control to apply to the asset."
+          },
+          "end": {
+           "description": "The end date and time when anonymous access expires. Accepts ISO 8601 string or Unix timestamp.",
+           "anyOf": [
+            {
+             "type": "string"
+            },
+            {
+             "type": "integer",
+             "minimum": -9007199254740991,
+             "maximum": 9007199254740991
+            }
+           ]
+          },
+          "key": {
+           "description": "The authentication key identifier for token-based access. Default key is used if not specified or if set to 'default'.",
+           "type": "string"
+          },
+          "start": {
+           "description": "The start date and time when anonymous access becomes available. Accepts ISO 8601 string or Unix timestamp.",
+           "anyOf": [
+            {
+             "type": "string"
+            },
+            {
+             "type": "integer",
+             "minimum": -9007199254740991,
+             "maximum": 9007199254740991
+            }
+           ]
+          }
+         },
+         "required": [
+          "access_type"
+         ],
+         "description": "Access control rule that defines when and how the asset can be accessed."
+        }
+       },
+       "access_mode": {
+        "description": "Deprecated. Use access_control instead. Allows the asset to behave as if it's of the authenticated delivery type while still using the default 'upload' type in delivery URLs. The asset can later be made public by changing its access_mode via the Admin API, without having to update any delivery URLs.\n",
+        "type": "string",
+        "enum": [
+         "public",
+         "authenticated"
+        ]
+       },
+       "accessibility_analysis": {
+        "description": "Whether to return accessibility analysis values for the image.",
+        "type": "boolean"
+       },
+       "allowed_formats": {
+        "description": "A comma-separated list of file formats that are allowed for uploading. Files of other types will be rejected. The formats can be any combination of image types, video formats or raw file extensions.\nNote: You can also add the `format` parameter to convert other file types instead of rejecting them. In this case, only files that would normally be rejected are converted, any file format allowed for upload won't be converted.\n",
+        "type": "string"
+       },
+       "asset_folder": {
+        "description": "The asset folder to assign to the asset.",
+        "type": "string"
+       },
+       "async": {
+        "description": "When set to true, returns the uploaded asset's public_id immediately in the response, before the upload is completed (asynchronously). Default: false.\n",
+        "type": "boolean"
+       },
+       "auto_chaptering": {
+        "description": "Whether to trigger automatic generation of video chapters. Chapters will be generated and saved as a .vtt file with -chapters appended to the public ID of the video. You can enable chapters as part of the Cloudinary Video Player. Relevant for videos only.",
+        "type": "boolean"
+       },
+       "auto_tagging": {
+        "description": "Automatically assigns tags to an asset according to detected objects or categories with a confidence score higher than the specified value.\nUse together with the detection parameter for:\n- Cloudinary AI Content Analysis\n- Amazon Rekognition Celebrity Detection\nUse together with the categorization parameter for:\n- Google Automatic Video Tagging\n- Google Auto Tagging\n- Imagga Auto Tagging\n- Amazon Rekognition Auto Tagging\n",
+        "type": "number"
+       },
+       "auto_transcription": {
+        "anyOf": [
+         {
+          "type": "boolean"
+         },
+         {
+          "type": "object",
+          "properties": {
+           "translate": {
+            "description": "Array of target language codes for transcription translation.",
+            "type": "array",
+            "items": {
+             "type": "string"
+            }
+           }
+          },
+          "description": "Configuration object for automatic video transcription with translation options."
+         }
+        ]
+       },
+       "background_removal": {
+        "description": "Automatically remove the background of an image using an add-on.\n- Set to cloudinary_ai to use the deep-learning based Cloudinary AI Background Removal add-on.\n  Optionally append a template suffix (e.g., cloudinary_ai:fine_edges).\n- Note: this feature has been superseded by background removal on the fly.\n- Set to pixelz to use the human-powered Pixelz Remove-The-Background Editing add-on service.\nRelevant for images only.\n",
+        "type": "string"
+       },
+       "backup": {
+        "description": "Whether to backup the uploaded asset. When set to true, backs up uploaded assets to a secondary storage bucket.",
+        "type": "boolean"
+       },
+       "categorization": {
+        "description": "A comma-separated list of the categorization add-ons to run on the asset.\nSet to google_tagging, google_video_tagging, imagga_tagging and/or aws_rek_tagging\nto automatically classify the scenes of the uploaded asset.\nOptionally append a language code suffix (e.g., google_tagging:fr).\n",
+        "type": "string"
+       },
+       "cinemagraph_analysis": {
+        "description": "Whether to return a cinemagraph analysis value for the media asset between 0 and 1, where 0 means the asset is not a cinemagraph and 1 means the asset is a cinemagraph. Relevant for animated images and video only. A static image will return 0.",
+        "type": "boolean"
+       },
+       "clear_invalid": {
+        "default": false,
+        "description": "Whether to clear metadata field values that have become invalid due to a change in metadata rules. If false, the API returns an error if any existing metadata value is no longer valid. Default: false.",
+        "type": "boolean"
+       },
+       "colors": {
+        "default": false,
+        "description": "Whether to retrieve predominant colors & color histogram of the uploaded image. Note: If all returned colors are opaque, then 6-digit RGB hex values are returned. If one or more colors contain an alpha channel, then 8-digit RGBA hex quadruplet values are returned.",
+        "type": "boolean"
+       },
+       "context": {
+        "description": "A pipe-separated list of key-value pairs of general textual context metadata to attach to the asset (e.g., \"alt=My image|caption=Nice photo\"). A literal = or | inside a value must be escaped with a prepending backslash, and a literal backslash must be doubled. A double quote must not be escaped.",
+        "type": "string"
+       },
+       "custom_coordinates": {
+        "description": "Custom coordinates as comma-separated values, with multiple coordinates separated by pipes.",
+        "type": "string"
+       },
+       "detection": {
+        "description": "Invokes the relevant add-on to return a list of detected content.\nSet to:\n- <content-aware model>_[<version>] (e.g. coco_v2) to return a list of detected content using the Cloudinary AI Content Analysis add-on. Can be used together with the auto_tagging parameter to apply tags automatically.\n- captioning to analyze an image and suggest a caption based on the image's contents.\n- iqa to analyze the quality of an image.\n- watermark-detection to detect watermarks in an image.\n- adv_face to return a list of facial attributes using the Advanced Facial Attribute Detection add-on.\n- aws_rek_face to return a list of detected celebrities and facial attributes using the Amazon Rekognition Celebrity Detection add-on. Can be used together with the auto_tagging parameter to apply tags automatically.\n",
+        "type": "string"
+       },
+       "discard_original_filename": {
+        "description": "Whether to discard the name of the original uploaded file. Relevant when delivering assets as attachments (setting the flag disposition:attachment in delivery URLs).",
+        "type": "boolean"
+       },
+       "display_name": {
+        "description": "A display name for the asset.",
+        "type": "string"
+       },
+       "eager": {
+        "description": "A list of transformations to eagerly generate for the asset. Accepts either a single transformation or a pipe-separated list of transformations.",
+        "type": "string"
+       },
+       "eager_async": {
+        "description": "Whether to generate the eager transformations asynchronously in the background after the upload request is completed rather than before the upload is completed.",
+        "type": "boolean"
+       },
+       "eager_notification_url": {
+        "description": "A URL to notify when eager transformations are completed.",
+        "type": "string"
+       },
+       "eval": {
+        "description": "Allows you to modify upload parameters by specifying custom logic with JavaScript. This can be useful for conditionally adding tags, contextual metadata, structured metadata or eager transformations depending on specific criteria of the uploaded file.",
+        "type": "string"
+       },
+       "face_coordinates": {
+        "description": "Face coordinates as comma-separated values, with multiple faces separated by pipes.",
+        "type": "string"
+       },
+       "faces": {
+        "description": "Whether to detect faces in the asset.",
+        "type": "boolean"
+       },
+       "file": {
+        "type": "string",
+        "description": "One of the following:\n- The remote HTTP or HTTPS URL address of an existing file.\n- The Data URI (Base64 encoded), max ~60 MB (62,910,000 chars).\n- The FTP address of an existing file.\n- Local file path starting with file://.\n"
+       },
+       "filename_override": {
+        "description": "Overrides the originally uploaded asset's file name in downloads that use flags like fl_attachment or fl_force_original.",
+        "type": "string"
+       },
+       "folder": {
+        "description": "Folder name where the uploaded asset will be stored. This parameter applies when using the Admin API, or when specifying the upload preset for unsigned uploading with the Upload API.",
+        "type": "string"
+       },
+       "format": {
+        "description": "An optional format to convert the uploaded asset to before saving in the cloud.",
+        "type": "string"
+       },
+       "headers": {
+        "description": "An HTTP header or a list of headers lines for adding as response HTTP headers when delivering the asset to your users. Supported headers: Link, Authorization, X-Robots-Tag.\n",
+        "type": "string"
+       },
+       "invalidate": {
+        "description": "Whether to invalidate CDN cache copies of a previously uploaded asset that shares the same public ID. Default: false.\n",
+        "type": "boolean"
+       },
+       "media_metadata": {
+        "description": "Whether to return IPTC, XMP, and detailed Exif metadata of the uploaded asset in the response.\nSupported for images, video, and audio.\n- Returned metadata for images includes: PixelsPerUnitX, PixelsPerUnitY, PixelUnits, Colorspace, and DPI.\n- Returned metadata for audio and video includes: audio_codec, audio_bit_rate, audio_frequency, channels, channel_layout.\n- Additional metadata for video includes: pix_format, codec, level, profile, video_bit_rate, dar.\n",
+        "type": "boolean"
+       },
+       "metadata": {
+        "description": "A pipe-separated list or a map of custom metadata fields (by external_id) and the values to assign to each of them. The = \" and | characters can be supported as values when escaped with a prepended backslash (\\). For a multi-select field, you can set a maximum of 3000 different metadata values on an asset.\n",
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "object",
+          "propertyNames": {
+           "type": "string"
+          },
+          "additionalProperties": {
+           "anyOf": [
+            {
+             "type": "string"
+            },
+            {
+             "type": "integer",
+             "minimum": -9007199254740991,
+             "maximum": 9007199254740991
+            },
+            {
+             "type": "array",
+             "items": {
+              "type": "string"
+             }
+            }
+           ]
+          }
+         }
+        ]
+       },
+       "moderation": {
+        "description": "For all asset types, set to:\n- manual to add the uploaded asset to a list of pending assets that can be moderated using the Admin API or the Cloudinary Console.\n- perception_point to automatically moderate the uploaded asset using the Perception Point Malware Detection add-on.\n\nFor images only, set to:\n- webpurify to automatically moderate the uploaded image using the WebPurify Image Moderation add-on.\n- aws_rek to automatically moderate the uploaded image using the Amazon Rekognition AI Moderation add-on.\n- duplicate:<threshold> to detect if the same or a similar image already exists using the Cloudinary Duplicate Image Detection add-on. Set threshold to a float greater than 0 and less than or equal to 1.0 to specify how similar an image needs to be in order to be considered a duplicate. Set threshold to 0 to add an image to the index of images that are searched when duplicate detection is invoked for another image.\n\nFor videos only, set to:\n- aws_rek_video to automatically moderate the uploaded video using the Amazon Rekognition Video Moderation add-on.\n- google_video_moderation automatically moderate the uploaded video using the Google AI Video Moderation add-on.\n\nTo request multiple moderations in a single API call:\n- Send the desired list of moderations as a pipe-separated string with manual moderation, if relevant, being last.\n\nNote: Rejected assets are automatically invalidated on the CDN within approximately ten minutes.\n",
+        "type": "string"
+       },
+       "notification_url": {
+        "description": "A URL to notify when the asset is ready.",
+        "type": "string"
+       },
+       "ocr": {
+        "description": "Set to adv_ocr to extract all text elements in an image as well as the bounding box\ncoordinates of each detected element using the OCR text detection and extraction add-on.\nOptionally append options (e.g., adv_ocr:document).\n",
+        "type": "string"
+       },
+       "on_success": {
+        "description": "Allows you to update an asset by specifying custom logic with JavaScript that is executed after the upload to Cloudinary is completed successfully. This can be useful for conditionally adding tags, contextual metadata, and structured metadata, depending on the results of using the detection parameter on upload.",
+        "type": "string"
+       },
+       "overwrite": {
+        "description": "Whether to overwrite existing assets with the same public ID. When set to false, return immediately if an asset with the same public ID already exists. Default: true (when using unsigned upload, the default is false and cannot be changed to true).\n",
+        "type": "boolean"
+       },
+       "phash": {
+        "description": "Whether to return the perceptual hash (pHash) on the uploaded image for image similarity detection.\n",
+        "type": "boolean"
+       },
+       "proxy": {
+        "description": "A proxy to use for fetching remote URLs. The format should be http://hostname:port.",
+        "type": "string"
+       },
+       "public_id": {
+        "description": "The identifier that is used for accessing the uploaded asset. If not specified, a unique ID is generated automatically.",
+        "type": "string"
+       },
+       "public_id_prefix": {
+        "description": "A string or path that's automatically prepended to the public_id with a forward slash. The value can contain the same characters as the public_id including additional forward slashes. This prefix can be useful to provide context and improve the SEO of an asset's filename in the delivery URL, but the value does not impact the location where the asset is stored.",
+        "type": "string"
+       },
+       "quality_analysis": {
+        "description": "Whether to return a quality analysis value for the image between 0 and 1, where 0 means the image is blurry and out of focus and 1 means the image is sharp and in focus. Relevant for images only.",
+        "type": "boolean"
+       },
+       "raw_convert": {
+        "description": "Generates a related file based on the uploaded file.\n- Set to aspose to automatically create a PDF or other image format from a raw Office document using the Aspose Document Conversion add-on. (Asynchronous)\n- Set to google_speech to instruct the Google AI Video Transcription add-on to generate an automatic transcript raw file from an uploaded video. (Asynchronous)\n- Set to extract_text to extract all the text from a PDF file and store it in a raw JSON file with a public ID in the format: [pdf_public_id].extract_text.json. The full URL of the generated JSON file is included in the API response. Unlike the above raw_convert options, this option doesn't require registering for an add-on.(Synchronous)\n- Set to azure_video_indexer to generate AI-powered video insights from Microsoft Azure. (Asynchronous)\n",
+        "type": "string"
+       },
+       "regions": {
+        "description": "Named region coordinate groups for cropping with region gravity.\nCan be a JSON-encoded string or an object. Each region name may contain\nonly letters, numbers, or hyphens, and must have at least two coordinate pairs.\n",
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "object",
+          "propertyNames": {
+           "type": "string"
+          },
+          "additionalProperties": {
+           "type": "array",
+           "items": {
+            "type": "array",
+            "items": {
+             "type": "integer",
+             "minimum": -9007199254740991,
+             "maximum": 9007199254740991
+            }
+           }
+          }
+         }
+        ]
+       },
+       "responsive_breakpoints": {
+        "description": "Settings to automatically generate breakpoints for responsive images.",
+        "anyOf": [
+         {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "bytes_step": {
+             "description": "The minimum byte size difference between consecutive breakpoint images.",
+             "type": "integer",
+             "minimum": -9007199254740991,
+             "maximum": 9007199254740991
+            },
+            "create_derived": {
+             "description": "Whether to generate and store the derived images. Default is true.",
+             "type": "boolean"
+            },
+            "max_images": {
+             "description": "The maximum number of breakpoint images to generate.",
+             "type": "integer",
+             "minimum": -9007199254740991,
+             "maximum": 9007199254740991
+            },
+            "max_width": {
+             "description": "The maximum width for responsive breakpoint images.",
+             "type": "integer",
+             "minimum": -9007199254740991,
+             "maximum": 9007199254740991
+            },
+            "min_width": {
+             "description": "The minimum width for responsive breakpoint images.",
+             "type": "integer",
+             "minimum": -9007199254740991,
+             "maximum": 9007199254740991
+            },
+            "transformation": {
+             "description": "A transformation string to apply before generating breakpoints.",
+             "type": "string"
+            }
+           }
+          }
+         },
+         {
+          "type": "object",
+          "properties": {
+           "bytes_step": {
+            "description": "The minimum byte size difference between consecutive breakpoint images.",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+           },
+           "create_derived": {
+            "description": "Whether to generate and store the derived images. Default is true.",
+            "type": "boolean"
+           },
+           "max_images": {
+            "description": "The maximum number of breakpoint images to generate.",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+           },
+           "max_width": {
+            "description": "The maximum width for responsive breakpoint images.",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+           },
+           "min_width": {
+            "description": "The minimum width for responsive breakpoint images.",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+           },
+           "transformation": {
+            "description": "A transformation string to apply before generating breakpoints.",
+            "type": "string"
+           }
+          }
+         }
+        ]
+       },
+       "return_delete_token": {
+        "description": "Whether to return a deletion token in the upload response. The token can be used to delete the uploaded asset within approximately 10 minutes using an unauthenticated API call.",
+        "type": "boolean"
+       },
+       "tags": {
+        "description": "A comma-separated list of tag names, or an array of tag names.",
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         }
+        ]
+       },
+       "transformation": {
+        "description": "An incoming transformation to run on the uploaded asset before its storage. In contrast to eager, this parameter is applied before the file is stored.",
+        "type": "string"
+       },
+       "type": {
+        "description": "The delivery type that defines if and how the uploaded asset is available for public delivery. By default, all uploaded assets are public (upload).",
+        "anyOf": [
+         {
+          "type": "string",
+          "enum": [
+           "upload",
+           "private",
+           "authenticated"
+          ],
+          "description": "Managed delivery types for assets uploaded and stored by Cloudinary."
+         },
+         {
+          "type": "string",
+          "enum": [
+           "asset"
+          ],
+          "description": "Static asset delivery type."
+         }
+        ]
+       },
+       "unique_display_name": {
+        "description": "Whether the display name should be unique.",
+        "type": "boolean"
+       },
+       "unique_filename": {
+        "description": "When set to false and used together with use_filename, if an asset with the same file name already exists, no random characters are appended to the file name. Instead, the asset is overwritten. Default: true (random characters are added to the file name if needed).\n",
+        "type": "boolean"
+       },
+       "upload_preset": {
+        "description": "(Required for unsigned uploading / optional for signed uploading)\nName of an upload preset that you defined for your Cloudinary product environment. An upload preset consists of upload parameters centrally managed using the Admin API or from the Upload Presets page of the Console Settings. An upload preset may be marked as unsigned, which allows unsigned uploading directly from the browser and restricts the optional parameters to: public_id, folder, tags, context, face_coordinates, regions and custom_coordinates.\n",
+        "type": "string"
+       },
+       "use_asset_folder_as_public_id_prefix": {
+        "description": "Whether to add the asset_folder value as a prefix to the public_id value (prepended with a forward slash). This ensures that the public ID path will always match the initial asset folder, and can help to retain the behavior that previously existed in fixed folder mode. However, keep in mind that even when this option is used during upload, an asset with a certain public ID path can later be moved to a completely different asset folder hierarchy without impacting the public ID. This option only ensures path matching for the initial upload. Relevant only when public_id_prefix (or folder) has not been separately specified.",
+        "type": "boolean"
+       },
+       "use_filename": {
+        "description": "Whether to use the original file name of the uploaded asset if available for the public ID. The file name is normalized and random characters are appended to ensure uniqueness if the file name already exists. Default: false.\n",
+        "type": "boolean"
+       },
+       "use_filename_as_display_name": {
+        "description": "Whether to automatically assign the original filename of the uploaded asset as the asset's display name. Relevant only if the display_name parameter isn't set.",
+        "type": "boolean"
+       },
+       "visual_search": {
+        "description": "Whether to index the image for use with visual searches. Relevant for images only.",
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "file"
+      ],
+      "description": "The file to upload and associated parameters."
+     }
+    },
+    "required": [
+     "upload_request"
+    ]
+   },
+   "annotations": {
+    "title": "Upload Asset",
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": false
+   },
+   "_meta": {
+    "ui": {
+     "resourceUri": "ui://cloudinary/asset-upload/upload-asset.html"
+    }
+   }
+  },
+  {
+   "name": "asset-rename",
+   "description": "Updates an existing asset's identifier (public ID) and optionally other metadata in your Cloudinary account",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "resource_type": {
+      "type": "string",
+      "enum": [
+       "image",
+       "video",
+       "raw"
+      ],
+      "description": "The type of resource (image, video, or raw)."
+     },
+     "RequestBody": {
+      "type": "object",
+      "properties": {
+       "context": {
+        "default": false,
+        "description": "Whether to include contextual metadata in the response. Default is false.",
+        "type": "boolean"
+       },
+       "from_public_id": {
+        "type": "string",
+        "description": "The public ID of the asset to rename."
+       },
+       "invalidate": {
+        "default": false,
+        "description": "Whether to invalidate CDN cache copies of the renamed asset. Default is false.",
+        "type": "boolean"
+       },
+       "metadata": {
+        "default": false,
+        "description": "Whether to include structured metadata in the response. Default is false.",
+        "type": "boolean"
+       },
+       "notification_url": {
+        "description": "URL to notify when the operation is complete.",
+        "type": "string"
+       },
+       "overwrite": {
+        "default": false,
+        "description": "Whether to overwrite the target asset if it already exists. Default is false.",
+        "type": "boolean"
+       },
+       "to_public_id": {
+        "type": "string",
+        "description": "The new public ID for the asset."
+       },
+       "to_type": {
+        "description": "The target delivery type for the renamed asset. If omitted, the delivery type remains unchanged.",
+        "anyOf": [
+         {
+          "type": "string",
+          "enum": [
+           "upload",
+           "private",
+           "authenticated"
+          ],
+          "description": "Managed delivery types for assets uploaded and stored by Cloudinary."
+         },
+         {
+          "type": "string",
+          "enum": [
+           "asset"
+          ],
+          "description": "Static asset delivery type."
+         }
+        ]
+       },
+       "type": {
+        "description": "The current delivery type of the asset.",
+        "anyOf": [
+         {
+          "type": "string",
+          "enum": [
+           "upload",
+           "private",
+           "authenticated"
+          ],
+          "description": "Managed delivery types for assets uploaded and stored by Cloudinary."
+         },
+         {
+          "type": "string",
+          "enum": [
+           "asset"
+          ],
+          "description": "Static asset delivery type."
+         }
+        ]
+       }
+      },
+      "required": [
+       "from_public_id",
+       "to_public_id"
+      ],
+      "description": "The rename request parameters."
+     }
+    },
+    "required": [
+     "resource_type",
+     "RequestBody"
+    ]
+   },
+   "annotations": {
+    "title": "Asset Rename",
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": false
+   }
+  },
+  {
+   "name": "generate-archive",
+   "description": "Creates an archive (ZIP or TGZ file) that contains a set of assets from your product environment.\n\nCreates a downloadable ZIP or other archive format containing the specified resources.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "resource_type": {
+      "type": "string",
+      "enum": [
+       "image",
+       "video",
+       "raw",
+       "all"
+      ],
+      "description": "The type of resource for archive generation (image, video, or raw)."
+     },
+     "RequestBody": {
+      "type": "object",
+      "properties": {
+       "allow_missing": {
+        "default": false,
+        "description": "Whether to allow missing assets in the archive. If false, the operation will fail if any asset is not found.",
+        "type": "boolean"
+       },
+       "asset_folders": {
+        "description": "A list of asset folder paths to include in the archive, or a single folder path string. Only available when asset folders are enabled for your account.",
+        "anyOf": [
+         {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         {
+          "type": "string"
+         }
+        ]
+       },
+       "async": {
+        "default": false,
+        "description": "(\"create\" mode only), specifies whether to generate the archive asynchronously.",
+        "type": "boolean"
+       },
+       "expires_at": {
+        "description": "(\"download\" mode only) Unix timestamp indicating when the generated archive URL should expire.",
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991
+       },
+       "flatten_folders": {
+        "default": false,
+        "description": "Whether to flatten all files to be in the root of the archive file.",
+        "type": "boolean"
+       },
+       "flatten_transformations": {
+        "default": false,
+        "description": "Whether to flatten the folder structure of the derived assets.",
+        "type": "boolean"
+       },
+       "fully_qualified_public_ids": {
+        "description": "A list of fully qualified public IDs (resource_type/type/public_id) to include in the archive.",
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "keep_derived": {
+        "default": false,
+        "description": "Whether to keep the derived assets used for generating the archive.",
+        "type": "boolean"
+       },
+       "mode": {
+        "default": "create",
+        "description": "The method for generating and delivering the archive. Options:\ndownload - Generates and delivers the archive file without storing it\ncreate - Creates and stores the archive as a raw asset, returning URLs in the response\ncreate_and_download - Creates, stores, and delivers the archive file\n",
+        "type": "string",
+        "enum": [
+         "download",
+         "create",
+         "create_and_download"
+        ]
+       },
+       "notification_url": {
+        "description": "(\"create\" mode only), specifies the URL to notify when the archive generation is complete.",
+        "type": "string"
+       },
+       "prefixes": {
+        "description": "Select all assets where the public ID starts with this prefix.",
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "public_ids": {
+        "description": "The list of public IDs to include in the archive.",
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "search_expression": {
+        "description": "A search expression to select assets to include in the archive.",
+        "type": "string"
+       },
+       "skip_transformation_name": {
+        "default": false,
+        "description": "Whether to skip adding the transformation details to the file names in the archive.",
+        "type": "boolean"
+       },
+       "tags": {
+        "description": "Tags to filter which assets to include in the archive. Assets matching any of the specified tags are included.",
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "target_asset_folder": {
+        "description": "The folder in your product environment where the generated archive should be stored.",
+        "type": "string"
+       },
+       "target_filename": {
+        "description": "The filename for the downloaded archive file. Extension must match target_format (zip or tgz).",
+        "type": "string"
+       },
+       "target_format": {
+        "default": "zip",
+        "description": "The format of the generated archive.",
+        "type": "string",
+        "enum": [
+         "zip",
+         "tgz"
+        ]
+       },
+       "target_public_id": {
+        "description": "The public ID to assign to the generated archive, or the filename of the downloaded archive file.",
+        "type": "string"
+       },
+       "target_tags": {
+        "description": "A list of tag names to assign to the generated archive.",
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "transformations": {
+        "description": "The transformations to apply to the assets before including them in the archive (separated by \"|\").",
+        "type": "string"
+       },
+       "type": {
+        "description": "All supported delivery types.",
+        "anyOf": [
+         {
+          "type": "string",
+          "enum": [
+           "upload",
+           "private",
+           "authenticated"
+          ],
+          "description": "Managed delivery types for assets uploaded and stored by Cloudinary."
+         },
+         {
+          "type": "string",
+          "enum": [
+           "asset"
+          ],
+          "description": "Static asset delivery type."
+         },
+         {
+          "type": "string",
+          "enum": [
+           "fetch",
+           "url2png"
+          ],
+          "description": "Fetch-based delivery types for assets retrieved from remote URLs."
+         },
+         {
+          "type": "string",
+          "enum": [
+           "facebook",
+           "twitter",
+           "twitter_name",
+           "instagram",
+           "instagram_name",
+           "gravatar",
+           "youtube",
+           "hulu",
+           "vimeo",
+           "animoto",
+           "dailymotion",
+           "worldstarhiphop"
+          ],
+          "description": "Delivery types for assets fetched from third-party platforms."
+         },
+         {
+          "type": "string",
+          "enum": [
+           "multi",
+           "sprite",
+           "text",
+           "list"
+          ],
+          "description": "Delivery types for assets generated by Cloudinary operations."
+         },
+         {
+          "type": "string",
+          "enum": [
+           "media_optimization"
+          ]
+         }
+        ]
+       },
+       "use_original_filename": {
+        "default": false,
+        "description": "Whether to use the original filenames of the assets in the archive instead of public IDs (when available).",
+        "type": "boolean"
+       }
+      },
+      "description": "The archive generation parameters."
+     }
+    },
+    "required": [
+     "resource_type",
+     "RequestBody"
+    ]
+   },
+   "annotations": {
+    "title": "Generate Archive",
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": false
+   }
+  },
+  {
+   "name": "download-asset-backup",
+   "description": "Download a backup copy of an asset",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "asset_id": {
+      "type": "string",
+      "description": "The asset ID of the resource. Must be a 32-character hexadecimal string."
+     },
+     "version_id": {
+      "type": "string",
+      "description": "The version ID of the backup to download. Must be a 32-character hexadecimal string."
+     }
+    },
+    "required": [
+     "asset_id",
+     "version_id"
+    ]
+   },
+   "annotations": {
+    "title": "Download Asset Backup",
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "delete-asset",
+   "description": "Delete asset by asset ID\n\nDeletes an asset using its immutable asset ID.\n",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "request": {
+      "type": "object",
+      "properties": {
+       "asset_id": {
+        "type": "string",
+        "description": "A 32-character hexadecimal asset ID."
+       },
+       "invalidate": {
+        "description": "Whether to invalidate CDN cache. Default is false.",
+        "type": "boolean"
+       },
+       "notification_url": {
+        "description": "URL to receive completion notification.",
+        "type": "string"
+       }
+      },
+      "required": [
+       "asset_id"
+      ],
+      "description": "The asset to delete and related options."
+     }
+    },
+    "required": [
+     "request"
+    ]
+   },
+   "annotations": {
+    "title": "Delete Asset",
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": false
+   }
+  },
+  {
+   "name": "list-images",
+   "description": "Get image assets\n\nRetrieves a list of image assets. Results can be filtered by various criteria like tags, prefix, or specific public IDs.\n",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "type": {
+      "description": "The delivery type to filter by. When omitted, returns assets of all delivery types.",
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "upload",
+         "private",
+         "authenticated"
+        ],
+        "description": "Managed delivery types for assets uploaded and stored by Cloudinary."
+       },
+       {
+        "type": "string",
+        "enum": [
+         "asset"
+        ],
+        "description": "Static asset delivery type."
+       },
+       {
+        "type": "string",
+        "enum": [
+         "fetch",
+         "url2png"
+        ],
+        "description": "Fetch-based delivery types for assets retrieved from remote URLs."
+       },
+       {
+        "type": "string",
+        "enum": [
+         "facebook",
+         "twitter",
+         "twitter_name",
+         "instagram",
+         "instagram_name",
+         "gravatar",
+         "youtube",
+         "hulu",
+         "vimeo",
+         "animoto",
+         "dailymotion",
+         "worldstarhiphop"
+        ],
+        "description": "Delivery types for assets fetched from third-party platforms."
+       },
+       {
+        "type": "string",
+        "enum": [
+         "multi",
+         "sprite",
+         "text",
+         "list"
+        ],
+        "description": "Delivery types for assets generated by Cloudinary operations."
+       },
+       {
+        "type": "string",
+        "enum": [
+         "media_optimization"
+        ]
+       }
+      ]
+     },
+     "prefix": {
+      "type": "string",
+      "description": "A public_id prefix. When specified, all assets with that prefix are returned."
+     },
+     "public_ids": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "An array of public IDs to return."
+     },
+     "tags": {
+      "default": false,
+      "description": "Whether to include the list of tag names assigned to each asset. Default is false.",
+      "type": "boolean"
+     },
+     "next_cursor": {
+      "type": "string",
+      "description": "Cursor for pagination."
+     },
+     "max_results": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991,
+      "description": "Maximum number of results to return (1-500)."
+     },
+     "direction": {
+      "description": "The sort direction for the results. Default is \"desc\".",
+      "type": "string",
+      "enum": [
+       "asc",
+       "desc"
+      ]
+     },
+     "start_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+      "description": "An ISO-8601 formatted timestamp. When specified, returns resources created since that timestamp. Supported only if neither `prefix` nor `public_ids` were passed."
+     },
+     "fields": {
+      "description": "Additional fields to include in the response. The fields public_id and asset_id are always included.",
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "enum": [
+          "public_id",
+          "asset_id",
+          "asset_folder",
+          "folder",
+          "display_name",
+          "format",
+          "version",
+          "resource_type",
+          "type",
+          "created_at",
+          "bytes",
+          "width",
+          "height",
+          "backup",
+          "access_control",
+          "access_mode",
+          "url",
+          "secure_url",
+          "tags",
+          "context",
+          "metadata",
+          "moderation_kind",
+          "moderation_status",
+          "placeholder",
+          "regions",
+          "is_audio"
+         ],
+         "description": "Valid field names for selective resource responses."
+        }
+       }
+      ]
+     }
+    }
+   },
+   "annotations": {
+    "title": "List Images",
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "_meta": {
+    "ui": {
+     "resourceUri": "ui://cloudinary/asset-gallery/list-images.html"
+    }
+   }
+  },
+  {
+   "name": "list-videos",
+   "description": "Get video assets\n\nRetrieves a list of video assets. Results can be filtered by various criteria like tags, prefix, or specific public IDs.\n",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "type": {
+      "description": "The delivery type to filter by. When omitted, returns assets of all delivery types.",
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "upload",
+         "private",
+         "authenticated"
+        ],
+        "description": "Managed delivery types for assets uploaded and stored by Cloudinary."
+       },
+       {
+        "type": "string",
+        "enum": [
+         "asset"
+        ],
+        "description": "Static asset delivery type."
+       },
+       {
+        "type": "string",
+        "enum": [
+         "fetch",
+         "url2png"
+        ],
+        "description": "Fetch-based delivery types for assets retrieved from remote URLs."
+       },
+       {
+        "type": "string",
+        "enum": [
+         "facebook",
+         "twitter",
+         "twitter_name",
+         "instagram",
+         "instagram_name",
+         "gravatar",
+         "youtube",
+         "hulu",
+         "vimeo",
+         "animoto",
+         "dailymotion",
+         "worldstarhiphop"
+        ],
+        "description": "Delivery types for assets fetched from third-party platforms."
+       },
+       {
+        "type": "string",
+        "enum": [
+         "multi",
+         "sprite",
+         "text",
+         "list"
+        ],
+        "description": "Delivery types for assets generated by Cloudinary operations."
+       },
+       {
+        "type": "string",
+        "enum": [
+         "media_optimization"
+        ]
+       }
+      ]
+     },
+     "prefix": {
+      "type": "string",
+      "description": "A public_id prefix. When specified, all assets with that prefix are returned."
+     },
+     "public_ids": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "An array of public IDs to return."
+     },
+     "tags": {
+      "default": false,
+      "description": "Whether to include the list of tag names assigned to each asset. Default is false.",
+      "type": "boolean"
+     },
+     "next_cursor": {
+      "type": "string",
+      "description": "Cursor for pagination."
+     },
+     "max_results": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991,
+      "description": "Maximum number of results to return (1-500)."
+     },
+     "direction": {
+      "description": "The sort direction for the results. Default is \"desc\".",
+      "type": "string",
+      "enum": [
+       "asc",
+       "desc"
+      ]
+     },
+     "start_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+      "description": "An ISO-8601 formatted timestamp. When specified, returns resources created since that timestamp. Supported only if neither `prefix` nor `public_ids` were passed."
+     },
+     "fields": {
+      "description": "Additional fields to include in the response. The fields public_id and asset_id are always included.",
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "enum": [
+          "public_id",
+          "asset_id",
+          "asset_folder",
+          "folder",
+          "display_name",
+          "format",
+          "version",
+          "resource_type",
+          "type",
+          "created_at",
+          "bytes",
+          "width",
+          "height",
+          "backup",
+          "access_control",
+          "access_mode",
+          "url",
+          "secure_url",
+          "tags",
+          "context",
+          "metadata",
+          "moderation_kind",
+          "moderation_status",
+          "placeholder",
+          "regions",
+          "is_audio"
+         ],
+         "description": "Valid field names for selective resource responses."
+        }
+       }
+      ]
+     }
+    }
+   },
+   "annotations": {
+    "title": "List Videos",
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "_meta": {
+    "ui": {
+     "resourceUri": "ui://cloudinary/asset-gallery/list-videos.html"
+    }
+   }
+  },
+  {
+   "name": "list-files",
+   "description": "Get raw assets\n\nRetrieves a list of raw assets. Results can be filtered by various criteria like tags, prefix, or specific public IDs.\n",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "type": {
+      "description": "The delivery type to filter by. When omitted, returns assets of all delivery types.",
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "upload",
+         "private",
+         "authenticated"
+        ],
+        "description": "Managed delivery types for assets uploaded and stored by Cloudinary."
+       },
+       {
+        "type": "string",
+        "enum": [
+         "asset"
+        ],
+        "description": "Static asset delivery type."
+       },
+       {
+        "type": "string",
+        "enum": [
+         "fetch",
+         "url2png"
+        ],
+        "description": "Fetch-based delivery types for assets retrieved from remote URLs."
+       },
+       {
+        "type": "string",
+        "enum": [
+         "facebook",
+         "twitter",
+         "twitter_name",
+         "instagram",
+         "instagram_name",
+         "gravatar",
+         "youtube",
+         "hulu",
+         "vimeo",
+         "animoto",
+         "dailymotion",
+         "worldstarhiphop"
+        ],
+        "description": "Delivery types for assets fetched from third-party platforms."
+       },
+       {
+        "type": "string",
+        "enum": [
+         "multi",
+         "sprite",
+         "text",
+         "list"
+        ],
+        "description": "Delivery types for assets generated by Cloudinary operations."
+       },
+       {
+        "type": "string",
+        "enum": [
+         "media_optimization"
+        ]
+       }
+      ]
+     },
+     "prefix": {
+      "type": "string",
+      "description": "A public_id prefix. When specified, all assets with that prefix are returned."
+     },
+     "public_ids": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "An array of public IDs to return."
+     },
+     "tags": {
+      "default": false,
+      "description": "Whether to include the list of tag names assigned to each asset. Default is false.",
+      "type": "boolean"
+     },
+     "next_cursor": {
+      "type": "string",
+      "description": "Cursor for pagination."
+     },
+     "max_results": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991,
+      "description": "Maximum number of results to return (1-500)."
+     },
+     "direction": {
+      "description": "The sort direction for the results. Default is \"desc\".",
+      "type": "string",
+      "enum": [
+       "asc",
+       "desc"
+      ]
+     },
+     "start_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+      "description": "An ISO-8601 formatted timestamp. When specified, returns resources created since that timestamp. Supported only if neither `prefix` nor `public_ids` were passed."
+     },
+     "fields": {
+      "description": "Additional fields to include in the response. The fields public_id and asset_id are always included.",
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "array",
+        "items": {
+         "type": "string",
+         "enum": [
+          "public_id",
+          "asset_id",
+          "asset_folder",
+          "folder",
+          "display_name",
+          "format",
+          "version",
+          "resource_type",
+          "type",
+          "created_at",
+          "bytes",
+          "width",
+          "height",
+          "backup",
+          "access_control",
+          "access_mode",
+          "url",
+          "secure_url",
+          "tags",
+          "context",
+          "metadata",
+          "moderation_kind",
+          "moderation_status",
+          "placeholder",
+          "regions",
+          "is_audio"
+         ],
+         "description": "Valid field names for selective resource responses."
+        }
+       }
+      ]
+     }
+    }
+   },
+   "annotations": {
+    "title": "List Files",
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "_meta": {
+    "ui": {
+     "resourceUri": "ui://cloudinary/asset-gallery/list-files.html"
+    }
+   }
+  },
+  {
+   "name": "get-asset-details",
+   "description": "Get resource by asset ID\n\nReturns the details of a single resource specified by its asset ID.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "asset_id": {
+      "type": "string",
+      "description": "The asset ID of the resource. Must be a 32-character hexadecimal string."
+     },
+     "colors": {
+      "default": false,
+      "description": "Whether to include color information (predominant colors and histogram of 32 leading colors). Default: false.",
+      "type": "boolean"
+     },
+     "media_metadata": {
+      "default": false,
+      "description": "Whether to include IPTC, XMP, and detailed Exif metadata in the response. Default: false.",
+      "type": "boolean"
+     },
+     "faces": {
+      "default": false,
+      "description": "Whether to include a list of coordinates of detected faces. Default: false.",
+      "type": "boolean"
+     },
+     "quality_analysis": {
+      "default": false,
+      "description": "Whether to return quality analysis scores for the image. Default: false.",
+      "type": "boolean"
+     },
+     "accessibility_analysis": {
+      "default": false,
+      "description": "Whether to return accessibility analysis scores for the image. Default: false.",
+      "type": "boolean"
+     },
+     "pages": {
+      "default": false,
+      "description": "Whether to report the number of pages in multi-page documents (e.g., PDF). Default: false.",
+      "type": "boolean"
+     },
+     "phash": {
+      "default": false,
+      "description": "Whether to include the perceptual hash (pHash) of the uploaded photo for image similarity detection. Default: false.",
+      "type": "boolean"
+     },
+     "coordinates": {
+      "default": false,
+      "description": "Whether to include previously specified custom cropping coordinates and faces coordinates. Default: false.",
+      "type": "boolean"
+     },
+     "versions": {
+      "default": false,
+      "description": "Whether to include details of all the backed up versions of the asset. Default: false.",
+      "type": "boolean"
+     },
+     "max_results": {
+      "default": 10,
+      "description": "Maximum number of derived assets to return. Default: 10.",
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     },
+     "derived_next_cursor": {
+      "type": "string",
+      "description": "The cursor for the next page of derived assets when there are more derived images than max_results."
+     }
+    },
+    "required": [
+     "asset_id"
+    ]
+   },
+   "annotations": {
+    "title": "Get Asset Details",
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "_meta": {
+    "ui": {
+     "resourceUri": "ui://cloudinary/asset-details/get-asset-details.html"
+    }
+   }
+  },
+  {
+   "name": "asset-update",
+   "description": "Updates an existing asset's metadata, tags, and other attributes using its asset ID\n\nUpdates one or more attributes of a specified resource (asset) by its asset ID. This enables you to update details of an asset by its unique and immutable identifier, regardless of public ID, display name, asset folder, resource type or delivery type. Note that you can also update attributes of an existing asset using the explicit API endpoint.\n",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "asset_id": {
+      "type": "string",
+      "description": "The asset ID of the resource. Must be a 32-character hexadecimal string."
+     },
+     "ResourceUpdateRequest": {
+      "type": "object",
+      "properties": {
+       "access_control": {
+        "description": "Restricts access to the asset by specifying one or more access types.\nThe asset is restricted unless at least one listed access type is valid.\n",
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "access_type": {
+           "type": "string",
+           "enum": [
+            "token",
+            "anonymous"
+           ],
+           "description": "The type of access control to apply to the asset."
+          },
+          "end": {
+           "description": "The end date and time when anonymous access expires. Accepts ISO 8601 string or Unix timestamp.",
+           "anyOf": [
+            {
+             "type": "string"
+            },
+            {
+             "type": "integer",
+             "minimum": -9007199254740991,
+             "maximum": 9007199254740991
+            }
+           ]
+          },
+          "key": {
+           "description": "The authentication key identifier for token-based access. Default key is used if not specified or if set to 'default'.",
+           "type": "string"
+          },
+          "start": {
+           "description": "The start date and time when anonymous access becomes available. Accepts ISO 8601 string or Unix timestamp.",
+           "anyOf": [
+            {
+             "type": "string"
+            },
+            {
+             "type": "integer",
+             "minimum": -9007199254740991,
+             "maximum": 9007199254740991
+            }
+           ]
+          }
+         },
+         "required": [
+          "access_type"
+         ],
+         "description": "Access control rule that defines when and how the asset can be accessed."
+        }
+       },
+       "asset_folder": {
+        "description": "The folder where the asset should be placed.",
+        "type": "string"
+       },
+       "auto_tagging": {
+        "description": "Confidence threshold for auto-tagging.",
+        "type": "number"
+       },
+       "background_removal": {
+        "description": "The background removal provider to use for the resource. Optionally append a template suffix (e.g., cloudinary_ai:fine_edges).",
+        "type": "string"
+       },
+       "categorization": {
+        "description": "The type of categorization to perform on the resource. Optionally append a language code suffix (e.g., google_tagging:fr).",
+        "type": "string"
+       },
+       "clear_invalid": {
+        "default": false,
+        "description": "Whether to clear invalid metadata fields. If false, invalid fields will be preserved. Default: false",
+        "type": "boolean"
+       },
+       "context": {
+        "description": "A pipe-separated list of key-value pairs of general textual context metadata to attach to the asset (e.g., \"alt=My image|caption=Nice photo\"). A literal = or | inside a value must be escaped with a prepending backslash, and a literal backslash must be doubled. A double quote must not be escaped.",
+        "type": "string"
+       },
+       "custom_coordinates": {
+        "description": "Custom coordinates as comma-separated values, with multiple coordinates separated by pipes.",
+        "type": "string"
+       },
+       "detection": {
+        "description": "The type of detection to perform on the resource.",
+        "type": "string"
+       },
+       "display_name": {
+        "description": "The display name of the resource.",
+        "type": "string"
+       },
+       "face_coordinates": {
+        "description": "Face coordinates as comma-separated values, with multiple faces separated by pipes.",
+        "type": "string"
+       },
+       "metadata": {
+        "description": "A pipe-separated list or a map of custom metadata fields (by external_id) and the values to assign to each of them. The = \" and | characters can be supported as values when escaped with a prepended backslash (\\). For a multi-select field, you can set a maximum of 3000 different metadata values on an asset.\n",
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "object",
+          "propertyNames": {
+           "type": "string"
+          },
+          "additionalProperties": {
+           "anyOf": [
+            {
+             "type": "string"
+            },
+            {
+             "type": "integer",
+             "minimum": -9007199254740991,
+             "maximum": 9007199254740991
+            },
+            {
+             "type": "array",
+             "items": {
+              "type": "string"
+             }
+            }
+           ]
+          }
+         }
+        ]
+       },
+       "moderation_status": {
+        "description": "The moderation status of the resource.",
+        "type": "string",
+        "enum": [
+         "approved",
+         "rejected"
+        ]
+       },
+       "ocr": {
+        "description": "The type of OCR to perform on the resource. Set to adv_ocr, optionally with options (e.g., adv_ocr:document).",
+        "type": "string"
+       },
+       "quality_override": {
+        "description": "Quality override value that will override any automatic quality transformations.",
+        "type": "string"
+       },
+       "raw_convert": {
+        "description": "The conversion to apply for raw files (e.g., aspose, google_speech, extract_text).",
+        "type": "string"
+       },
+       "regions": {
+        "description": "A JSON-encoded object of named groups of coordinate pairs representing regions. Each region name may contain only letters, numbers, or hyphens, and must have at least two coordinate pairs.",
+        "type": "string"
+       },
+       "tags": {
+        "description": "A comma-separated list of tag names, or an array of tag names.",
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         }
+        ]
+       },
+       "unique_display_name": {
+        "default": false,
+        "description": "Whether to ensure the display name is unique across all resources. If false, the operation will fail if a resource with the same display name exists. Default: false",
+        "type": "boolean"
+       },
+       "visual_search": {
+        "description": "Whether to index the resource with visual search. If true, the resource will be indexed for visual search capabilities. Default: false",
+        "type": "boolean"
+       }
+      },
+      "description": "The asset attributes to update."
+     }
+    },
+    "required": [
+     "asset_id",
+     "ResourceUpdateRequest"
+    ]
+   },
+   "annotations": {
+    "title": "Asset Update",
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": false
+   }
+  },
+  {
+   "name": "list-tags",
+   "description": "Retrieves a list of tags currently applied to assets in your Cloudinary account\n\nRetrieves a comprehensive list of all tags that exist in your product environment for assets of the specified type.\n\n[Cloudinary Admin API documentation](https://cloudinary.com/documentation/admin_api)\n",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "resource_type": {
+      "type": "string",
+      "enum": [
+       "image",
+       "video",
+       "raw"
+      ],
+      "description": "The type of resource (image, video, or raw)."
+     },
+     "prefix": {
+      "type": "string",
+      "description": "Limit the returned tags to those that start with the specified prefix."
+     },
+     "next_cursor": {
+      "type": "string",
+      "description": "Cursor for pagination."
+     },
+     "max_results": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991,
+      "description": "Maximum number of results to return (1-500)."
+     }
+    },
+    "required": [
+     "resource_type"
+    ]
+   },
+   "annotations": {
+    "title": "List Tags",
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "delete-derived-assets",
+   "description": "Delete derived resources\n\nDeletes derived resources by derived resource ID",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "request": {
+      "type": "object",
+      "properties": {
+       "derived_resource_ids": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "description": "Array of derived resource IDs to delete specific derived resources"
+       },
+       "invalidate": {
+        "description": "Whether to invalidate the CDN cache for the deleted resources",
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "derived_resource_ids"
+      ],
+      "description": "The derived resource IDs to delete."
+     }
+    },
+    "required": [
+     "request"
+    ]
+   },
+   "annotations": {
+    "title": "Delete Derived Assets",
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": false
+   }
+  },
+  {
+   "name": "manage-asset-tags",
+   "description": "Adds, removes, or replaces tags on multiple assets\n\nApplies a tag command to the given assets, addressing them by public ID.\n\nThe number of tags multiplied by the number of public IDs must not exceed 10,000.\n",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "resource_type": {
+      "type": "string",
+      "enum": [
+       "image",
+       "video",
+       "raw"
+      ],
+      "description": "The type of resource (image, video, or raw)."
+     },
+     "tags_update_request": {
+      "type": "object",
+      "properties": {
+       "command": {
+        "type": "string",
+        "enum": [
+         "add",
+         "remove",
+         "replace",
+         "remove_all"
+        ],
+        "description": "The tag operation to apply.\n\n- `add` adds the given tags, leaving existing tags untouched.\n- `remove` removes the given tags, leaving other tags untouched.\n- `replace` overwrites the full tag list with the given tags.\n- `remove_all` clears every tag. The `tags` field is ignored."
+       },
+       "public_ids": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "description": "The public IDs of the assets to apply the operation to. At most 1000 are processed per request; any beyond the first 1000 are ignored rather than rejected. Public IDs that do not exist, or that the caller lacks update permission for, are skipped rather than failing the request, so the returned `public_ids` may be shorter than the requested list."
+       },
+       "tags": {
+        "description": "The tag names to apply. Required for `add`, `remove`, and `replace`; ignored for `remove_all`. A tag name must not contain a comma.",
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "type": {
+        "description": "The delivery type of the assets to operate on. Defaults to `upload`.",
+        "anyOf": [
+         {
+          "type": "string",
+          "enum": [
+           "upload",
+           "private",
+           "authenticated"
+          ],
+          "description": "Managed delivery types for assets uploaded and stored by Cloudinary."
+         },
+         {
+          "type": "string",
+          "enum": [
+           "asset"
+          ],
+          "description": "Static asset delivery type."
+         },
+         {
+          "type": "string",
+          "enum": [
+           "fetch",
+           "url2png"
+          ],
+          "description": "Fetch-based delivery types for assets retrieved from remote URLs."
+         },
+         {
+          "type": "string",
+          "enum": [
+           "facebook",
+           "twitter",
+           "twitter_name",
+           "instagram",
+           "instagram_name",
+           "gravatar",
+           "youtube",
+           "hulu",
+           "vimeo",
+           "animoto",
+           "dailymotion",
+           "worldstarhiphop"
+          ],
+          "description": "Delivery types for assets fetched from third-party platforms."
+         },
+         {
+          "type": "string",
+          "enum": [
+           "multi",
+           "sprite",
+           "text",
+           "list"
+          ],
+          "description": "Delivery types for assets generated by Cloudinary operations."
+         },
+         {
+          "type": "string",
+          "enum": [
+           "media_optimization"
+          ]
+         }
+        ]
+       }
+      },
+      "required": [
+       "command",
+       "public_ids"
+      ],
+      "description": "The tag command, the tags to apply, and the assets to apply them to."
+     }
+    },
+    "required": [
+     "resource_type",
+     "tags_update_request"
+    ]
+   },
+   "annotations": {
+    "title": "Manage Asset Tags",
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": false
+   }
+  },
+  {
+   "name": "manage-asset-context",
+   "description": "Adds or clears contextual metadata on multiple assets\n\nApplies a contextual-metadata command to the given assets, addressing them by public ID.\n",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "resource_type": {
+      "type": "string",
+      "enum": [
+       "image",
+       "video",
+       "raw"
+      ],
+      "description": "The type of resource (image, video, or raw)."
+     },
+     "context_update_request": {
+      "type": "object",
+      "properties": {
+       "command": {
+        "type": "string",
+        "enum": [
+         "add",
+         "remove_all"
+        ],
+        "description": "The contextual-metadata operation to apply.\n\n- `add` merges the given key-value pairs into each asset's existing context. Keys\n  already present are overwritten; keys not mentioned are left intact. `context`\n  is required.\n- `remove_all` clears all contextual metadata. The `context` field is ignored."
+       },
+       "context": {
+        "description": "The key-value pairs to merge. Required for `add`; ignored for `remove_all`.\nAn empty value deletes that key rather than storing an empty string, so `\"alt=\"` removes `alt` while leaving other keys intact. Deletes and sets may be combined: `\"alt=|owner=new\"`.\nA literal `=` or `|` inside a value must be escaped with a prepending backslash, and a literal backslash must be doubled. A double quote must not be escaped.",
+        "type": "string"
+       },
+       "public_ids": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "description": "The public IDs of the assets to apply the operation to. At most 1000 are processed per request; any beyond the first 1000 are ignored rather than rejected. Public IDs that do not exist, or that the caller lacks update permission for, are skipped rather than failing the request, so the returned `public_ids` may be shorter than the requested list."
+       },
+       "type": {
+        "description": "The delivery type of the assets to operate on. Defaults to `upload`.",
+        "anyOf": [
+         {
+          "type": "string",
+          "enum": [
+           "upload",
+           "private",
+           "authenticated"
+          ],
+          "description": "Managed delivery types for assets uploaded and stored by Cloudinary."
+         },
+         {
+          "type": "string",
+          "enum": [
+           "asset"
+          ],
+          "description": "Static asset delivery type."
+         },
+         {
+          "type": "string",
+          "enum": [
+           "fetch",
+           "url2png"
+          ],
+          "description": "Fetch-based delivery types for assets retrieved from remote URLs."
+         },
+         {
+          "type": "string",
+          "enum": [
+           "facebook",
+           "twitter",
+           "twitter_name",
+           "instagram",
+           "instagram_name",
+           "gravatar",
+           "youtube",
+           "hulu",
+           "vimeo",
+           "animoto",
+           "dailymotion",
+           "worldstarhiphop"
+          ],
+          "description": "Delivery types for assets fetched from third-party platforms."
+         },
+         {
+          "type": "string",
+          "enum": [
+           "multi",
+           "sprite",
+           "text",
+           "list"
+          ],
+          "description": "Delivery types for assets generated by Cloudinary operations."
+         },
+         {
+          "type": "string",
+          "enum": [
+           "media_optimization"
+          ]
+         }
+        ]
+       }
+      },
+      "required": [
+       "command",
+       "public_ids"
+      ],
+      "description": "The context command, the metadata to apply, and the assets to apply it to."
+     }
+    },
+    "required": [
+     "resource_type",
+     "context_update_request"
+    ]
+   },
+   "annotations": {
+    "title": "Manage Asset Contextual Metadata",
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": false
+   }
+  },
+  {
+   "name": "manage-asset-metadata",
+   "description": "Sets structured metadata values on multiple assets\n\nAssigns structured metadata field values to the given assets, addressing them by public ID.\n\nValues are merged into each asset's existing structured metadata: fields not mentioned\nkeep their current values, and an empty value clears the field. Every referenced field\nmust already exist in the product environment. Conditional metadata rules are evaluated\nas part of the update.\n",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "resource_type": {
+      "type": "string",
+      "enum": [
+       "image",
+       "video",
+       "raw"
+      ],
+      "description": "The type of resource (image, video, or raw)."
+     },
+     "metadata_update_request": {
+      "type": "object",
+      "properties": {
+       "clear_invalid": {
+        "description": "Whether to clear a value already stored on the asset that is no longer valid \u2014 for example because its datasource entry was deleted \u2014 instead of failing the update for that asset. Applies only to fields governed by an active conditional metadata rule; an invalid value sent in this request is always rejected. Default is false.",
+        "type": "boolean"
+       },
+       "metadata": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "object",
+          "propertyNames": {
+           "type": "string"
+          },
+          "additionalProperties": {
+           "anyOf": [
+            {
+             "type": "string"
+            },
+            {
+             "type": "integer",
+             "minimum": -9007199254740991,
+             "maximum": 9007199254740991
+            },
+            {
+             "type": "array",
+             "items": {
+              "type": "string"
+             }
+            }
+           ]
+          }
+         }
+        ],
+        "description": "A pipe-separated list or a map of custom metadata fields (by external_id) and the values to assign to each of them. The = \" and | characters can be supported as values when escaped with a prepended backslash (\\). For a multi-select field, you can set a maximum of 3000 different metadata values on an asset.\n"
+       },
+       "public_ids": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "description": "The public IDs of the assets to apply the operation to. At most 1000 are processed per request; any beyond the first 1000 are ignored rather than rejected. Public IDs that do not exist, or that the caller lacks update permission for, are skipped rather than failing the request, so the returned `public_ids` may be shorter than the requested list."
+       },
+       "type": {
+        "description": "The delivery type of the assets to operate on. Defaults to `upload`.",
+        "anyOf": [
+         {
+          "type": "string",
+          "enum": [
+           "upload",
+           "private",
+           "authenticated"
+          ],
+          "description": "Managed delivery types for assets uploaded and stored by Cloudinary."
+         },
+         {
+          "type": "string",
+          "enum": [
+           "asset"
+          ],
+          "description": "Static asset delivery type."
+         },
+         {
+          "type": "string",
+          "enum": [
+           "fetch",
+           "url2png"
+          ],
+          "description": "Fetch-based delivery types for assets retrieved from remote URLs."
+         },
+         {
+          "type": "string",
+          "enum": [
+           "facebook",
+           "twitter",
+           "twitter_name",
+           "instagram",
+           "instagram_name",
+           "gravatar",
+           "youtube",
+           "hulu",
+           "vimeo",
+           "animoto",
+           "dailymotion",
+           "worldstarhiphop"
+          ],
+          "description": "Delivery types for assets fetched from third-party platforms."
+         },
+         {
+          "type": "string",
+          "enum": [
+           "multi",
+           "sprite",
+           "text",
+           "list"
+          ],
+          "description": "Delivery types for assets generated by Cloudinary operations."
+         },
+         {
+          "type": "string",
+          "enum": [
+           "media_optimization"
+          ]
+         }
+        ]
+       }
+      },
+      "required": [
+       "metadata",
+       "public_ids"
+      ],
+      "description": "The structured metadata values to assign and the assets to assign them to."
+     }
+    },
+    "required": [
+     "resource_type",
+     "metadata_update_request"
+    ]
+   },
+   "annotations": {
+    "title": "Manage Asset Structured Metadata",
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": false
+   }
+  },
+  {
+   "name": "get-usage-details",
+   "description": "Retrieves comprehensive usage metrics and account statistics\n\nA report on the status of product environment usage, including storage, credits, bandwidth, requests, number of resources, and add-on usage. No date parameter needed to get current usage statistics.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "date": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+      "description": "The date for which to retrieve usage details (YYYY-MM-DD). If not specified, returns the current usage."
+     }
+    }
+   },
+   "annotations": {
+    "title": "Get Usage Details",
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "create-asset-relations",
+   "description": "Add related assets by asset ID\n\nRelates an asset to other assets by their asset IDs, an immutable identifier, regardless of public ID, display name, asset folder, resource type or delivery type. This is a bidirectional process, meaning that the asset will also be added as a related_asset to all the other assets specified. The relation is also a one to many relationship, where the asset is related to all the assets specified, but those assets aren't also related to each other.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "asset_id": {
+      "type": "string",
+      "description": "The asset ID of the resource. Must be a 32-character hexadecimal string."
+     },
+     "relate_assets_by_asset_id_request": {
+      "type": "object",
+      "properties": {
+       "assets_to_relate": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "description": "Relates the asset to all the assets specified in this array of up to 10 assets, specified by their asset IDs."
+       }
+      },
+      "required": [
+       "assets_to_relate"
+      ],
+      "description": "The asset IDs to relate."
+     }
+    },
+    "required": [
+     "asset_id",
+     "relate_assets_by_asset_id_request"
+    ]
+   },
+   "annotations": {
+    "title": "Create Asset Relations",
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": false
+   }
+  },
+  {
+   "name": "delete-asset-relations",
+   "description": "Delete asset relations by asset ID\n\nUnrelates the asset from other assets, specified by their asset IDs, an immutable identifier, regardless of public ID, display name, asset folder, resource type or delivery type. This is a bidirectional process, meaning that the asset will also be removed as a related_asset from all the other assets specified.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "asset_id": {
+      "type": "string",
+      "description": "The asset ID of the resource. Must be a 32-character hexadecimal string."
+     },
+     "unrelate_assets_by_asset_id_request": {
+      "type": "object",
+      "properties": {
+       "assets_to_unrelate": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "description": "Unrelates the asset from all the assets specified in this array of assets, specified by their asset IDs."
+       }
+      },
+      "required": [
+       "assets_to_unrelate"
+      ],
+      "description": "The asset IDs to unrelate."
+     }
+    },
+    "required": [
+     "asset_id",
+     "unrelate_assets_by_asset_id_request"
+    ]
+   },
+   "annotations": {
+    "title": "Delete Asset Relations",
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": false
+   }
+  },
+  {
+   "name": "move-folder",
+   "description": "Renames or moves an entire folder (along with all assets it contains) to a new location\n\nRenames or moves an entire folder (along with all assets it contains) to a new location within your Cloudinary media library.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "folder": {
+      "type": "string",
+      "description": "The full path of the folder, including any nested folders. Must not be empty, and must not contain double slashes or leading/trailing slashes."
+     },
+     "move_folder_request": {
+      "type": "object",
+      "properties": {
+       "to_folder": {
+        "type": "string",
+        "description": "The new path for the folder."
+       }
+      },
+      "required": [
+       "to_folder"
+      ],
+      "description": "The new folder path."
+     }
+    },
+    "required": [
+     "folder",
+     "move_folder_request"
+    ]
+   },
+   "annotations": {
+    "title": "Move Folder",
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": false
+   }
+  },
+  {
+   "name": "create-folder",
+   "description": "Creates a new empty folder in your Cloudinary media library\n\nCreates a new folder at the specified path",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "folder": {
+      "type": "string",
+      "description": "The full path of the folder, including any nested folders. Must not be empty, and must not contain double slashes or leading/trailing slashes."
+     }
+    },
+    "required": [
+     "folder"
+    ]
+   },
+   "annotations": {
+    "title": "Create Folder",
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": false
+   }
+  },
+  {
+   "name": "delete-folder",
+   "description": "Deletes an existing folder from your media library\n\nDeletes a folder and all assets within it.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "folder": {
+      "type": "string",
+      "description": "The full path of the folder, including any nested folders. Must not be empty, and must not contain double slashes or leading/trailing slashes."
+     }
+    },
+    "required": [
+     "folder"
+    ]
+   },
+   "annotations": {
+    "title": "Delete Folder",
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": false
+   }
+  },
+  {
+   "name": "search-folders",
+   "description": "Searches for folders whose attributes match a given expression\n\nLists the folders that match the specified search expression. Limited to 2000 results. If no parameters are passed, returns the 50 most recently created folders in descending order of creation time.\n",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "expression": {
+      "type": "string",
+      "description": "The (Lucene-like) string expression specifying the search query. If not passed, returns all folders (up to max_results)."
+     },
+     "sort_by": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "propertyNames": {
+        "type": "string"
+       },
+       "additionalProperties": {
+        "type": "string",
+        "enum": [
+         "asc",
+         "desc"
+        ],
+        "description": "Sort direction."
+       }
+      },
+      "description": "Sort order for the results. Each item maps a field name to a direction."
+     },
+     "max_results": {
+      "default": 50,
+      "description": "Maximum number of folders to return (max 500, default 50).",
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+     },
+     "next_cursor": {
+      "type": "string",
+      "description": "The cursor for pagination. Use the next_cursor value from a previous response to get the next page of results."
+     }
+    }
+   },
+   "annotations": {
+    "title": "Search Folders",
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "search-assets",
+   "description": "Provides a powerful query interface to filter and retrieve assets and their details\n\nReturns a list of resources matching the specified search criteria.\n\nUses a Lucene-like query language to filter assets by descriptive attributes (`public_id`, `asset_id`, `filename`, `display_name`, `folder` / `asset_folder`, `tags`, `context.<key>`), file details (`resource_type`, `type`, `format`, `bytes`, `width`, `height`, `duration`, `pages`, `aspect_ratio`, `transparent`, `grayscale`), lifecycle dates (`uploaded_at`, `created_at`, `taken_at`, `updated_at`, `last_updated.<kind>`), moderation and lifecycle state (`status`, `moderation_status`, `moderation_kind`), embedded data (`image_metadata.*`), structured metadata (`metadata.<external_id>`), and analysis fields (`face_count`, `colors`, `quality_score`, `illustration_score`, `accessibility_analysis.*`). Supports sorting, aggregate counts, and complex boolean expressions. See the `expression` parameter for the full field reference.\n\n## Expression syntax\n\n- **Match**: `field:value` (token match) or `field=value` (exact match). Examples: `tags:shirt`, `tags=cotton`.\n- **Comparisons**: `>`, `<`, `>=`, `<=` for numbers and dates. Example: `bytes>10000000`.\n- **Ranges**: `field:[from TO to]` inclusive, `field:{from TO to}` exclusive. Example: `width:{200 TO 1028}`.\n- **Booleans**: `AND`, `OR`, `NOT` (uppercase), or `+` (must), `-` (must not). `NOT` must appear between clauses \u2014 a bare leading `NOT` is a parse error; use `-field:value` to negate the first clause. Group with parentheses: `(shirt OR pants) AND clothes`.\n- **Wildcards**: trailing `*` only, for prefix match (`public_id:shoes_*`, `format:jp*`, `tags:shirt*`). Not supported on `folder`, `asset_folder`, `resource_type`, or `type`. Leading `*`, middle `*`, `?`, and bare `*` (`folder:*`, `context.alt:*`) are all parse errors \u2014 wildcards cannot be used as a \"field is present\" probe.\n- **Tokenized vs exact fields**: `tags`, `filename`, `display_name`, `context.<key>`, and `metadata.<id>` match on tokens split by whitespace and punctuation \u2014 `tags:analysis` matches the tag `full-analysis`. `public_id`, `folder`, `asset_folder`, and `format` match the whole value \u2014 `public_id:dog` will not match `dog_pldcwy`; use `public_id=\"dog_pldcwy\"` (exact) or `public_id:dog*` (prefix). These exact-match fields still accept a trailing `*` for prefix match (except `folder` / `asset_folder`, where wildcards are ignored).\n- **Dates**: ISO-8601 in quotes (`uploaded_at>\"2024-01-15\"`, `created_at>\"2026-01-01T00:00:00Z\"`) or relative shorthand `Nh`, `Nd`, `Nw` (`uploaded_at>1d`, `created_at:[4w TO 1w]`). Send raw `<`/`>`, never HTML-escaped.\n- **Quoting**: wrap any value containing a space, colon, or other reserved character (`! ( ) { } [ ] ^ ~ ?  \\ = & < > |`) in double quotes, or escape each character with `\\`. Examples: `tags:\"service:mantels\"`, `tags:\"brand:openhaul\"`, `aspect_ratio:\"16:9\"`, `folder:\"My Folder\"`.\n\n## Common mistakes\n\n- No months or years shorthand. `1m` and `1y` are not supported; use ISO dates: `created_at>\"2024-01-01\"` or `created_at:[\"2024-01-01\" TO \"2024-04-01\"]`.\n- Use `folder:` or `asset_folder:` (singular); `folders:`, `asset_folder_id:`, and other invented variants are not valid fields. Pass the exact folder name \u2014 wildcards do not apply here.\n- There is no \"has any value\" / presence probe. `folder:*`, `metadata.alt:*`, `context.key:*`, `tags:*`, and `-tags:*` are all parse errors. See *\"Which assets have any value for `metadata.<id>`?\"* under **Common tasks** for workarounds.\n- `NOT foo AND bar` is a parse error. Write it as `bar AND NOT foo` or `-foo AND bar`, and keep every `NOT` between two clauses (`a AND NOT b AND NOT c` is fine; `NOT b AND NOT c \u2026` is not).\n- `public_id:dog` will not match `dog_pldcwy`. Use `public_id=\"dog_pldcwy\"` (exact) or `public_id:dog*` (prefix).\n- `tags=service:mantels` fails because the unquoted colon is parsed as a field separator. Use `tags=\"service:mantels\"` or `tags=service\\:mantels`.\n- Do not HTML-escape operators. Send `uploaded_at<1h`, not `uploaded_at&lt;1h`.\n- Do not leave an operand empty (e.g. `tags: AND -tags:foo`). Omit the empty clause entirely.\n\n## Tips\n\n- Set `max_results: 0` to return only `total_count` and `aggregations` without any resource payload \u2014 useful for counts and aggregation-only queries.\n- `total_count` is always present in the response; prefer it over running an aggregation just to get a count.\n- `aggregate` (both simple and range variants) and the `metadata`, `image_metadata`, `image_analysis` values of `with_field` require a Tier 2 search plan.\n- Range aggregations require each range to include a `key` label (1\u201320 chars, `[a-zA-Z0-9_-]+`) and at least one of `from` / `to`.\n\n## Common tasks\n\n- **Count matching assets** \u2014 put the filter in `expression` with `max_results: 0` and read `total_count` from the response. Works on every tier; no `aggregate` needed.\n- **Preview one matching asset** \u2014 set `max_results: 1`; add `with_field: [\"tags\", \"context\"]` (or `metadata`, Tier 2) to inspect values. Prefer this over fetching and scanning a full page.\n- **Distribution of values for a field** \u2014 Tier 2: `aggregate: [format|resource_type|type]` for enum counts, or range aggregations on `bytes`, `image_pixels`, `video_pixels`, or `duration`. Tier 1 fallback: run N small queries with `max_results: 0`, one per candidate value, and read `total_count` from each.\n- **\"Which assets have any value for `metadata.<id>`?\"** \u2014 not expressible directly (`metadata.X:*` is a parse error; there is no presence probe). Workarounds: (a) if the field has a known value set, enumerate \u2014 `metadata.region:(apac OR emea OR amer)`; (b) query broadly with `with_field: [\"metadata\"]` (Tier 2) and filter client-side for entries where the field is set; (c) at ingest time, attach a sentinel tag whenever the field is set, then search by that tag.\n- **Newest / largest N** \u2014 keep the filter in `expression` and sort explicitly: `sort_by: [{uploaded_at: \"desc\"}]` with `max_results: 10`.\n- **Filter by folder** \u2014 both `asset_folder:\"parent/child\"` and `folder:\"parent/child\"` match an exact folder path; there is no wildcard or \"contains\". To query across multiple folders, enumerate: `asset_folder:(\"campaigns/2024\" OR \"campaigns/2025\")`.\n- **Filter by metadata when you only know the label** \u2014 first call `list-metadata-fields` to resolve the label to an `external_id`, then query `metadata.<external_id>:value`.\n- **Multiple independent filters in one turn** \u2014 prefer one `expression` with `OR` / parentheses over firing many parallel calls: `metadata.region:apac OR metadata.region:emea` in a single request is faster and more reliable than two parallel requests.\n\n## Examples\n\n- `tags:shirt AND uploaded_at>1d`\n- `resource_type:image AND bytes>1000000 AND (format:png OR format:jpg)`\n- `folder:products AND context.category:electronics`\n- `tags:\"service:mantels\" AND -tags:discontinued`\n",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "request": {
+      "type": "object",
+      "properties": {
+       "aggregate": {
+        "description": "Fields or ranges to aggregate search results by. Requires a Tier 2 search plan; on Tier 1 the field is accepted but aggregations are omitted from the response.\n",
+        "anyOf": [
+         {
+          "type": "array",
+          "items": {
+           "type": "string",
+           "enum": [
+            "format",
+            "resource_type",
+            "type"
+           ]
+          }
+         },
+         {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "ranges": {
+             "type": "array",
+             "items": {
+              "type": "object",
+              "properties": {
+               "from": {
+                "description": "Start of the range (inclusive). At least one of `from` / `to` is required.",
+                "type": "number"
+               },
+               "key": {
+                "type": "string",
+                "description": "A label for the bucket, returned in the aggregation response. 1\u201320 chars, alphanumeric plus `-` and `_`."
+               },
+               "to": {
+                "description": "End of the range (exclusive). At least one of `from` / `to` is required.",
+                "type": "number"
+               }
+              },
+              "required": [
+               "key"
+              ]
+             },
+             "description": "One or more ranges for the numeric field. Each range must include a `key` label and at least one of `from` / `to`.\n"
+            },
+            "type": {
+             "type": "string",
+             "enum": [
+              "bytes",
+              "image_pixels",
+              "video_pixels",
+              "duration"
+             ]
+            }
+           },
+           "required": [
+            "ranges",
+            "type"
+           ]
+          }
+         }
+        ]
+       },
+       "expression": {
+        "description": "The Lucene-like search expression. Supports token match (`:`), exact match (`=`), trailing `*` for prefix match, ranges (`[a TO b]`, `{a TO b}`), and comparisons (`>`, `<`, `>=`, `<=`). Combine terms with uppercase `AND`, `OR`, `NOT`, or `+`/`-`. `NOT` must appear between clauses \u2014 a leading `NOT` is a parse error; use `-field:value` to negate the first clause. Group with parentheses.\n\nWrap values containing spaces, colons, or other reserved characters (`! ( ) { } [ ] ^ ~ ?  \\ = & < > |`) in double quotes, e.g. `tags:\"service:mantels\"`, `tags:\"brand:openhaul\"`, `aspect_ratio:\"16:9\"`. Send raw `<`/`>`, never HTML-escaped.\n\nWildcards are prefix-only (trailing `*`). A bare `*` (e.g. `folder:*`, `context.alt:*`, `metadata.key:*`, `tags:*`, `-tags:*`) is a parse error \u2014 there is no \"has any value\" / presence probe. Either drop the clause, use a concrete prefix, or filter on a known token.\n\nDates: ISO-8601 in quotes (`uploaded_at>\"2024-01-15\"`, `created_at>\"2026-01-01T00:00:00Z\"`), or relative shorthand `Nh`, `Nd`, `Nw` (`uploaded_at>1d`, `created_at:[4w TO 1w]`).\n\nSupported fields: `public_id`, `asset_id`, `filename`, `display_name`, `folder` / `asset_folder` (singular, not `folders`), `tags`, `context.<key>`, `metadata.<external_id>`, `resource_type`, `type`, `format`, `bytes`, `width`, `height`, `duration`, `pages`, `aspect_ratio`, `transparent`, `grayscale`, `status`, `moderation_status`, `moderation_kind`, `uploaded_at`, `created_at`, `taken_at`, `updated_at`, `last_updated.<kind>`, `face_count`, `illustration_score`, `quality_score`. Fields under `image_metadata.*`, `image_analysis.*`, `quality_analysis.*`, and `accessibility_analysis.*` also require the matching `with_field` to be returned in the response.\n\nSee the [search expressions guide](https://cloudinary.com/documentation/search_expressions.md) for the full reference.\n",
+        "type": "string"
+       },
+       "fields": {
+        "description": "A comma-separated list of fields to include in the response.\nNotes:\n- This parameter takes precedence over the with_field parameter, so if you want any additional asset attributes returned, make sure to also include them in this list (e.g., tags or context).\n- The following fields are always included in the response: public_id, asset_id, asset_folder, created_at, status, type, and resource_type.\n",
+        "type": "string"
+       },
+       "max_results": {
+        "description": "The maximum number of results to return. Default - 50. Maximum - 500.\nSet to `0` to get only `total_count` and `aggregations` without any resources in the response \u2014 useful for counting or aggregation-only queries.\n",
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991
+       },
+       "next_cursor": {
+        "description": "The cursor value to get the next page of results. Available when a previous search returned more results than max_results.",
+        "type": "string"
+       },
+       "sort_by": {
+        "description": "An array of single-key objects mapping a field to a sort direction. Each object must contain exactly one field name mapped to 'asc' or 'desc'.\nDefault: [{\"created_at\": \"desc\"}].\n",
+        "type": "array",
+        "items": {
+         "type": "object",
+         "propertyNames": {
+          "type": "string"
+         },
+         "additionalProperties": {
+          "type": "string",
+          "enum": [
+           "asc",
+           "desc"
+          ],
+          "description": "Sort direction."
+         }
+        }
+       },
+       "with_field": {
+        "description": "The additional asset attributes to include in each search result. The `fields` parameter takes precedence over this parameter. `image_metadata`, `image_analysis`, and `metadata` require a Tier 2 search plan.\n",
+        "type": "array",
+        "items": {
+         "type": "string",
+         "enum": [
+          "context",
+          "tags",
+          "image_metadata",
+          "image_analysis",
+          "metadata",
+          "quality_analysis",
+          "accessibility_analysis"
+         ]
+        }
+       }
+      },
+      "description": "The search query parameters."
+     }
+    },
+    "required": [
+     "request"
+    ]
+   },
+   "annotations": {
+    "title": "Search Assets",
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   },
+   "_meta": {
+    "ui": {
+     "resourceUri": "ui://cloudinary/asset-gallery/search-assets.html"
+    }
+   }
+  },
+  {
+   "name": "visual-search-assets",
+   "description": "Finds images in your asset library based on visual similarity or content\n\nReturns a list of resources that are visually similar to a specified image. You can provide the source image for comparison in one of three ways:\n- Provide a URL of an image\n- Specify the asset ID of an existing image\n- Provide a textual description\n",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "request": {
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "image_url": {
+          "type": "string",
+          "description": "The URL of an image to use as the source for finding visually similar images"
+         },
+         "threshold": {
+          "description": "The minimum similarity score (between 0 and 1.0) that a resource must have to be included in the response",
+          "type": "number"
+         }
+        },
+        "required": [
+         "image_url"
+        ]
+       },
+       {
+        "type": "object",
+        "properties": {
+         "image_asset_id": {
+          "type": "string",
+          "description": "The asset ID of an existing image to use as the source for finding visually similar images"
+         },
+         "threshold": {
+          "description": "The minimum similarity score (between 0 and 1.0) that a resource must have to be included in the response",
+          "type": "number"
+         }
+        },
+        "required": [
+         "image_asset_id"
+        ]
+       },
+       {
+        "type": "object",
+        "properties": {
+         "text": {
+          "type": "string",
+          "description": "A textual description to find visually similar images"
+         },
+         "threshold": {
+          "description": "The minimum similarity score (between 0 and 1.0) that a resource must have to be included in the response",
+          "type": "number"
+         }
+        },
+        "required": [
+         "text"
+        ]
+       }
+      ],
+      "description": "The visual search parameters."
+     }
+    },
+    "required": [
+     "request"
+    ]
+   },
+   "annotations": {
+    "title": "Visual Search Assets",
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "generate-image",
+   "description": "Generate an image from a text prompt\n\nCreate any image from a text description with AI: photos, illustrations,\nlogos, icons, product shots, banners, ads, social posts, concept art,\nmockups, and images with readable text. One call gives you the best\nimage models \u2014 Nano Banana, GPT Image, FLUX, Ideogram, Recraft and more.\nLeave out `model` and a strong default is used.\n\n**Storage is optional.** Get the image at a temporary link without\nsaving anything to your account, or keep it in your Media Library, ready\nto deliver, transform and optimize.\n\n**What you get back.** Each image comes with its URL, size, format and\nthe model that made it, either in the response or, for longer jobs, from\na background task you can check or be notified about. Each generation\nuses Image Generation credits.\n\nTo edit, restyle or combine existing images, use image-to-image\n(`generate-image-from-images`) instead.\n",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "request": {
+      "type": "object",
+      "properties": {
+       "async": {
+        "default": false,
+        "description": "Whether to perform the generation asynchronously. When true, the API\nreturns immediately with a 202 and completes in the background. Once\ncomplete, a webhook notification is sent to the specified URL and/or to\nthe URLs defined in the product environment's settings.\n",
+        "type": "boolean"
+       },
+       "format": {
+        "description": "Desired output image format. Optional; defaults to `png` when omitted.\nMapped to the closest format the chosen model supports \u2014 `webp` falls\nback to `png` on models that don't support it (e.g. FLUX.2 Pro), and the\nrequest is ignored entirely by models that don't expose a format option\n(e.g. Recraft).\n",
+        "type": "string",
+        "enum": [
+         "jpeg",
+         "png",
+         "webp"
+        ]
+       },
+       "image_size": {
+        "description": "Desired output size, given in **one** of two mutually exclusive forms:\n\n  * `DimensionsImageSize`: `width` and `height` in pixels, for precise\n    control.\n  * `DeclarativeImageSize`: `aspect_ratio` (and an optional `resolution`\n    tier), resolved server-side to the closest size the chosen model\n    supports. This is the portable form: most providers natively accept\n    an aspect ratio plus a resolution tier rather than raw pixels.\n\nOmit `image_size` entirely to use the model's default size.\n",
+        "anyOf": [
+         {
+          "type": "object",
+          "properties": {
+           "height": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Output height in pixels."
+           },
+           "width": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Output width in pixels."
+           }
+          },
+          "required": [
+           "height",
+           "width"
+          ],
+          "description": "Exact output dimensions in pixels. Both `width` and `height` are required together."
+         },
+         {
+          "type": "object",
+          "properties": {
+           "aspect_ratio": {
+            "type": "string",
+            "enum": [
+             "1:1",
+             "16:9",
+             "9:16",
+             "4:3",
+             "3:4"
+            ],
+            "description": "Output aspect ratio, width-to-height. Limited to the core ratios\nevery model supports natively.\n"
+           },
+           "resolution": {
+            "description": "Output resolution tier, measured on the longest edge. Defaults to\n`1K` when omitted.\n* `0.5K`: ~512 px\n* `1K`: ~1024 px\n* `2K`: ~2048 px\n* `4K`: ~4096 px\n",
+            "type": "string",
+            "enum": [
+             "0.5K",
+             "1K",
+             "2K",
+             "4K"
+            ]
+           }
+          },
+          "required": [
+           "aspect_ratio"
+          ],
+          "description": "Declarative output size \u2014 an aspect ratio plus an optional resolution\ntier, resolved server-side to the nearest size the model supports.\n"
+         }
+        ]
+       },
+       "model": {
+        "description": "Selects the model, in one of three mutually exclusive forms (omit to use\nthe default: `nano-banana-2`, or `nano-banana-2-edit` for\nimage-to-image):\n  * `ModelByFamily`: `family` (+ optional `tier`); the stable-over-time\n    selector.\n  * `ModelById`: an explicit `id`, pinning one exact model.\n  * `ModelAuto`: `mode: auto`, letting the service choose the model for\n    the request (+ optional `preference`).\n",
+        "anyOf": [
+         {
+          "type": "object",
+          "properties": {
+           "family": {
+            "type": "string",
+            "enum": [
+             "flux",
+             "recraft",
+             "gpt-image",
+             "nano-banana",
+             "ideogram"
+            ],
+            "description": "Model family:\n* `flux`: Photorealistic images (FLUX.2 Klein 9B / FLUX.2 Pro).\n* `recraft`: Vector and illustration (Recraft V3 / Recraft V4).\n* `gpt-image`: Campaign and marketing images (GPT Image 1 Mini / GPT\n  Image 2).\n* `nano-banana`: General purpose generation (Nano Banana 1 / Nano\n  Banana 2).\n* `ideogram`: Realism, text rendering, and artistic generation\n  (Ideogram V4).\n"
+           },
+           "tier": {
+            "description": "Quality tier within the family. Defaults to `standard` when omitted.",
+            "type": "string",
+            "enum": [
+             "standard",
+             "premium"
+            ]
+           }
+          },
+          "required": [
+           "family"
+          ],
+          "description": "Select a model by family and quality tier; a missing `tier` defaults to\n`standard`.\n"
+         },
+         {
+          "type": "object",
+          "properties": {
+           "id": {
+            "type": "string",
+            "enum": [
+             "nano-banana-1",
+             "nano-banana-2",
+             "nano-banana-2-lite",
+             "flux-2-klein-9b",
+             "flux-2-pro",
+             "flux-2-flash",
+             "flux-3",
+             "recraft-v3",
+             "recraft-v4",
+             "gpt-image-1-mini",
+             "gpt-image-2",
+             "gpt-image-2.5-flare",
+             "gpt-image-2.5-sunburst",
+             "muse-image",
+             "mai-image-2.5",
+             "mai-image-2.5-pro",
+             "seedream-5-pro",
+             "grok-imagine-image",
+             "recraft-v4.1-utility",
+             "recraft-v4.1-utility-pro",
+             "seedream-5-lite",
+             "grok-imagine-image-2.0-low",
+             "qwen-image-3",
+             "ideogram-v4-base",
+             "ideogram-v4-turbo",
+             "nano-banana-1-edit",
+             "nano-banana-2-edit",
+             "nano-banana-2-lite-edit",
+             "flux-2-klein-9b-edit",
+             "flux-2-pro-edit",
+             "flux-2-flash-edit",
+             "flux-3-edit",
+             "recraft-v3-edit",
+             "gpt-image-1-mini-edit",
+             "gpt-image-2-edit",
+             "gpt-image-2.5-flare-edit",
+             "gpt-image-2.5-sunburst-edit",
+             "muse-image-edit",
+             "mai-image-2.5-edit",
+             "mai-image-2.5-pro-edit",
+             "seedream-5-pro-edit",
+             "grok-imagine-image-edit",
+             "seedream-5-lite-edit",
+             "grok-imagine-image-2.0-low-edit",
+             "qwen-image-3-edit"
+            ],
+            "description": "Exact model identifier; overrides family/tier when provided. The\n`-edit` models accept reference images and are selectable only on\n`image_to_image`; the others only on `text_to_image`.\n"
+           }
+          },
+          "required": [
+           "id"
+          ],
+          "description": "Pin an exact model by ID, bypassing family/tier."
+         },
+         {
+          "type": "object",
+          "properties": {
+           "mode": {
+            "type": "string",
+            "enum": [
+             "auto"
+            ],
+            "description": "The only valid value; selects automatic model selection."
+           },
+           "preference": {
+            "default": "balanced",
+            "description": "What the choice optimizes for:\n* `balanced` (default): quality and cost weighted equally.\n* `quality`: quality only; cost isn't weighed.\n* `economy`: cost first, quality second.\n* `balanced_fast`, `quality_fast`, `economy_fast`: as above, but\n  also favor faster generation, and never pick a model that\n  typically takes longer than 30 seconds.\n",
+            "type": "string",
+            "enum": [
+             "balanced",
+             "quality",
+             "economy",
+             "balanced_fast",
+             "quality_fast",
+             "economy_fast"
+            ]
+           }
+          },
+          "required": [
+           "mode"
+          ],
+          "description": "Let the service choose the model for this request. The response reports\nthe resolved model in `data.assets[].model`, as for the other forms; on\n`image_to_image` it is always an edit model.\n"
+         }
+        ]
+       },
+       "notification_url": {
+        "description": "The webhook URL to notify when the generation is complete. Only relevant when `async` is set to true.",
+        "type": "string"
+       },
+       "prompt": {
+        "type": "string",
+        "description": "The text description of the image to generate."
+       },
+       "seed": {
+        "description": "Seed for reproducible generation. Supported by the `flux`, `nano-banana`\nand `ideogram` models and by `qwen-image-3`; silently ignored by the\nmodels that don't support it, which report `seed` as null in the\nresponse.\n",
+        "anyOf": [
+         {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "target": {
+        "description": "Where the generated image goes, determined by `target_type`. Use\n`temporary` when the user only wants the image: a short-lived URL,\nnothing saved to their account. Omit it, or use `managed_asset`, to\nstore the image permanently in their Media Library. If the caller lacks\nupload permission, the image is returned as `temporary` instead, with a\n`warning` notice.\n",
+        "anyOf": [
+         {
+          "allOf": [
+           {
+            "type": "object",
+            "properties": {
+             "public_id": {
+              "description": "Public ID to store the asset under. Auto-assigned when omitted.",
+              "type": "string"
+             },
+             "target_type": {
+              "type": "string",
+              "enum": [
+               "managed_asset"
+              ],
+              "description": "Discriminator identifying this as a managed-asset target."
+             },
+             "upload_preset": {
+              "description": "Upload preset to apply. Uses the product environment's default when omitted.",
+              "type": "string"
+             }
+            },
+            "required": [
+             "target_type"
+            ],
+            "description": "Store the output as a permanent managed asset in your Cloudinary product environment (the default)."
+           },
+           {
+            "type": "object",
+            "properties": {
+             "target_type": {
+              "type": "string",
+              "const": "managed_asset"
+             }
+            },
+            "required": [
+             "target_type"
+            ]
+           }
+          ]
+         },
+         {
+          "allOf": [
+           {
+            "type": "object",
+            "properties": {
+             "target_type": {
+              "type": "string",
+              "enum": [
+               "temporary"
+              ],
+              "description": "Discriminator identifying this as a temporary target."
+             }
+            },
+            "required": [
+             "target_type"
+            ],
+            "description": "Return the image at a short-lived URL (valid until `expires_at`) without\nsaving it to the user's Cloudinary account.\n"
+           },
+           {
+            "type": "object",
+            "properties": {
+             "target_type": {
+              "type": "string",
+              "const": "temporary"
+             }
+            },
+            "required": [
+             "target_type"
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      },
+      "required": [
+       "prompt"
+      ],
+      "description": "A JSON object containing the generation request parameters."
+     }
+    },
+    "required": [
+     "request"
+    ]
+   },
+   "annotations": {
+    "title": "Generate an Image",
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": false
+   }
+  },
+  {
+   "name": "generate-image-from-images",
+   "description": "Edit or combine images with a text prompt\n\nEdit, restyle or combine existing images with AI, guided by a text\nprompt: replace a background, add or remove objects, apply a style, make\non-brand variants, keep a character or product consistent across scenes,\nvirtual try-on, or extend an image. Pass up to 4 reference images, each\na public HTTPS `url` or an `asset_id` from the user's Cloudinary\naccount, and refer to them in the prompt as `[1]`, `[2]`, \u2026. For a local\nfile, upload it first and reference it by its `asset_id`. Leave out\n`model` and a strong default edit model is used; only edit-capable\nmodels are accepted.\n\n**Storage is optional.** Get the image at a temporary link without\nsaving anything to your account, or keep it in your Media Library.\n\n**What you get back.** Each image comes with its URL, size, format and\nthe model that made it, either in the response or, for longer jobs, from\na background task you can check or be notified about. Each generation\nuses Image Generation credits.\n",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "request": {
+      "type": "object",
+      "properties": {
+       "async": {
+        "default": false,
+        "description": "Whether to perform the generation asynchronously. When true, the API\nreturns immediately with a 202 and completes in the background. Once\ncomplete, a webhook notification is sent to the specified URL and/or to\nthe URLs defined in the product environment's settings.\n",
+        "type": "boolean"
+       },
+       "format": {
+        "description": "Desired output image format. Optional; defaults to `png` when omitted.\nMapped to the closest format the chosen model supports \u2014 `webp` falls\nback to `png` on models that don't support it (e.g. FLUX.2 Pro), and the\nrequest is ignored entirely by models that don't expose a format option\n(e.g. Recraft).\n",
+        "type": "string",
+        "enum": [
+         "jpeg",
+         "png",
+         "webp"
+        ]
+       },
+       "image_size": {
+        "description": "Desired output size, given in **one** of two mutually exclusive forms:\n\n  * `DimensionsImageSize`: `width` and `height` in pixels, for precise\n    control.\n  * `DeclarativeImageSize`: `aspect_ratio` (and an optional `resolution`\n    tier), resolved server-side to the closest size the chosen model\n    supports. This is the portable form: most providers natively accept\n    an aspect ratio plus a resolution tier rather than raw pixels.\n\nOmit `image_size` entirely to use the model's default size.\n",
+        "anyOf": [
+         {
+          "type": "object",
+          "properties": {
+           "height": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Output height in pixels."
+           },
+           "width": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Output width in pixels."
+           }
+          },
+          "required": [
+           "height",
+           "width"
+          ],
+          "description": "Exact output dimensions in pixels. Both `width` and `height` are required together."
+         },
+         {
+          "type": "object",
+          "properties": {
+           "aspect_ratio": {
+            "type": "string",
+            "enum": [
+             "1:1",
+             "16:9",
+             "9:16",
+             "4:3",
+             "3:4"
+            ],
+            "description": "Output aspect ratio, width-to-height. Limited to the core ratios\nevery model supports natively.\n"
+           },
+           "resolution": {
+            "description": "Output resolution tier, measured on the longest edge. Defaults to\n`1K` when omitted.\n* `0.5K`: ~512 px\n* `1K`: ~1024 px\n* `2K`: ~2048 px\n* `4K`: ~4096 px\n",
+            "type": "string",
+            "enum": [
+             "0.5K",
+             "1K",
+             "2K",
+             "4K"
+            ]
+           }
+          },
+          "required": [
+           "aspect_ratio"
+          ],
+          "description": "Declarative output size \u2014 an aspect ratio plus an optional resolution\ntier, resolved server-side to the nearest size the model supports.\n"
+         }
+        ]
+       },
+       "model": {
+        "description": "Selects the model, in one of three mutually exclusive forms (omit to use\nthe default: `nano-banana-2`, or `nano-banana-2-edit` for\nimage-to-image):\n  * `ModelByFamily`: `family` (+ optional `tier`); the stable-over-time\n    selector.\n  * `ModelById`: an explicit `id`, pinning one exact model.\n  * `ModelAuto`: `mode: auto`, letting the service choose the model for\n    the request (+ optional `preference`).\n",
+        "anyOf": [
+         {
+          "type": "object",
+          "properties": {
+           "family": {
+            "type": "string",
+            "enum": [
+             "flux",
+             "recraft",
+             "gpt-image",
+             "nano-banana",
+             "ideogram"
+            ],
+            "description": "Model family:\n* `flux`: Photorealistic images (FLUX.2 Klein 9B / FLUX.2 Pro).\n* `recraft`: Vector and illustration (Recraft V3 / Recraft V4).\n* `gpt-image`: Campaign and marketing images (GPT Image 1 Mini / GPT\n  Image 2).\n* `nano-banana`: General purpose generation (Nano Banana 1 / Nano\n  Banana 2).\n* `ideogram`: Realism, text rendering, and artistic generation\n  (Ideogram V4).\n"
+           },
+           "tier": {
+            "description": "Quality tier within the family. Defaults to `standard` when omitted.",
+            "type": "string",
+            "enum": [
+             "standard",
+             "premium"
+            ]
+           }
+          },
+          "required": [
+           "family"
+          ],
+          "description": "Select a model by family and quality tier; a missing `tier` defaults to\n`standard`.\n"
+         },
+         {
+          "type": "object",
+          "properties": {
+           "id": {
+            "type": "string",
+            "enum": [
+             "nano-banana-1",
+             "nano-banana-2",
+             "nano-banana-2-lite",
+             "flux-2-klein-9b",
+             "flux-2-pro",
+             "flux-2-flash",
+             "flux-3",
+             "recraft-v3",
+             "recraft-v4",
+             "gpt-image-1-mini",
+             "gpt-image-2",
+             "gpt-image-2.5-flare",
+             "gpt-image-2.5-sunburst",
+             "muse-image",
+             "mai-image-2.5",
+             "mai-image-2.5-pro",
+             "seedream-5-pro",
+             "grok-imagine-image",
+             "recraft-v4.1-utility",
+             "recraft-v4.1-utility-pro",
+             "seedream-5-lite",
+             "grok-imagine-image-2.0-low",
+             "qwen-image-3",
+             "ideogram-v4-base",
+             "ideogram-v4-turbo",
+             "nano-banana-1-edit",
+             "nano-banana-2-edit",
+             "nano-banana-2-lite-edit",
+             "flux-2-klein-9b-edit",
+             "flux-2-pro-edit",
+             "flux-2-flash-edit",
+             "flux-3-edit",
+             "recraft-v3-edit",
+             "gpt-image-1-mini-edit",
+             "gpt-image-2-edit",
+             "gpt-image-2.5-flare-edit",
+             "gpt-image-2.5-sunburst-edit",
+             "muse-image-edit",
+             "mai-image-2.5-edit",
+             "mai-image-2.5-pro-edit",
+             "seedream-5-pro-edit",
+             "grok-imagine-image-edit",
+             "seedream-5-lite-edit",
+             "grok-imagine-image-2.0-low-edit",
+             "qwen-image-3-edit"
+            ],
+            "description": "Exact model identifier; overrides family/tier when provided. The\n`-edit` models accept reference images and are selectable only on\n`image_to_image`; the others only on `text_to_image`.\n"
+           }
+          },
+          "required": [
+           "id"
+          ],
+          "description": "Pin an exact model by ID, bypassing family/tier."
+         },
+         {
+          "type": "object",
+          "properties": {
+           "mode": {
+            "type": "string",
+            "enum": [
+             "auto"
+            ],
+            "description": "The only valid value; selects automatic model selection."
+           },
+           "preference": {
+            "default": "balanced",
+            "description": "What the choice optimizes for:\n* `balanced` (default): quality and cost weighted equally.\n* `quality`: quality only; cost isn't weighed.\n* `economy`: cost first, quality second.\n* `balanced_fast`, `quality_fast`, `economy_fast`: as above, but\n  also favor faster generation, and never pick a model that\n  typically takes longer than 30 seconds.\n",
+            "type": "string",
+            "enum": [
+             "balanced",
+             "quality",
+             "economy",
+             "balanced_fast",
+             "quality_fast",
+             "economy_fast"
+            ]
+           }
+          },
+          "required": [
+           "mode"
+          ],
+          "description": "Let the service choose the model for this request. The response reports\nthe resolved model in `data.assets[].model`, as for the other forms; on\n`image_to_image` it is always an edit model.\n"
+         }
+        ]
+       },
+       "notification_url": {
+        "description": "The webhook URL to notify when the generation is complete. Only relevant when `async` is set to true.",
+        "type": "string"
+       },
+       "prompt": {
+        "type": "string",
+        "description": "The text instruction describing the desired edit / output."
+       },
+       "reference_images": {
+        "type": "array",
+        "items": {
+         "anyOf": [
+          {
+           "allOf": [
+            {
+             "type": "object",
+             "properties": {
+              "asset_id": {
+               "type": "string",
+               "description": "Cloudinary asset ID of the reference image. READ permission is enforced."
+              },
+              "source_type": {
+               "type": "string",
+               "enum": [
+                "managed_asset"
+               ],
+               "description": "Discriminator identifying this as a managed-asset reference."
+              }
+             },
+             "required": [
+              "asset_id",
+              "source_type"
+             ],
+             "description": "A reference to a managed asset in the caller's product environment, by\nasset ID.\n"
+            },
+            {
+             "type": "object",
+             "properties": {
+              "source_type": {
+               "type": "string",
+               "const": "managed_asset"
+              }
+             },
+             "required": [
+              "source_type"
+             ]
+            }
+           ]
+          },
+          {
+           "allOf": [
+            {
+             "type": "object",
+             "properties": {
+              "source_type": {
+               "type": "string",
+               "enum": [
+                "url"
+               ],
+               "description": "Discriminator identifying this as an external-URL reference."
+              },
+              "url": {
+               "type": "string",
+               "description": "Public HTTPS URL of the reference image."
+              }
+             },
+             "required": [
+              "source_type",
+              "url"
+             ],
+             "description": "A reference to an external image by HTTPS URL."
+            },
+            {
+             "type": "object",
+             "properties": {
+              "source_type": {
+               "type": "string",
+               "const": "url"
+              }
+             },
+             "required": [
+              "source_type"
+             ]
+            }
+           ]
+          }
+         ],
+         "description": "A single reference image, in **one** of two mutually exclusive forms\ndetermined by `source_type`:\n  * `ManagedAssetReference`: a managed asset in the caller's product\n    environment, by `asset_id` (read permission is checked).\n  * `UrlReference`: an external image by HTTPS `url`.\n"
+        },
+        "description": "Reference images that steer the generation, in order (1-indexed; the\nprompt may address them positionally as `[1]`, `[2]`, \u2026). Each entry\nis either a managed asset (by `asset_id`) or an external `url`. The\nplatform accepts up to 4; a specific model may accept fewer \u2014 the\n`recraft-v3-edit` and `mai-image` edit models accept 1, and the\n`grok-imagine` and `qwen-image` edit models accept 3. Exceeding the\nselected model's capacity returns 400.\n"
+       },
+       "seed": {
+        "description": "Seed for reproducible generation. Supported by the `flux`, `nano-banana`\nand `ideogram` models and by `qwen-image-3`; silently ignored by the\nmodels that don't support it, which report `seed` as null in the\nresponse.\n",
+        "anyOf": [
+         {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "target": {
+        "description": "Where the generated image goes, determined by `target_type`. Use\n`temporary` when the user only wants the image: a short-lived URL,\nnothing saved to their account. Omit it, or use `managed_asset`, to\nstore the image permanently in their Media Library. If the caller lacks\nupload permission, the image is returned as `temporary` instead, with a\n`warning` notice.\n",
+        "anyOf": [
+         {
+          "allOf": [
+           {
+            "type": "object",
+            "properties": {
+             "public_id": {
+              "description": "Public ID to store the asset under. Auto-assigned when omitted.",
+              "type": "string"
+             },
+             "target_type": {
+              "type": "string",
+              "enum": [
+               "managed_asset"
+              ],
+              "description": "Discriminator identifying this as a managed-asset target."
+             },
+             "upload_preset": {
+              "description": "Upload preset to apply. Uses the product environment's default when omitted.",
+              "type": "string"
+             }
+            },
+            "required": [
+             "target_type"
+            ],
+            "description": "Store the output as a permanent managed asset in your Cloudinary product environment (the default)."
+           },
+           {
+            "type": "object",
+            "properties": {
+             "target_type": {
+              "type": "string",
+              "const": "managed_asset"
+             }
+            },
+            "required": [
+             "target_type"
+            ]
+           }
+          ]
+         },
+         {
+          "allOf": [
+           {
+            "type": "object",
+            "properties": {
+             "target_type": {
+              "type": "string",
+              "enum": [
+               "temporary"
+              ],
+              "description": "Discriminator identifying this as a temporary target."
+             }
+            },
+            "required": [
+             "target_type"
+            ],
+            "description": "Return the image at a short-lived URL (valid until `expires_at`) without\nsaving it to the user's Cloudinary account.\n"
+           },
+           {
+            "type": "object",
+            "properties": {
+             "target_type": {
+              "type": "string",
+              "const": "temporary"
+             }
+            },
+            "required": [
+             "target_type"
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      },
+      "required": [
+       "prompt",
+       "reference_images"
+      ],
+      "description": "A JSON object containing the image-to-image generation request parameters."
+     }
+    },
+    "required": [
+     "request"
+    ]
+   },
+   "annotations": {
+    "title": "Generate an Image from Reference Images",
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": false
+   }
+  },
+  {
+   "name": "get-generation-task",
+   "description": "Check the status and result of a generation task\n\nCheck on an image generation running in the background: whether it is\npending, processing, completed or failed, and, once it has completed,\nthe generated images with their URLs, size and format.\n",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "task_id": {
+      "type": "string",
+      "description": "The ID of the generation task."
+     }
+    },
+    "required": [
+     "task_id"
+    ]
+   },
+   "annotations": {
+    "title": "Get a Generation Task",
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "list-collections",
+   "description": "List collections\n\nReturns the collections the caller may read, most-recently-updated first by default (`updated_at desc`). Results are paginated: pass the returned `next_cursor` back to fetch the next page.\n",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "Case-insensitive filter on the collection name. Returns collections with a word in their name that starts with this text (for example, `sum` matches \"Summer Campaign\")."
+     },
+     "sort_by": {
+      "type": "string",
+      "description": "Sort expression: `<field> <direction>`, optionally comma-separated for a multi-key sort (e.g. `name asc, created_at desc`). `field` is one of `name`, `created_at`, or `updated_at`, the same field names the response uses, and `direction` is `asc` or `desc`. Defaults to `updated_at desc`.\n"
+     },
+     "max_results": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991,
+      "description": "Maximum number of collections to return (1-100, default 20)."
+     },
+     "next_cursor": {
+      "type": "string",
+      "description": "Opaque cursor from a previous response's `next_cursor` to fetch the next page."
+     }
+    }
+   },
+   "annotations": {
+    "title": "List Collections",
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "create-collection",
+   "description": "Create a collection\n\nCreates a collection under the given product environment and makes the caller the owner.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "request": {
+      "type": "object",
+      "properties": {
+       "configuration": {
+        "description": "Configuration for a `dynamic` collection. Required when creating a `dynamic` collection, and not allowed for a `manual` collection.\n",
+        "type": "object",
+        "properties": {
+         "expression": {
+          "description": "The [search expression](search_expressions) that defines which assets are included in a dynamic collection. Cloudinary evaluates the expression against your product environment's assets, so the collection's contents update as assets begin or stop matching the criteria. In the Media Library, a collection whose expression was set through the API shows it as a single **Expression** filter; any filters added to the collection there are combined with it using AND.\n",
+          "type": "string"
+         }
+        }
+       },
+       "description": {
+        "description": "Optional description of the collection.",
+        "type": "string"
+       },
+       "name": {
+        "type": "string",
+        "description": "Name of the collection."
+       },
+       "type": {
+        "default": "manual",
+        "description": "Type of the collection. `manual` holds an explicit asset list and starts empty until you add assets with the **Add assets to a collection** endpoint; `dynamic` is defined by a saved filter expression and is populated automatically.\n",
+        "type": "string",
+        "enum": [
+         "manual",
+         "dynamic"
+        ]
+       }
+      },
+      "required": [
+       "name"
+      ]
+     }
+    },
+    "required": [
+     "request"
+    ]
+   },
+   "annotations": {
+    "title": "Create Collection",
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": false
+   }
+  },
+  {
+   "name": "get-collection",
+   "description": "Get a collection\n\nReturns a single collection by its external ID.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "collection_id": {
+      "type": "string",
+      "description": "External ID of the collection to retrieve, update, or delete."
+     }
+    },
+    "required": [
+     "collection_id"
+    ]
+   },
+   "annotations": {
+    "title": "Get Collection",
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "update-collection",
+   "description": "Update a collection\n\nUpdates a collection's name, description, and (for dynamic collections) configuration. Only the fields you include in the request are changed. The caller must be allowed to update the collection. A collection's type (manual/dynamic) is fixed at creation and can't be changed.\n",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "collection_id": {
+      "type": "string",
+      "description": "External ID of the collection to retrieve, update, or delete."
+     },
+     "contractUpdateCollectionRequestPayload": {
+      "type": "object",
+      "properties": {
+       "configuration": {
+        "description": "Configuration for a `dynamic` collection. Required when creating a `dynamic` collection, and not allowed for a `manual` collection.\n",
+        "type": "object",
+        "properties": {
+         "expression": {
+          "description": "The [search expression](search_expressions) that defines which assets are included in a dynamic collection. Cloudinary evaluates the expression against your product environment's assets, so the collection's contents update as assets begin or stop matching the criteria. In the Media Library, a collection whose expression was set through the API shows it as a single **Expression** filter; any filters added to the collection there are combined with it using AND.\n",
+          "type": "string"
+         }
+        }
+       },
+       "description": {
+        "description": "New description for the collection. Send `null` or an empty string to clear it. Omit to leave the current description unchanged.",
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "name": {
+        "description": "New name for the collection. Omit to leave the current name unchanged.",
+        "type": "string"
+       }
+      },
+      "description": "The collection attributes to update. Only the fields you include are changed. A collection's type is set when the collection is created and can't be changed.\n"
+     }
+    },
+    "required": [
+     "collection_id",
+     "contractUpdateCollectionRequestPayload"
+    ]
+   },
+   "annotations": {
+    "title": "Update Collection",
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": false
+   }
+  },
+  {
+   "name": "delete-collection",
+   "description": "Delete a collection\n\nDeletes a collection. The caller must be allowed to update the collection; the underlying assets are not modified or deleted.\n",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "collection_id": {
+      "type": "string",
+      "description": "External ID of the collection to retrieve, update, or delete."
+     }
+    },
+    "required": [
+     "collection_id"
+    ]
+   },
+   "annotations": {
+    "title": "Delete Collection",
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": false
+   }
+  },
+  {
+   "name": "list-collection-assets",
+   "description": "List a collection's assets\n\nReturns the assets in a collection, newest first by default. For a `manual` collection, these are the assets that have been added to it; for a `dynamic` collection, they're the assets currently matching its filter expression. Only assets the caller has permission to view are included. Results are paginated: pass the returned `next_cursor` back to fetch the next page.\n",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "collection_id": {
+      "type": "string",
+      "description": "External ID of the collection whose assets to list, add, or remove."
+     },
+     "sort_by": {
+      "type": "string",
+      "description": "Sort expression: `<field> <direction>`, optionally comma-separated for a multi-key sort (e.g. `bytes desc, created_at asc`). `field` is one of `created_at`, `uploaded_at`, `public_id`, `display_name`, or `bytes`, and `direction` is `asc` or `desc`. Defaults to `created_at desc`. When paging with `next_cursor`, send the same `sort_by` on every page; a cursor is only valid for the sort it was issued with.\n"
+     },
+     "max_results": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991,
+      "description": "Maximum number of assets to return (1-100, default 20)."
+     },
+     "next_cursor": {
+      "type": "string",
+      "description": "Opaque cursor from a previous response's `next_cursor` to fetch the next page. Send it with the same `sort_by` (and `max_results`) as the request that returned it.\n"
+     }
+    },
+    "required": [
+     "collection_id"
+    ]
+   },
+   "annotations": {
+    "title": "List Collection Assets",
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "add-collection-assets",
+   "description": "Add assets to a collection\n\nAdds assets to an existing collection. The caller must be allowed to update the collection and view the assets.\n",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "collection_id": {
+      "type": "string",
+      "description": "External ID of the collection whose assets to list, add, or remove."
+     },
+     "RequestBody": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "required": [
+     "collection_id",
+     "RequestBody"
+    ]
+   },
+   "annotations": {
+    "title": "Add Collection Assets",
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": false
+   }
+  },
+  {
+   "name": "remove-collection-assets",
+   "description": "Remove assets from a collection\n\nRemoves the specified assets from an existing collection. The caller must be allowed to update the collection. Assets that are not in the collection are ignored, and the underlying assets are not modified or deleted.\n",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "collection_id": {
+      "type": "string",
+      "description": "External ID of the collection whose assets to list, add, or remove."
+     },
+     "RequestBody": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "required": [
+     "collection_id",
+     "RequestBody"
+    ]
+   },
+   "annotations": {
+    "title": "Remove Collection Assets",
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": false
+   }
+  },
+  {
+   "name": "publish-collection",
+   "description": "Publish a collection\n\nCreates a shareable public page for the collection and returns its URL.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "collection_id": {
+      "type": "string",
+      "description": "External ID of the collection to create or list public pages for."
+     },
+     "contractCreatePublicPageRequestPayload": {
+      "type": "object",
+      "properties": {
+       "available_from": {
+        "description": "When the page becomes active. If omitted or null, the page is active immediately.",
+        "anyOf": [
+         {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "create_download_transformations": {
+        "anyOf": [
+         {
+          "default": false,
+          "type": "boolean"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "When `true`, any name in `download_transformations` that isn't yet set as a transformation template is set as one automatically. It then appears in the Console's templates list and counts toward your product environment's template limit. When `false` or omitted, the request instead fails with `download_transformation_not_available` if any listed name isn't yet set as a transformation template, and nothing is changed.\n"
+       },
+       "download_transformations": {
+        "description": "Named transformations that viewers of the public page can apply when downloading assets, referenced by name (see the Admin API's [Get transformations](admin_api#get_transformations) endpoint to list the named transformations in your product environment). By default, each name must already be set as a transformation template; set `create_download_transformations` to `true` to set any listed name that isn't one yet automatically. Omit or pass null to leave the page without download transformations. At most 200 entries.\n",
+        "anyOf": [
+         {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "name": {
+             "type": "string",
+             "description": "Name of an existing named transformation in this product environment."
+            },
+            "types": {
+             "description": "Asset types the transformation is offered for. Restrict this to the types the transformation actually produces correct results for (for example, a duration/trim transformation only makes sense for video), to avoid download errors for the other type. This is a property of the transformation template itself, shared by every public page in the product environment, not just this one: it can only be set the first time any public page offers this name for download. Omit `types` on that first request to make it available for both `image` and `video`. If the name is already available for download (set by an earlier request on this or another public page), omit `types` to keep its existing setting, or send its exact current list; sending a different list fails with `download_transformation_types_conflict`. An empty list is rejected.\n",
+             "anyOf": [
+              {
+               "type": "array",
+               "items": {
+                "type": "string",
+                "enum": [
+                 "image",
+                 "video"
+                ]
+               }
+              },
+              {
+               "type": "null"
+              }
+             ]
+            }
+           },
+           "required": [
+            "name"
+           ],
+           "description": "A named transformation to offer for download on a public page."
+          }
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "expires_at": {
+        "description": "When the page expires. If omitted or null, the page never expires.",
+        "anyOf": [
+         {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "name": {
+        "description": "Optional display name for the public page.",
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "show_download_original_option": {
+        "description": "Whether viewers can download the original asset. Omit to use the account default set by an administrator in the [Media Library Preferences](dam_admin_media_library_options#download_options_for_external_sharing).\n",
+        "type": [
+         "boolean",
+         "null"
+        ]
+       }
+      },
+      "description": "Settings for the public page. Every field is optional; omitted fields use their documented default.\n"
+     }
+    },
+    "required": [
+     "collection_id",
+     "contractCreatePublicPageRequestPayload"
+    ]
+   },
+   "annotations": {
+    "title": "Publish Collection",
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": false
+   }
+  },
+  {
+   "name": "list-collection-public-pages",
+   "description": "List a collection's public pages\n\nReturns the public pages (shareable links) that have been created for the collection.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "collection_id": {
+      "type": "string",
+      "description": "External ID of the collection to create or list public pages for."
+     }
+    },
+    "required": [
+     "collection_id"
+    ]
+   },
+   "annotations": {
+    "title": "List Collection Public Pages",
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "get-collection-public-page",
+   "description": "Get a public page\n\nReturns a single public page of a collection by its external ID.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "collection_id": {
+      "type": "string",
+      "description": "External ID of the collection the public page belongs to."
+     },
+     "public_page_id": {
+      "type": "string",
+      "description": "External ID of the public page."
+     }
+    },
+    "required": [
+     "collection_id",
+     "public_page_id"
+    ]
+   },
+   "annotations": {
+    "title": "Get Collection Public Page",
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "update-collection-public-page",
+   "description": "Update a public page\n\nUpdates the settings of a collection's public page and returns the updated page. Protecting a page (`protection_mode: email_otp`) requires the secured-sharing feature on your plan; otherwise the request fails with 403. Invalid protection settings fail with 400 and error code `invalid_protection_settings`, listing every problem found.\n",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "collection_id": {
+      "type": "string",
+      "description": "External ID of the collection the public page belongs to."
+     },
+     "public_page_id": {
+      "type": "string",
+      "description": "External ID of the public page."
+     },
+     "contractUpdatePublicPageRequestPayload": {
+      "type": "object",
+      "properties": {
+       "allow_any": {
+        "description": "Whether any email address is allowed to access the page when it is protected. After the update, an `email_otp` page needs `allow_any: true` or at least one entry in `allowed_emails` or `allowed_domains`; otherwise the request fails with 400 `invalid_protection_settings`. Omit to leave the current value unchanged.\n",
+        "type": [
+         "boolean",
+         "null"
+        ]
+       },
+       "allowed_domains": {
+        "description": "Email domains allowed to access the page when it is protected, as bare lowercase domains such as `example.com`. The list replaces the current one; send an empty array to clear it (the page must still satisfy the `allow_any` rule). Together with `allowed_emails`, at most 500 entries. Omit to leave the current value unchanged.\n",
+        "anyOf": [
+         {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "allowed_emails": {
+        "description": "Email addresses allowed to access the page when it is protected. The list replaces the current one; send an empty array to clear it (the page must still satisfy the `allow_any` rule). Together with `allowed_domains`, at most 500 entries. Omit to leave the current value unchanged.\n",
+        "anyOf": [
+         {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "available_from": {
+        "description": "New activation time for the page. Omit to leave the current value unchanged.",
+        "anyOf": [
+         {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "create_download_transformations": {
+        "anyOf": [
+         {
+          "default": false,
+          "type": "boolean"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "When `true`, any name in `download_transformations` that isn't yet set as a transformation template is set as one automatically. It then appears in the Console's templates list and counts toward your product environment's template limit. When `false` or omitted, the request instead fails with `download_transformation_not_available` if any listed name isn't yet set as a transformation template, and nothing is changed.\n"
+       },
+       "custom_layout_url": {
+        "description": "URL of a custom HTML page in your product environment to use in place of the public page's default design. It must be an `https` URL on a `cloudinary.com` host that belongs to this product environment, at most 2048 bytes. Setting it requires the custom collection layout feature on your plan; otherwise the request fails with 403. Pass an empty string to return to the default design. Omit to leave the current value unchanged.\n",
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "download_transformations": {
+        "description": "Named transformations that viewers of the public page can apply when downloading assets, referenced by name (see the Admin API's [Get transformations](admin_api#get_transformations) endpoint to list the named transformations in your product environment). The list replaces the page's current download transformations; pass an empty list to remove them all. Omit to leave the current value unchanged. At most 200 entries.\n",
+        "anyOf": [
+         {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "name": {
+             "type": "string",
+             "description": "Name of an existing named transformation in this product environment."
+            },
+            "types": {
+             "description": "Asset types the transformation is offered for. Restrict this to the types the transformation actually produces correct results for (for example, a duration/trim transformation only makes sense for video), to avoid download errors for the other type. This is a property of the transformation template itself, shared by every public page in the product environment, not just this one: it can only be set the first time any public page offers this name for download. Omit `types` on that first request to make it available for both `image` and `video`. If the name is already available for download (set by an earlier request on this or another public page), omit `types` to keep its existing setting, or send its exact current list; sending a different list fails with `download_transformation_types_conflict`. An empty list is rejected.\n",
+             "anyOf": [
+              {
+               "type": "array",
+               "items": {
+                "type": "string",
+                "enum": [
+                 "image",
+                 "video"
+                ]
+               }
+              },
+              {
+               "type": "null"
+              }
+             ]
+            }
+           },
+           "required": [
+            "name"
+           ],
+           "description": "A named transformation to offer for download on a public page."
+          }
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "expires_at": {
+        "description": "New expiry time for the page. Omit to leave the current value unchanged.",
+        "anyOf": [
+         {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "name": {
+        "description": "New display name for the public page. Omit to leave the current value unchanged.",
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "protection_mode": {
+        "description": "Secured-sharing protection mode. `none` removes protection and clears the allowed emails, domains and `allow_any`. `email_otp` protects the page so viewers must verify an allowed email address with a one-time passcode; a protected page needs at least one allowed email or domain, or `allow_any: true`. Omit to leave the current mode unchanged: on a protected page the allowlist fields below then update its allowlist, but on an unprotected page they are ignored, so send `email_otp` to protect it.\n",
+        "anyOf": [
+         {
+          "type": "string",
+          "enum": [
+           "none",
+           "email_otp"
+          ],
+          "description": "Secured-sharing protection mode. `none` removes protection and clears the allowed emails, domains and `allow_any`. `email_otp` protects the page so viewers must verify an allowed email address with a one-time passcode; a protected page needs at least one allowed email or domain, or `allow_any: true`. Omit to leave the current mode unchanged: on a protected page the allowlist fields below then update its allowlist, but on an unprotected page they are ignored, so send `email_otp` to protect it.\n"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "show_download_original_option": {
+        "description": "Whether viewers may download the original asset. Omit to leave the current value unchanged.\n",
+        "type": [
+         "boolean",
+         "null"
+        ]
+       }
+      },
+      "description": "Partial-update payload. Only the fields you include are forwarded and changed; any field you omit is left unchanged. Sending null does not clear a value.\n"
+     }
+    },
+    "required": [
+     "collection_id",
+     "public_page_id",
+     "contractUpdatePublicPageRequestPayload"
+    ]
+   },
+   "annotations": {
+    "title": "Update Collection Public Page",
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": false
+   }
+  },
+  {
+   "name": "unpublish-collection-public-page",
+   "description": "Unpublish a collection's public page\n\nDeletes a collection's public page so it's no longer shareable. The collection and its assets aren't changed or deleted.\n",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "collection_id": {
+      "type": "string",
+      "description": "External ID of the collection the public page belongs to."
+     },
+     "public_page_id": {
+      "type": "string",
+      "description": "External ID of the public page."
+     }
+    },
+    "required": [
+     "collection_id",
+     "public_page_id"
+    ]
+   },
+   "annotations": {
+    "title": "Unpublish Collection Public Page",
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": false
+   }
+  },
+  {
+   "name": "get-tx-reference",
+   "description": "Get Cloudinary transformation rules documentation from official docs\n\n\ud83d\udea8 WHEN TO USE:\n- MANDATORY before creating, modifying, or discussing Cloudinary transformations\n- REQUIRED when user asks for image/video effects, resizing, cropping, filters, etc.\n- NOT needed for simple asset management (upload, list, delete, etc.)\n- \u26a0\ufe0f CALL ONLY ONCE per session - documentation doesn't change, reuse the knowledge\n\n\ud83d\udea8 STRICT REQUIREMENTS (when transformations are involved):\n- MUST call this tool BEFORE any transformation-related task (but only once)\n- MUST read and understand the returned documentation\n- DO NOT attempt transformations without consulting this reference\n- DO NOT make up transformation parameters\n- DO NOT guess syntax - only use documented parameters\n- DO NOT call this tool multiple times - the docs are static, remember them\n\nThis tool returns the complete, authoritative Cloudinary transformation reference that contains all valid parameters, syntax rules, and best practices.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   },
+   "annotations": {
+    "title": "Get Cloudinary Transformation Reference",
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true,
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "transform-asset",
+   "description": "Generate derived transformations for existing assets using Cloudinary's explicit API with eager transformations\n\n\u26a0\ufe0f CRITICAL PREREQUISITES:\n1. MUST call get-tx-reference tool first\n2. MUST validate transformation syntax against official docs\n3. MUST use only documented parameters from the reference\n4. MUST follow proper URL component structure (slashes between components, commas within)\n\n\ud83d\udccb VALIDATION CHECKLIST:\n- \u2705 Called get-tx-reference tool\n- \u2705 Verified all parameters exist in official docs\n- \u2705 Used correct syntax (e.g., f_auto/q_auto not f_auto,q_auto)\n- \u2705 Applied proper component chaining rules\n- \u2705 Included crop mode when using width/height\n\nThis tool creates actual derived assets on Cloudinary using the explicit API.",
+   "inputSchema": {
+    "type": "object",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "publicId": {
+      "type": "string",
+      "description": "The public ID of the existing asset to transform"
+     },
+     "transformations": {
+      "type": "string",
+      "description": "VALIDATED transformation string using ONLY parameters from get-tx-reference docs. Examples: 'c_fill,w_300,h_200' or 'e_sepia/a_90'. MUST follow component rules: commas within components, slashes between components."
+     },
+     "resourceType": {
+      "default": "image",
+      "description": "The resource type of the asset",
+      "type": "string",
+      "enum": [
+       "image",
+       "video",
+       "raw"
+      ]
+     },
+     "invalidate": {
+      "default": false,
+      "description": "Whether to invalidate cached versions",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "publicId",
+     "transformations"
+    ]
+   },
+   "annotations": {
+    "title": "Transform Cloudinary Asset",
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": false
+   }
+  }
+ ]
+}

@@ -1,0 +1,454 @@
+{
+ "server": "alchemy",
+ "package": "@alchemy/mcp-server@0.1.8",
+ "tools": [
+  {
+   "name": "fetchTokenPriceBySymbol",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "symbols": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "A list of blockchaintoken symbols to query. e.g. [\"BTC\", \"ETH\"]"
+     }
+    },
+    "required": [
+     "symbols"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "fetchTokenPriceByAddress",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "addresses": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "address": {
+         "type": "string",
+         "description": "The token contract address to query. e.g. \"0x1234567890123456789012345678901234567890\""
+        },
+        "network": {
+         "type": "string",
+         "description": "The blockchain network to query. e.g. \"eth-mainnet\" or \"base-mainnet\""
+        }
+       },
+       "required": [
+        "address",
+        "network"
+       ],
+       "additionalProperties": false
+      },
+      "description": "A list of token contract address and network pairs"
+     }
+    },
+    "required": [
+     "addresses"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "fetchTokenPriceHistoryBySymbol",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "symbol": {
+      "type": "string",
+      "description": "The token symbol to query. e.g. \"BTC\" or \"ETH\""
+     },
+     "startTime": {
+      "type": "string",
+      "description": "The start time date to query. e.g. \"2021-01-01\""
+     },
+     "endTime": {
+      "type": "string",
+      "description": "The end time date to query. e.g. \"2021-01-01\""
+     },
+     "interval": {
+      "type": "string",
+      "description": "The interval to query. e.g. \"1d\" or \"1h\""
+     }
+    },
+    "required": [
+     "symbol",
+     "startTime",
+     "endTime",
+     "interval"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "fetchTokenPriceHistoryByTimeFrame",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "symbol": {
+      "type": "string",
+      "description": "The token symbol to query. e.g. \"BTC\" or \"ETH\""
+     },
+     "timeFrame": {
+      "type": "string",
+      "description": "Time frame like \"last-week\", \"past-7d\", \"ytd\", \"last-month\", etc. or use natural language like \"last week\""
+     },
+     "interval": {
+      "type": "string",
+      "default": "1d",
+      "description": "The interval to query. e.g. \"1d\" or \"1h\""
+     },
+     "useNaturalLanguageProcessing": {
+      "type": "boolean",
+      "default": false,
+      "description": "If true, will interpret timeFrame as natural language"
+     }
+    },
+    "required": [
+     "symbol",
+     "timeFrame"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "fetchTokensOwnedByMultichainAddresses",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "addresses": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "address": {
+         "type": "string",
+         "description": "The wallet address to query. e.g. \"0x1234567890123456789012345678901234567890\""
+        },
+        "networks": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         },
+         "description": "The blockchain networks to query. e.g. [\"eth-mainnet\", \"base-mainnet\"]"
+        }
+       },
+       "required": [
+        "address",
+        "networks"
+       ],
+       "additionalProperties": false
+      },
+      "description": "A list of wallet address and network pairs"
+     }
+    },
+    "required": [
+     "addresses"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "fetchAddressTransactionHistory",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "addresses": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "address": {
+         "type": "string",
+         "description": "The wallet address to query. e.g. \"0x1234567890123456789012345678901234567890\""
+        },
+        "networks": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         },
+         "description": "The blockchain networks to query. e.g. [\"eth-mainnet\", \"base-mainnet\"]"
+        }
+       },
+       "required": [
+        "address",
+        "networks"
+       ],
+       "additionalProperties": false
+      },
+      "description": "A list of wallet address and network pairs"
+     },
+     "before": {
+      "type": "string",
+      "description": "The cursor that points to the previous set of results. Use this to paginate through the results."
+     },
+     "after": {
+      "type": "string",
+      "description": "The cursor that points to the next set of results. Use this to paginate through the results."
+     },
+     "limit": {
+      "type": "number",
+      "default": 25,
+      "description": "The number of results to return. Default is 25. Max is 100"
+     }
+    },
+    "required": [
+     "addresses"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "fetchTransfers",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "fromBlock": {
+      "type": "string",
+      "default": "0x0",
+      "description": "The block number to start the search from. e.g. \"1234567890\". Inclusive from block (hex string, int, latest, or indexed)."
+     },
+     "toBlock": {
+      "type": "string",
+      "default": "latest",
+      "description": "The block number to end the search at. e.g. \"1234567890\". Inclusive to block (hex string, int, latest, or indexed)."
+     },
+     "fromAddress": {
+      "type": "string",
+      "description": "The wallet address to query the transfer was sent from."
+     },
+     "toAddress": {
+      "type": "string",
+      "description": "The wallet address to query the transfer was sent to."
+     },
+     "contractAddresses": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "default": [],
+      "description": "The contract addresses to query. e.g. [\"0x1234567890123456789012345678901234567890\"]"
+     },
+     "category": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "default": [
+       "external",
+       "erc20"
+      ],
+      "description": "The category of transfers to query. e.g. \"external\" or \"internal\""
+     },
+     "order": {
+      "type": "string",
+      "default": "asc",
+      "description": "The order of the results. e.g. \"asc\" or \"desc\"."
+     },
+     "withMetadata": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether to include metadata in the results."
+     },
+     "excludeZeroValue": {
+      "type": "boolean",
+      "default": true,
+      "description": "Whether to exclude zero value transfers."
+     },
+     "maxCount": {
+      "type": "string",
+      "default": "0xA",
+      "description": "The maximum number of results to return. e.g. \"0x3E8\"."
+     },
+     "pageKey": {
+      "type": "string",
+      "description": "The cursor to start the search from. Use this to paginate through the results."
+     },
+     "network": {
+      "type": "string",
+      "default": "eth-mainnet",
+      "description": "The blockchain network to query. e.g. \"eth-mainnet\" or \"base-mainnet\")."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "fetchNftsOwnedByMultichainAddresses",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "addresses": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "address": {
+         "type": "string",
+         "description": "The wallet address to query. e.g. \"0x1234567890123456789012345678901234567890\""
+        },
+        "networks": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         },
+         "default": [
+          "eth-mainnet"
+         ],
+         "description": "The blockchain networks to query. e.g. [\"eth-mainnet\", \"base-mainnet\"]"
+        },
+        "excludeFilters": {
+         "type": "array",
+         "items": {
+          "type": "string",
+          "enum": [
+           "SPAM",
+           "AIRDROPS"
+          ]
+         },
+         "default": [
+          "SPAM",
+          "AIRDROPS"
+         ],
+         "description": "The filters to exclude from the results. e.g. [\"SPAM\", \"AIRDROPS\"]"
+        },
+        "includeFilters": {
+         "type": "array",
+         "items": {
+          "type": "string",
+          "enum": [
+           "SPAM",
+           "AIRDROPS"
+          ]
+         },
+         "default": [],
+         "description": "The filters to include in the results. e.g. [\"SPAM\", \"AIRDROPS\"]"
+        },
+        "spamConfidenceLevel": {
+         "type": "string",
+         "enum": [
+          "LOW",
+          "MEDIUM",
+          "HIGH",
+          "VERY_HIGH"
+         ],
+         "default": "VERY_HIGH",
+         "description": "The spam confidence level to query. e.g. \"LOW\" or \"HIGH\""
+        }
+       },
+       "required": [
+        "address"
+       ],
+       "additionalProperties": false
+      },
+      "description": "A list of wallet address and network pairs"
+     },
+     "withMetadata": {
+      "type": "boolean",
+      "default": true,
+      "description": "Whether to include metadata in the results."
+     },
+     "pageKey": {
+      "type": "string",
+      "description": "The cursor to start the search from. Use this to paginate through the results."
+     },
+     "pageSize": {
+      "type": "number",
+      "default": 10,
+      "description": "The number of results to return. Default is 100. Max is 100"
+     }
+    },
+    "required": [
+     "addresses"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "fetchNftContractDataByMultichainAddress",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "addresses": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "address": {
+         "type": "string",
+         "description": "The wallet address to query. e.g. \"0x1234567890123456789012345678901234567890\""
+        },
+        "networks": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         },
+         "default": [
+          "eth-mainnet"
+         ],
+         "description": "The blockchain networks to query. e.g. [\"eth-mainnet\", \"base-mainnet\"]"
+        }
+       },
+       "required": [
+        "address"
+       ],
+       "additionalProperties": false
+      },
+      "description": "A list of wallet address and network pairs"
+     },
+     "withMetadata": {
+      "type": "boolean",
+      "default": true,
+      "description": "Whether to include metadata in the results."
+     }
+    },
+    "required": [
+     "addresses"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  }
+ ]
+}

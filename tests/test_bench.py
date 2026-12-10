@@ -15,7 +15,8 @@ def test_benchmark_matches_baseline(tmp_path, capsys):
 def test_check_reports_regressions(tmp_path):
     res = {"capdiff_version": "x", "fail_on": "high", "cases": [], "mcp_scan": run.run_scan("high"),
            "mcp_scan_heldout": run.run_scan("high", folder="mcp-scan-heldout"),
-           "mcp_scan_fresh": run.run_scan("high", folder="mcp-scan-fresh")}
+           "mcp_scan_fresh": run.run_scan("high", folder="mcp-scan-fresh"),
+           "mcp_scan_fresh3": run.run_scan("high", folder="mcp-scan-fresh3")}
     base = json.loads((BENCH / "baseline.json").read_text())
     res["cases"] = [{"id": cid, "outcome": "fn" if out == "tp" else out, "secret_leaked_into_output": False}
                     for cid, out in base["outcomes"].items()]

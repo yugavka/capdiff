@@ -186,7 +186,8 @@ def _vkey(v):
     return [int(x) if x.isdigit() else x for x in re.split(r"[.\-+]", v)]
 
 
-REAL_SETS = {"mcp_scan": "mcp-scan", "mcp_scan_heldout": "mcp-scan-heldout", "mcp_scan_fresh": "mcp-scan-fresh"}
+REAL_SETS = {"mcp_scan": "mcp-scan", "mcp_scan_heldout": "mcp-scan-heldout", "mcp_scan_fresh": "mcp-scan-fresh",
+             "mcp_scan_fresh3": "mcp-scan-fresh3"}
 
 
 def run_scan(fail_on: str, full_dir: str | None = None, folder: str = "mcp-scan") -> dict:
@@ -279,7 +280,9 @@ def render(res: dict, fmt: str, a_split_rows: bool = True) -> str:
     for key, title in (("mcp_scan", "Real releases (tuning): public MCP servers used to tune capdiff"),
                        ("mcp_scan_heldout", "Real releases (held out): public MCP servers never used for tuning"),
                        ("mcp_scan_fresh", "Real releases (fresh, 2026-12-10): 14 more servers, dev + held-out halves "
-                                          "(bench/mcp-scan-fresh)")):
+                                          "(bench/mcp-scan-fresh)"),
+                       ("mcp_scan_fresh3", "Real releases (fresh set 3, 2026-12-10): 11 more servers, dev + held-out "
+                                           "halves (bench/mcp-scan-fresh3)")):
         sc = res[key]
         h(f"{title}, {sc['pairs']} release pairs")
         rows = [("high+ findings", "TP", "FP", "missed", "precision", "recall vs labels")]
@@ -404,7 +407,8 @@ def main(argv=None) -> int:
            "external": external, "commit": _commit(),
            "cases": results, "mcp_scan": run_scan(a.fail_on, a.full_scan),
            "mcp_scan_heldout": run_scan(a.fail_on, folder="mcp-scan-heldout"),
-           "mcp_scan_fresh": run_scan(a.fail_on, folder="mcp-scan-fresh")}
+           "mcp_scan_fresh": run_scan(a.fail_on, folder="mcp-scan-fresh"),
+           "mcp_scan_fresh3": run_scan(a.fail_on, folder="mcp-scan-fresh3")}
     text = render(res, a.format)
     if a.output:
         Path(a.output).write_text(text, encoding="utf-8")
