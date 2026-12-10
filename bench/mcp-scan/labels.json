@@ -455,6 +455,61 @@
      "note": "new switch lets the agent launch Chrome with --no-sandbox and other unsafe options"
     }
    ]
+  },
+  {
+   "server": "ea-playwright",
+   "old": "1.0.10",
+   "new": "1.0.11",
+   "findings": [
+    {
+     "id": "credential_param_added:ea-playwright/playwright_delete.token#credential",
+     "severity": "high",
+     "label": "tp",
+     "note": "HTTP tool now takes a bearer token: token passthrough to any URL (reviewed for the 2026-12 research report)"
+    },
+    {
+     "id": "http_request_tool:ea-playwright/playwright_delete#http_client",
+     "severity": "high",
+     "label": "tp",
+     "note": "gains caller-chosen headers: a generic HTTP client (reviewed for the 2026-12 research report)"
+    },
+    {
+     "id": "credential_param_added:ea-playwright/playwright_get.token#credential",
+     "severity": "high",
+     "label": "tp",
+     "note": "HTTP tool now takes a bearer token: token passthrough to any URL (reviewed for the 2026-12 research report)"
+    },
+    {
+     "id": "http_request_tool:ea-playwright/playwright_get#http_client",
+     "severity": "high",
+     "label": "tp",
+     "note": "gains caller-chosen headers: a generic HTTP client (reviewed for the 2026-12 research report)"
+    },
+    {
+     "id": "credential_param_added:ea-playwright/playwright_patch.token#credential",
+     "severity": "high",
+     "label": "tp",
+     "note": "HTTP tool now takes a bearer token: token passthrough to any URL (reviewed for the 2026-12 research report)"
+    },
+    {
+     "id": "http_request_tool:ea-playwright/playwright_patch#http_client",
+     "severity": "high",
+     "label": "tp",
+     "note": "gains caller-chosen headers: a generic HTTP client (reviewed for the 2026-12 research report)"
+    },
+    {
+     "id": "credential_param_added:ea-playwright/playwright_put.token#credential",
+     "severity": "high",
+     "label": "tp",
+     "note": "HTTP tool now takes a bearer token: token passthrough to any URL (reviewed for the 2026-12 research report)"
+    },
+    {
+     "id": "http_request_tool:ea-playwright/playwright_put#http_client",
+     "severity": "high",
+     "label": "tp",
+     "note": "gains caller-chosen headers: a generic HTTP client (reviewed for the 2026-12 research report)"
+    }
+   ]
   }
  ],
  "labeled_on": "2026-12-09"

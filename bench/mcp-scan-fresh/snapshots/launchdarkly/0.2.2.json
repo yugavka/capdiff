@@ -1,0 +1,878 @@
+{
+ "server": "launchdarkly",
+ "package": "@launchdarkly/mcp-server@0.2.2",
+ "tools": [
+  {
+   "name": "list-feature-flags",
+   "description": "Retrieves all feature flags within a project, including metadata and targeting rules. Enables AI agents to enumerate existing flags for inspection, configuration analysis, or generating flag usage reports across environments.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "request": {
+      "type": "object",
+      "properties": {
+       "projectKey": {
+        "type": "string"
+       },
+       "env": {
+        "type": "string"
+       },
+       "tag": {
+        "type": "string"
+       },
+       "limit": {
+        "type": "integer"
+       },
+       "offset": {
+        "type": "integer"
+       },
+       "archived": {
+        "type": "boolean"
+       },
+       "summary": {
+        "type": "boolean"
+       },
+       "filter": {
+        "type": "string"
+       },
+       "sort": {
+        "type": "string"
+       },
+       "compare": {
+        "type": "boolean"
+       },
+       "expand": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "projectKey"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "request"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   }
+  },
+  {
+   "name": "create-feature-flag",
+   "description": "Creates a new feature flag within a project. AI agents can use this operation to define feature toggles for controlled rollouts, experimentation, or gated features, automating the flag setup process.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "request": {
+      "type": "object",
+      "properties": {
+       "projectKey": {
+        "type": "string"
+       },
+       "clone": {
+        "type": "string"
+       },
+       "FeatureFlagBody": {
+        "type": "object",
+        "properties": {
+         "name": {
+          "type": "string"
+         },
+         "key": {
+          "type": "string"
+         },
+         "description": {
+          "type": "string"
+         },
+         "includeInSnippet": {
+          "type": "boolean"
+         },
+         "clientSideAvailability": {
+          "type": "object",
+          "properties": {
+           "usingEnvironmentId": {
+            "type": "boolean"
+           },
+           "usingMobileKey": {
+            "type": "boolean"
+           }
+          },
+          "required": [
+           "usingEnvironmentId",
+           "usingMobileKey"
+          ],
+          "additionalProperties": false
+         },
+         "variations": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "_id": {
+             "type": "string"
+            },
+            "value": {},
+            "description": {
+             "type": "string"
+            },
+            "name": {
+             "type": "string"
+            }
+           },
+           "additionalProperties": false
+          }
+         },
+         "temporary": {
+          "type": "boolean"
+         },
+         "tags": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "customProperties": {
+          "type": "object",
+          "additionalProperties": {
+           "type": "object",
+           "properties": {
+            "name": {
+             "type": "string"
+            },
+            "value": {
+             "type": "array",
+             "items": {
+              "type": "string"
+             }
+            }
+           },
+           "required": [
+            "name",
+            "value"
+           ],
+           "additionalProperties": false
+          }
+         },
+         "defaults": {
+          "type": "object",
+          "properties": {
+           "onVariation": {
+            "type": "integer"
+           },
+           "offVariation": {
+            "type": "integer"
+           }
+          },
+          "required": [
+           "onVariation",
+           "offVariation"
+          ],
+          "additionalProperties": false
+         },
+         "purpose": {
+          "type": "string",
+          "enum": [
+           "migration",
+           "holdout"
+          ]
+         },
+         "migrationSettings": {
+          "type": "object",
+          "properties": {
+           "contextKind": {
+            "type": "string"
+           },
+           "stageCount": {
+            "type": "integer"
+           }
+          },
+          "required": [
+           "stageCount"
+          ],
+          "additionalProperties": false
+         },
+         "maintainerId": {
+          "type": "string"
+         },
+         "maintainerTeamKey": {
+          "type": "string"
+         },
+         "initialPrerequisites": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "key": {
+             "type": "string"
+            },
+            "variationId": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "key",
+            "variationId"
+           ],
+           "additionalProperties": false
+          }
+         },
+         "isFlagOn": {
+          "type": "boolean"
+         }
+        },
+        "required": [
+         "name",
+         "key"
+        ],
+        "additionalProperties": false
+       }
+      },
+      "required": [
+       "projectKey",
+       "FeatureFlagBody"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "request"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   }
+  },
+  {
+   "name": "get-feature-flag",
+   "description": "Fetches the full configuration for a specific feature flag, including environments, variations, and targeting rules. Useful for agents auditing or managing specific feature toggles in a detailed, contextual manner.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "request": {
+      "type": "object",
+      "properties": {
+       "projectKey": {
+        "type": "string"
+       },
+       "featureFlagKey": {
+        "type": "string"
+       },
+       "env": {
+        "type": "string"
+       },
+       "expand": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "projectKey",
+       "featureFlagKey"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "request"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   }
+  },
+  {
+   "name": "update-feature-flag",
+   "description": "Updates the configuration of an existing feature flag. Enables agents to change targeting rules, modify variations, or adapt rollout strategies dynamically in response to user behavior or experiment results.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "request": {
+      "type": "object",
+      "properties": {
+       "projectKey": {
+        "type": "string"
+       },
+       "featureFlagKey": {
+        "type": "string"
+       },
+       "ignoreConflicts": {
+        "type": "boolean"
+       },
+       "PatchWithComment": {
+        "type": "object",
+        "properties": {
+         "patch": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "op": {
+             "type": "string"
+            },
+            "path": {
+             "type": "string"
+            },
+            "value": {}
+           },
+           "required": [
+            "op",
+            "path"
+           ],
+           "additionalProperties": false
+          }
+         },
+         "comment": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "patch"
+        ],
+        "additionalProperties": false
+       }
+      },
+      "required": [
+       "projectKey",
+       "featureFlagKey",
+       "PatchWithComment"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "request"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   }
+  },
+  {
+   "name": "delete-feature-flag",
+   "description": "Removes a feature flag from the project. Used by AI agents to clean up deprecated toggles that are no longer in use, improving system hygiene and maintainability.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "request": {
+      "type": "object",
+      "properties": {
+       "projectKey": {
+        "type": "string"
+       },
+       "featureFlagKey": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "projectKey",
+       "featureFlagKey"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "request"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   }
+  },
+  {
+   "name": "list-ai-configs",
+   "description": "Lists all AI Configs in a project, allowing agents to enumerate available configurations for analysis or testing.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "request": {
+      "type": "object",
+      "properties": {
+       "LD-API-Version": {
+        "type": "string",
+        "enum": [
+         "beta"
+        ]
+       },
+       "projectKey": {
+        "type": "string"
+       },
+       "sort": {
+        "type": "string"
+       },
+       "limit": {
+        "type": "integer"
+       },
+       "offset": {
+        "type": "integer"
+       },
+       "filter": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "LD-API-Version",
+       "projectKey"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "request"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   }
+  },
+  {
+   "name": "create-ai-config",
+   "description": "Creates a new AI Config within a project. Useful for setting up LLM configurations programmatically.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "request": {
+      "type": "object",
+      "properties": {
+       "LD-API-Version": {
+        "type": "string",
+        "enum": [
+         "beta"
+        ]
+       },
+       "projectKey": {
+        "type": "string"
+       },
+       "AIConfigPost": {
+        "type": "object",
+        "properties": {
+         "description": {
+          "type": "string",
+          "default": ""
+         },
+         "key": {
+          "type": "string"
+         },
+         "maintainerId": {
+          "type": "string"
+         },
+         "maintainerTeamKey": {
+          "type": "string"
+         },
+         "name": {
+          "type": "string"
+         },
+         "tags": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         }
+        },
+        "required": [
+         "key",
+         "name"
+        ],
+        "additionalProperties": false
+       }
+      },
+      "required": [
+       "LD-API-Version",
+       "projectKey",
+       "AIConfigPost"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "request"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   }
+  },
+  {
+   "name": "ai-configs-delete",
+   "description": "Delete AI Config\n\nDelete an existing AI Config.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "request": {
+      "type": "object",
+      "properties": {
+       "LD-API-Version": {
+        "type": "string",
+        "enum": [
+         "beta"
+        ]
+       },
+       "projectKey": {
+        "type": "string"
+       },
+       "configKey": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "LD-API-Version",
+       "projectKey",
+       "configKey"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "request"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   }
+  },
+  {
+   "name": "ai-configs-get",
+   "description": "Get AI Config\n\nRetrieve a specific AI Config by its key.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "request": {
+      "type": "object",
+      "properties": {
+       "LD-API-Version": {
+        "type": "string",
+        "enum": [
+         "beta"
+        ]
+       },
+       "projectKey": {
+        "type": "string"
+       },
+       "configKey": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "LD-API-Version",
+       "projectKey",
+       "configKey"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "request"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   }
+  },
+  {
+   "name": "ai-configs-update",
+   "description": "Update AI Config\n\nEdit an existing AI Config.\n\nThe request body must be a JSON object of the fields to update. The values you include replace the existing values for the fields.\n\nHere's an example:\n  ```\n    {\n      \"description\": \"Example updated description\",\n      \"tags\": [\"new-tag\"]\n    }\n  ```\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "request": {
+      "type": "object",
+      "properties": {
+       "LD-API-Version": {
+        "type": "string",
+        "enum": [
+         "beta"
+        ]
+       },
+       "projectKey": {
+        "type": "string"
+       },
+       "configKey": {
+        "type": "string"
+       },
+       "AIConfigPatch": {
+        "type": "object",
+        "properties": {
+         "description": {
+          "type": "string"
+         },
+         "maintainerId": {
+          "type": "string"
+         },
+         "maintainerTeamKey": {
+          "type": "string"
+         },
+         "name": {
+          "type": "string"
+         },
+         "tags": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         }
+        },
+        "additionalProperties": false
+       }
+      },
+      "required": [
+       "LD-API-Version",
+       "projectKey",
+       "configKey"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "request"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   }
+  },
+  {
+   "name": "ai-configs-create-variation",
+   "description": "Create AI Config variation\n\nCreate a new variation for a given AI Config.\n\nThe <code>model</code> in the request body requires a <code>modelName</code> and <code>parameters</code>, for example:\n\n```\n  \"model\": {\n    \"modelName\": \"claude-3-opus-20240229\",\n    \"parameters\": {\n      \"max_tokens\": 1024\n    }\n  }\n```\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "request": {
+      "type": "object",
+      "properties": {
+       "LD-API-Version": {
+        "type": "string",
+        "enum": [
+         "beta"
+        ]
+       },
+       "projectKey": {
+        "type": "string"
+       },
+       "configKey": {
+        "type": "string"
+       },
+       "AIConfigVariationPost": {
+        "type": "object",
+        "properties": {
+         "key": {
+          "type": "string"
+         },
+         "messages": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "content": {
+             "type": "string"
+            },
+            "role": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "content",
+            "role"
+           ],
+           "additionalProperties": false
+          }
+         },
+         "model": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+         },
+         "name": {
+          "type": "string"
+         },
+         "modelConfigKey": {
+          "type": "string"
+         },
+         "comment": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "key",
+         "messages",
+         "model",
+         "name"
+        ],
+        "additionalProperties": false
+       }
+      },
+      "required": [
+       "LD-API-Version",
+       "projectKey",
+       "configKey",
+       "AIConfigVariationPost"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "request"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   }
+  },
+  {
+   "name": "ai-configs-delete-variation",
+   "description": "Delete AI Config variation\n\nDelete a specific variation of an AI Config by config key and variation key.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "request": {
+      "type": "object",
+      "properties": {
+       "LD-API-Version": {
+        "type": "string",
+        "enum": [
+         "beta"
+        ]
+       },
+       "projectKey": {
+        "type": "string"
+       },
+       "configKey": {
+        "type": "string"
+       },
+       "variationKey": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "LD-API-Version",
+       "projectKey",
+       "configKey",
+       "variationKey"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "request"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   }
+  },
+  {
+   "name": "ai-configs-get-variation",
+   "description": "Get AI Config variation\n\nGet an AI Config variation by key. The response includes all variation versions for the given variation key.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "request": {
+      "type": "object",
+      "properties": {
+       "LD-API-Version": {
+        "type": "string",
+        "enum": [
+         "beta"
+        ]
+       },
+       "projectKey": {
+        "type": "string"
+       },
+       "configKey": {
+        "type": "string"
+       },
+       "variationKey": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "LD-API-Version",
+       "projectKey",
+       "configKey",
+       "variationKey"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "request"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   }
+  },
+  {
+   "name": "ai-configs-update-variation",
+   "description": "Update AI Config variation\n\nEdit an existing variation of an AI Config. This creates a new version of the variation.\n\nThe request body must be a JSON object of the fields to update. The values you include replace the existing values for the fields.\n\nHere's an example:\n```\n  {\n    \"messages\": [\n      {\n        \"role\": \"system\",\n        \"content\": \"The new message\"\n      }\n    ]\n  }\n```\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "request": {
+      "type": "object",
+      "properties": {
+       "LD-API-Version": {
+        "type": "string",
+        "enum": [
+         "beta"
+        ]
+       },
+       "projectKey": {
+        "type": "string"
+       },
+       "configKey": {
+        "type": "string"
+       },
+       "variationKey": {
+        "type": "string"
+       },
+       "AIConfigVariationPatch": {
+        "type": "object",
+        "properties": {
+         "messages": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "content": {
+             "type": "string"
+            },
+            "role": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "content",
+            "role"
+           ],
+           "additionalProperties": false
+          }
+         },
+         "model": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+         },
+         "modelConfigKey": {
+          "type": "string"
+         },
+         "name": {
+          "type": "string"
+         },
+         "published": {
+          "type": "boolean"
+         },
+         "state": {
+          "type": "string"
+         },
+         "comment": {
+          "type": "string"
+         }
+        },
+        "additionalProperties": false
+       }
+      },
+      "required": [
+       "LD-API-Version",
+       "projectKey",
+       "configKey",
+       "variationKey"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "request"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   }
+  }
+ ]
+}

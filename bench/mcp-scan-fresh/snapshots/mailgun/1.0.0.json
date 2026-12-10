@@ -1,0 +1,2373 @@
+{
+ "server": "mailgun",
+ "package": "@mailgun/mcp-server@1.0.0",
+ "tools": [
+  {
+   "name": "post--v3-domain_name-messages",
+   "description": "Send an email",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "domain_name": {
+      "type": "string"
+     },
+     "from": {
+      "type": "string",
+      "description": "Email address of the `From` header. Can include a friendly name using the format `\"Friendly Name <email@domain.com>\"`. Note: not required if sending with a template that has a pre-set From header, but will override the template's From header if provided."
+     },
+     "to": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Email address of the recipient(s). Supports friendly name format. Example: `\"Bob <bob@host.com>\"`. Use commas to separate multiple recipients. Duplicate addresses are automatically ignored."
+     },
+     "cc": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Same as `to` but for carbon copy recipients. Supports friendly name format."
+     },
+     "bcc": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Same as `to` but for blind carbon copy recipients. Supports friendly name format."
+     },
+     "subject": {
+      "type": "string",
+      "description": "Message subject. Note: not required if sending with a template that has a pre-set Subject header, but it will override it if provided."
+     },
+     "text": {
+      "type": "string",
+      "description": "Body of the message (text version)"
+     },
+     "html": {
+      "type": "string",
+      "description": "Body of the message (HTML version)"
+     },
+     "amp-html": {
+      "type": "string",
+      "description": "AMP part of the message.  Please follow Google guidelines to compose and send AMP emails"
+     },
+     "attachment": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "File attachment.  You can post multiple `attachment` values.  **Important:** You must use `multipart/form-data` encoding for sending attachments"
+     },
+     "inline": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Attachment with `inline` disposition.  Can be used to send inline images (see example). You can post multiple `inline` values"
+     },
+     "template": {
+      "type": "string",
+      "description": "Name of a template stored via the Templates API to use to render the email body. See [Templates](https://documentation.mailgun.com/docs/mailgun/user-manual/sending-messages/send-templates) for more information"
+     },
+     "t:version": {
+      "type": "string",
+      "description": "Render a specific version of the given template instead of the latest version. `template` option must also be provided."
+     },
+     "t:text": {
+      "type": "string",
+      "enum": [
+       "yes"
+      ]
+     },
+     "t:variables": {
+      "type": "string",
+      "description": "A valid JSON-encoded dictionary used as the input for template variable expansion.  See [Templates](https://documentation.mailgun.com/docs/mailgun/user-manual/sending-messages/send-templates) for more information"
+     },
+     "o:tag": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Tag string.  See [Tagging](https://documentation.mailgun.com/docs/mailgun/user-manual/tracking-messages/track-tagging) for more information"
+     },
+     "o:dkim": {
+      "type": "string",
+      "enum": [
+       "yes",
+       "no",
+       "true",
+       "false"
+      ]
+     },
+     "o:secondary-dkim": {
+      "type": "string",
+      "description": "Specify a second domain key to sign the email with. The value is formatted as `signing_domain/selector`, e.g. `example.com/s1`. This tells Mailgun to sign the message with the signing domain `example.com` using the selector `s1`. Note: the domain key specified must have been previously created and activated."
+     },
+     "o:secondary-dkim-public": {
+      "type": "string",
+      "description": "Specify an alias of the domain key specified in `o:secondary-dkim`. Also formatted as `public_signing_domain/selector`. `o:secondary-dkim` option must also be provided. Mailgun will sign the message with the provided key of the secondary DKIM, but use the public secondary DKIM name and selector. Note: We will perform a DNS check prior to signing the message to ensure the public keys matches the secondary DKIM."
+     },
+     "o:deliverytime": {
+      "type": "string",
+      "description": "Specifies the scheduled delivery time in [RFC-2822 format](https://documentation.mailgun.com/docs/mailgun/api-reference/api-overview#date-format). Depending on your plan, you can schedule messages up to 3 or 7 days in advance. If your domain has a custom message_ttl (time-to-live) setting, this value determines the maximum scheduling duration. Example: 'Fri, 14 Oct 2011 12:00:00 +0000'"
+     },
+     "o:deliver-within": {
+      "type": "string",
+      "description": "Specifies the maximum time window for delivering the message. Accepts values in format `[0-9]+h[0-9]+m` (e.g., `1h30m`, `30m`, `24h`), with a minimum of `5m` and maximum of `24h`. For scheduled messages, the delivery window starts from the scheduled time. The standard retry schedule applies within this window, so shorter timeframes may result in fewer delivery attempts."
+     },
+     "o:deliverytime-optimize-period": {
+      "type": "string",
+      "description": "Toggles Send Time Optimization (STO) on a per-message basis.  String should be set to the number of hours in `[0-9]+h` format, with the minimum being `24h` and the maximum being `72h`.  This value defines the time window in which Mailgun will run the optimization algorithm based on prior engagement data of a given recipient. See [Sending a Message with STO](https://documentation.mailgun.com/docs/mailgun/user-manual/sending-messages/send-sto) for details. *Please note that STO is only available on certain plans. See www.mailgun.com/pricing for more info*"
+     },
+     "o:time-zone-localize": {
+      "type": "string",
+      "description": "Toggles Timezone Optimization (TZO) on a per message basis. String should be set to preferred delivery time in `HH:mm` or `hh:mmaa` format, where `HH:mm` is used for 24 hour format without AM/PM and hh:mmaa is used for 12 hour format with AM/PM. See [Sending a Message with TZO](https://documentation.mailgun.com/docs/mailgun/user-manual/sending-messages/send-tzo) for details. *Please note that TZO is only available on certain plans. See www.mailgun.com/pricing for more info*"
+     },
+     "o:testmode": {
+      "type": "string",
+      "enum": [
+       "yes"
+      ]
+     },
+     "o:tracking": {
+      "type": "string",
+      "enum": [
+       "yes",
+       "no",
+       "true",
+       "false",
+       "htmlonly"
+      ]
+     },
+     "o:tracking-clicks": {
+      "type": "string",
+      "enum": [
+       "yes",
+       "no",
+       "true",
+       "false",
+       "htmlonly"
+      ]
+     },
+     "o:tracking-opens": {
+      "type": "string",
+      "enum": [
+       "yes",
+       "no",
+       "true",
+       "false"
+      ]
+     },
+     "o:require-tls": {
+      "type": "string",
+      "enum": [
+       "yes",
+       "no",
+       "true",
+       "false"
+      ]
+     },
+     "o:skip-verification": {
+      "type": "string",
+      "enum": [
+       "yes",
+       "no",
+       "true",
+       "false"
+      ]
+     },
+     "o:sending-ip": {
+      "type": "string",
+      "description": "Used to specify an IP Address to send an email that is owned by your account"
+     },
+     "o:sending-ip-pool": {
+      "type": "string",
+      "description": "If an IP Pool ID is provided, the email will be delivered with an IP that belongs in that pool"
+     },
+     "o:tracking-pixel-location-top": {
+      "type": "string",
+      "enum": [
+       "yes",
+       "no",
+       "true",
+       "false",
+       "htmlonly"
+      ]
+     },
+     "o:archive-to": {
+      "type": "string",
+      "description": "Sends a copy of successfully delivered messages to the specified URL via HTTP POST. The request uses Content-Type: application/mime and contains the exact message the recipient's SMTP server received. NOTE: These are accounted for and billed as delivered messages"
+     },
+     "o:suppress-headers": {
+      "type": "string",
+      "description": "Removes specified X-Mailgun headers from the delivered message. Provide header names separated by commas (e.g., 'X-Mailgun-Variables,X-Mailgun-Tag') or use 'all' to remove all X-Mailgun headers.Note: X-Mailgun-Sid header is currently used to process complains received via feedback loops."
+     },
+     "h:X-My-Header": {
+      "type": "string",
+      "description": "Adds custom headers to the email. Use 'h:' prefix followed by header name and value. Example: 'h:X-Custom-Header=my-value'"
+     },
+     "v:my-var": {
+      "type": "string",
+      "description": "Attaches custom data to the message using the 'v:' prefix followed by a variable name. When sending with templates, provides values for template variable substitution (overridden by 't:variables' if both are provided). When not using templates, treated as metadata and included in events/webhooks. Variables are visible in the delivered email's X-Mailgun-Variables header. Example: 'v:user-id=123'. NOTE: Anything over 4KB will be truncated in the event/webhooks."
+     },
+     "recipient-variables": {
+      "type": "string",
+      "description": "A JSON-encoded dictionary for batch sending with personalized variables per recipient. Each key is a recipient email address, each value is a dictionary of variables for that recipient. Variables can be referenced in the message using %recipient.variablename%. Example: '{\"alice@example.com\": {\"name\":\"Alice\", \"id\":1}, \"bob@example.com\": {\"name\":\"Bob\", \"id\":2}}'. Maximum 1,000 recipients per batch. See [Batch Sending](https://documentation.mailgun.com/docs/mailgun/user-manual/sending-messages/batch-sending) for more information"
+     }
+    },
+    "required": [
+     "domain_name",
+     "from",
+     "to",
+     "subject"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get--v3-domains-domain_name-messages-storage_key",
+   "description": "Retrieve a stored email",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "domain_name": {
+      "type": "string"
+     },
+     "storage_key": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "domain_name",
+     "storage_key"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "post--v3-domains-domain_name-messages-storage_key",
+   "description": "Resend an email",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "domain_name": {
+      "type": "string"
+     },
+     "storage_key": {
+      "type": "string"
+     },
+     "to": {
+      "type": "string",
+      "description": "Email address of the recipient(s). Supports friendly name format. Example: `\"Bob <bob@host.com>\"`. Use commas to separate multiple recipients. Duplicate addresses are automatically ignored."
+     }
+    },
+    "required": [
+     "domain_name",
+     "storage_key",
+     "to"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get--v4-domains",
+   "description": "Get domains",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "limit": {
+      "type": "number"
+     },
+     "skip": {
+      "type": "number"
+     },
+     "state": {
+      "type": "string"
+     },
+     "sort": {
+      "type": "string"
+     },
+     "authority": {
+      "type": "string"
+     },
+     "search": {
+      "type": "string"
+     },
+     "include_subaccounts": {
+      "type": "boolean"
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get--v4-domains-name",
+   "description": "Get domain details",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "put--v4-domains-name-verify",
+   "description": "Verify Domain",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get--v3-domains-name-sending_queues",
+   "description": "Get messages queue status",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get--v3-domains-name-tracking",
+   "description": "Get tracking settings",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "put--v3-domains-name-tracking-click",
+   "description": "Update click tracking settings",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "active": {
+      "type": "string",
+      "description": "Set param to `htmlonly`, `true`, or `false`.  Omit this param to make no change to the active status. Click tracking is consider as active if it's in the 'htmlonly' or 'true' state"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "put--v3-domains-name-tracking-open",
+   "description": "Update open tracking settings",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "active": {
+      "type": "boolean",
+      "description": "Set this param to true or false to toggle open tracking active status. Omit this param to keep current settings."
+     },
+     "place_at_the_top": {
+      "type": "boolean",
+      "description": "Setting this param to true will place the open tracking pixel at the top of the HTML body when inserted into the email mime. Omit this param to keep current setting."
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "put--v3-domains-name-tracking-unsubscribe",
+   "description": "Update unsubscribe tracking settings",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "active": {
+      "type": "boolean",
+      "description": "This param will toggle the active status of unsubscribe tracking on the domain."
+     },
+     "html_footer": {
+      "type": "string",
+      "description": "Updates the html footer for the unsubscribe link inserted into the email html part of the mime."
+     },
+     "text_footer": {
+      "type": "string",
+      "description": "Updates the text footer for the unsubscribe link inserted into the email plain part of the mime."
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get--v3-domains-domain-webhooks",
+   "description": "Get domain webhooks",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "domain": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "domain"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "post--v3-domains-domain-webhooks",
+   "description": "Create a domain webhook",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "domain": {
+      "type": "string"
+     },
+     "id": {
+      "type": "string",
+      "description": "Webhook type to create. Valid types are `accepted`, `clicked`, `opened`, `unsubscribed`, `delivered`, `permanent_fail`, `temporary_fail`, `complained`"
+     },
+     "url": {
+      "type": "string",
+      "description": "url(s) for webhooks to be sent to. Use multiple times to associate more than one url. Maximum of 3 urls for a given webhook type."
+     }
+    },
+    "required": [
+     "domain",
+     "id",
+     "url"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get--v3-domains-domain_name-webhooks-webhook_name",
+   "description": "Get domain webhooks by type",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "domain_name": {
+      "type": "string"
+     },
+     "webhook_name": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "domain_name",
+     "webhook_name"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "put--v3-domains-domain_name-webhooks-webhook_name",
+   "description": "Update domain webhook",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "domain_name": {
+      "type": "string"
+     },
+     "webhook_name": {
+      "type": "string"
+     },
+     "url": {
+      "type": "string",
+      "description": "New url(s) to associate to webhook. Use multiple times to associate more than one url. Maximum of 3 urls for a given type."
+     }
+    },
+    "required": [
+     "domain_name",
+     "webhook_name",
+     "url"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get--v5-accounts-subaccounts-ip_pools-all",
+   "description": "List DIPPs delegated to subaccounts",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {}
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get--v3-ips",
+   "description": "List account IPs",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "dedicated": {
+      "type": "boolean"
+     },
+     "enabled": {
+      "type": "boolean"
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get--v3-ips-ip",
+   "description": "Get details about account IP",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ip": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "ip"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get--v3-ips-ip-domains",
+   "description": "Get all domains of an account where a specific IP is assigned",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ip": {
+      "type": "string"
+     },
+     "limit": {
+      "type": "number"
+     },
+     "search": {
+      "type": "string"
+     },
+     "skip": {
+      "type": "number"
+     }
+    },
+    "required": [
+     "ip",
+     "limit",
+     "search",
+     "skip"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get--v3-ip_pools",
+   "description": "List dedicated IP pools of the account",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {}
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get--v3-ip_pools-pool_id",
+   "description": "Get DIPP details",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "pool_id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "pool_id"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get--v3-ip_pools-pool_id-domains",
+   "description": "Get domains linked to DIPP",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "pool_id": {
+      "type": "string"
+     },
+     "limit": {
+      "type": "number",
+      "minimum": 10,
+      "maximum": 500
+     },
+     "page": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "pool_id"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get--v3-domain-tags",
+   "description": "List all tags",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "domain": {
+      "type": "string"
+     },
+     "page": {
+      "type": "string"
+     },
+     "limit": {
+      "type": "number"
+     },
+     "tag": {
+      "type": "string"
+     },
+     "prefix": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "domain"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get--v3-domain-tag",
+   "description": "Get a tag",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "domain": {
+      "type": "string"
+     },
+     "tag": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "domain",
+     "tag"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get--v3-domain-tag-stats-aggregates",
+   "description": "Get aggregate stat types by tag",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "domain": {
+      "type": "string"
+     },
+     "tag": {
+      "type": "string"
+     },
+     "type": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "domain",
+     "tag",
+     "type"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get--v3-domain-tag-stats",
+   "description": "Get stats by tag",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "domain": {
+      "type": "string"
+     },
+     "start": {
+      "type": "string"
+     },
+     "end": {
+      "type": "string"
+     },
+     "resolution": {
+      "type": "string"
+     },
+     "duration": {
+      "type": "string"
+     },
+     "provider": {
+      "type": "string"
+     },
+     "device": {
+      "type": "string"
+     },
+     "country": {
+      "type": "string"
+     },
+     "event": {
+      "type": "string"
+     },
+     "tag": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "domain",
+     "event",
+     "tag"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get--v3-domains-domain-tag-devices",
+   "description": "List of supported devices",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "domain": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "domain"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get--v3-domains-domain-tag-providers",
+   "description": "List of supported providers",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "domain": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "domain"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get--v3-domains-domain-tag-countries",
+   "description": "List of supported country codes",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "domain": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "domain"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get--v3-domains-domain-limits-tag",
+   "description": "Get tag limits",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "domain": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "domain"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get--v3-stats-total",
+   "description": "Totals for entire account",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "start": {
+      "type": "string"
+     },
+     "end": {
+      "type": "string"
+     },
+     "resolution": {
+      "type": "string"
+     },
+     "duration": {
+      "type": "string"
+     },
+     "event": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "event"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get--v3-domain-stats-total",
+   "description": "Totals for entire domain",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "domain": {
+      "type": "string"
+     },
+     "start": {
+      "type": "string"
+     },
+     "end": {
+      "type": "string"
+     },
+     "resolution": {
+      "type": "string"
+     },
+     "duration": {
+      "type": "string"
+     },
+     "event": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "domain",
+     "event"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get--v3-stats-total-domains",
+   "description": "Totals for account domains for a single time resolution",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "event": {
+      "type": "string"
+     },
+     "limit": {
+      "type": "string"
+     },
+     "resolution": {
+      "type": "string"
+     },
+     "timestamp": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "event",
+     "timestamp"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get--v3-stats-filter",
+   "description": "Filtered/grouped totals for entire account",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "start": {
+      "type": "string"
+     },
+     "end": {
+      "type": "string"
+     },
+     "resolution": {
+      "type": "string"
+     },
+     "duration": {
+      "type": "string"
+     },
+     "event": {
+      "type": "string"
+     },
+     "filter": {
+      "type": "string"
+     },
+     "group": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "event"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get--v3-domain-aggregates-providers",
+   "description": "Aggregate counts by ESP",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "domain": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "domain"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get--v3-domain-aggregates-devices",
+   "description": "Aggregate counts by devices triggering events ",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "domain": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "domain"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get--v3-domain-aggregates-countries",
+   "description": "Aggregate counts by country",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "domain": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "domain"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "post--v1-analytics-metrics",
+   "description": "Query account metrics",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "start": {
+      "type": "string",
+      "description": "A start date (default: 7 days before current time). Must be in RFC 2822 format: https://datatracker.ietf.org/doc/html/rfc2822.html#page-14"
+     },
+     "end": {
+      "type": "string",
+      "description": "An end date (default: current time). Must be in RFC 2822 format: https://datatracker.ietf.org/doc/html/rfc2822.html#page-14"
+     },
+     "resolution": {
+      "type": "string",
+      "description": "A resolution in the format of 'day' 'hour' 'month'. Default is day."
+     },
+     "duration": {
+      "type": "string",
+      "description": "A duration in the format of '1d' '2h' '2m'. If duration is provided then it is calculated from the end date and overwrites the start date."
+     },
+     "dimensions": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "bot",
+        "country",
+        "ip_pool",
+        "recipient_domain",
+        "recipient_provider",
+        "ip",
+        "domain",
+        "tag",
+        "device",
+        "subaccount",
+        "time"
+       ]
+      },
+      "description": "Attributes of the metric data such as 'subaccount'.  See [dimensions](https://documentation.mailgun.com/docs/mailgun/user-manual/reporting/dimensions)"
+     },
+     "metrics": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "accepted_incoming_count",
+        "accepted_outgoing_count",
+        "accepted_count",
+        "delivered_smtp_count",
+        "delivered_http_count",
+        "delivered_optimized_count",
+        "delivered_count",
+        "processed_count",
+        "sent_count",
+        "opened_count",
+        "clicked_count",
+        "unique_opened_count",
+        "unique_clicked_count",
+        "unsubscribed_count",
+        "complained_count",
+        "failed_count",
+        "temporary_failed_count",
+        "permanent_failed_count",
+        "temporary_failed_esp_block_count",
+        "permanent_failed_esp_block_count",
+        "webhook_count",
+        "rate_limit_count",
+        "permanent_failed_optimized_count",
+        "permanent_failed_old_count",
+        "bounced_count",
+        "hard_bounces_count",
+        "soft_bounces_count",
+        "delayed_bounce_count",
+        "suppressed_bounces_count",
+        "suppressed_unsubscribed_count",
+        "suppressed_complaints_count",
+        "delivered_first_attempt_count",
+        "delayed_first_attempt_count",
+        "delivered_two_plus_attempts_count",
+        "delivered_rate",
+        "opened_rate",
+        "clicked_rate",
+        "unique_opened_rate",
+        "unique_opened_rate",
+        "unsubscribed_rate",
+        "complained_rate",
+        "bounce_rate",
+        "permanent_fail_rate",
+        "temporary_fail_rate",
+        "delayed_rate",
+        "delayed_first_attempt_rate"
+       ]
+      },
+      "description": "Name of the metrics to receive the stats for such as 'processed_count'. See [metrics](https://documentation.mailgun.com/docs/mailgun/user-manual/reporting/metric-definitions)"
+     },
+     "filter": {
+      "type": "object",
+      "additionalProperties": {}
+     },
+     "include_subaccounts": {
+      "type": "boolean",
+      "description": "Include stats from all subaccounts."
+     },
+     "include_aggregates": {
+      "type": "boolean",
+      "description": "Include top-level aggregate metrics."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "post--v1-analytics-usage-metrics",
+   "description": "Query account usage metrics",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "start": {
+      "type": "string",
+      "description": "A start date (default: 7 days before current time). Must be in RFC 2822 format: https://datatracker.ietf.org/doc/html/rfc2822.html#page-14"
+     },
+     "end": {
+      "type": "string",
+      "description": "An end date (default: current time). Must be in RFC 2822 format: https://datatracker.ietf.org/doc/html/rfc2822.html#page-14"
+     },
+     "resolution": {
+      "type": "string",
+      "description": "A resolution in the format of 'day' 'hour' 'month'. Default is day."
+     },
+     "duration": {
+      "type": "string",
+      "description": "A duration in the format of '1d' '2h' '2m'. If duration is provided then it is calculated from the end date and overwrites the start date."
+     },
+     "dimensions": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "subaccount",
+        "time"
+       ]
+      },
+      "description": "Attributes of the metric data such as 'subaccount'.  See [dimensions](https://documentation.mailgun.com/docs/mailgun/user-manual/reporting/dimensions)"
+     },
+     "metrics": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "email_validation_count",
+        "email_validation_public_count",
+        "email_validation_valid_count",
+        "email_validation_single_count",
+        "email_validation_bulk_count",
+        "email_validation_list_count",
+        "email_validation_mailgun_count",
+        "email_validation_mailjet_count",
+        "email_preview_count",
+        "email_preview_failed_count",
+        "link_validation_count",
+        "link_validation_failed_count",
+        "seed_test_count",
+        "ip_blocklist_monitoring_count",
+        "domain_blocklist_monitoring_count",
+        "accessibility_count",
+        "accessibility_failed_count",
+        "image_validation_count",
+        "image_validation_failed_count",
+        "archived_count",
+        "processed_count"
+       ]
+      },
+      "description": "Name of the metrics to receive the stats for such as 'processed_count'."
+     },
+     "filter": {
+      "type": "object",
+      "additionalProperties": {}
+     },
+     "include_subaccounts": {
+      "type": "boolean",
+      "description": "Include stats from all subaccounts."
+     },
+     "include_aggregates": {
+      "type": "boolean",
+      "description": "Include top-level aggregate metrics."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "post--v1-analytics-logs",
+   "description": "List logs",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "start": {
+      "type": "string",
+      "description": "The start date (default: 1 day before current time). Must be in RFC 2822 format: https://datatracker.ietf.org/doc/html/rfc2822.html#page-14"
+     },
+     "end": {
+      "type": "string",
+      "description": "The end date (default: current time). Must be in RFC 2822 format: https://datatracker.ietf.org/doc/html/rfc2822.html#page-14"
+     },
+     "events": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "The set of events to include."
+     },
+     "metric_events": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Optional set of analytics metric events. Will be converted into corresponding events."
+     },
+     "filter": {
+      "type": "object",
+      "additionalProperties": {}
+     },
+     "include_subaccounts": {
+      "type": "boolean",
+      "description": "Include logs from all subaccounts."
+     },
+     "include_totals": {
+      "type": "boolean",
+      "description": "Include total number of log entries."
+     },
+     "pagination": {
+      "type": "object",
+      "properties": {
+       "sort": {
+        "type": "string",
+        "description": "Colon-separated value indicating column name and sort direction e.g. 'timestamp:desc'."
+       },
+       "token": {
+        "type": "string",
+        "description": "A token to the requested page."
+       },
+       "limit": {
+        "type": "number",
+        "description": "The maximum number of items returned (100 max)."
+       }
+      },
+      "additionalProperties": false
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get--v3-domain_name-bounces-address",
+   "description": "Lookup bounce record",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "domain_name": {
+      "type": "string"
+     },
+     "address": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "domain_name",
+     "address"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get--v3-domain_name-bounces",
+   "description": "List all bounces",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "domain_name": {
+      "type": "string"
+     },
+     "limit": {
+      "type": "number"
+     },
+     "page": {
+      "type": "string"
+     },
+     "term": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "domain_name",
+     "limit",
+     "page",
+     "term"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get--v3-domain_name-unsubscribes-address",
+   "description": "Lookup unsubscribe record",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "domain_name": {
+      "type": "string"
+     },
+     "address": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "domain_name",
+     "address"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get--v3-domain_name-unsubscribes",
+   "description": "List all unsubscribes",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "domain_name": {
+      "type": "string"
+     },
+     "limit": {
+      "type": "number"
+     },
+     "page": {
+      "type": "string"
+     },
+     "address": {
+      "type": "string"
+     },
+     "term": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "domain_name",
+     "address",
+     "term"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get--v3-domain_name-complaints-address",
+   "description": "Lookup complaint record",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "domain_name": {
+      "type": "string"
+     },
+     "address": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "domain_name",
+     "address"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get--v3-domain_name-complaints",
+   "description": "List all complaints",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "domain_name": {
+      "type": "string"
+     },
+     "limit": {
+      "type": "number"
+     },
+     "page": {
+      "type": "string"
+     },
+     "address": {
+      "type": "string"
+     },
+     "term": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "domain_name",
+     "address",
+     "term"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get--v3-domain_name-whitelists-value",
+   "description": "Lookup allowlist record",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "domain_name": {
+      "type": "string"
+     },
+     "value": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "domain_name",
+     "value"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get--v3-domain_name-whitelists",
+   "description": "List allowlist records for domain",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "domain_name": {
+      "type": "string"
+     },
+     "limit": {
+      "type": "number"
+     },
+     "page": {
+      "type": "string"
+     },
+     "address": {
+      "type": "string"
+     },
+     "term": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "domain_name",
+     "address",
+     "term"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get--v3-routes",
+   "description": "Get all routes",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "skip": {
+      "type": "string"
+     },
+     "limit": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get--v3-routes-id",
+   "description": "Get a route",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "put--v3-routes-id",
+   "description": "Update a route",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Unique identifier of the route"
+     },
+     "priority": {
+      "type": "number",
+      "description": "Smaller number indicates higher priority. Higher priority routes are handled first."
+     },
+     "description": {
+      "type": "string",
+      "description": "An arbitrary string."
+     },
+     "expression": {
+      "type": "string",
+      "description": "The filtering rule."
+     },
+     "action": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "This action is executed when the expression evaluates to True. You can pass multiple parameters."
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get--v3-lists",
+   "description": "Get mailing lists",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "limit": {
+      "type": "string"
+     },
+     "skip": {
+      "type": "string"
+     },
+     "address": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "post--v3-lists",
+   "description": "Create a mailing list",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "address": {
+      "type": "string",
+      "description": "A valid email address for the mailing list, e.g. developers@mailgun.net, or Developers <devs@mg.net>"
+     },
+     "name": {
+      "type": "string",
+      "description": "Mailing list name, e.g. Developers"
+     },
+     "description": {
+      "type": "string",
+      "description": "A description"
+     },
+     "access_level": {
+      "type": "string",
+      "description": "List access level, one of: readonly, members, everyone. Defaults to readonly"
+     },
+     "reply_preference": {
+      "type": "string",
+      "description": "Set where replies should go: list or sender. Defaults to list"
+     }
+    },
+    "required": [
+     "address"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get--v3-lists-list_address",
+   "description": "Get a mailing list by address",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "list_address": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "list_address"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "put--v3-lists-list_address",
+   "description": "Update a mailing list",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "list_address": {
+      "type": "string"
+     },
+     "address": {
+      "type": "string",
+      "description": "The new mailing list address."
+     },
+     "description": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "access_level": {
+      "type": "string",
+      "description": "One of: readonly, members, everyone. Defaults to readonly."
+     },
+     "reply_reference": {
+      "type": "string",
+      "description": "Set where replies should go. Can be list or sender. Defaults to list."
+     },
+     "list-id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "list_address"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get--v3-lists-list_address-members",
+   "description": "Get mailing lists members",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "list_address": {
+      "type": "string"
+     },
+     "address": {
+      "type": "string"
+     },
+     "subscribed": {
+      "type": "boolean"
+     },
+     "limit": {
+      "type": "number"
+     },
+     "skip": {
+      "type": "number"
+     }
+    },
+    "required": [
+     "list_address"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "post--v3-lists-list_address-members",
+   "description": "Create a mailing list member",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "list_address": {
+      "type": "string"
+     },
+     "address": {
+      "type": "string",
+      "description": "Valid email address specification."
+     },
+     "name": {
+      "type": "string",
+      "description": "An optional member name."
+     },
+     "vars": {
+      "type": "object",
+      "additionalProperties": {}
+     },
+     "subscribed": {
+      "type": "boolean",
+      "description": "Set the member as subscribed or not. Defaults to true."
+     },
+     "upsert": {
+      "type": "boolean",
+      "description": "Set to True to update member if present, False to raise error in case of a duplicate member. Defaults to false."
+     }
+    },
+    "required": [
+     "list_address"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get--v3-lists-list_address-members-member_address",
+   "description": "Get a member",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "list_address": {
+      "type": "string"
+     },
+     "member_address": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "list_address",
+     "member_address"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "put--v3-lists-list_address-members-member_address",
+   "description": "Update a mailing list member",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "list_address": {
+      "type": "string"
+     },
+     "member_address": {
+      "type": "string"
+     },
+     "address": {
+      "type": "string",
+      "description": "A valid email address specification."
+     },
+     "name": {
+      "type": "string",
+      "description": "An optional member name."
+     },
+     "vars": {
+      "type": "object",
+      "additionalProperties": {}
+     },
+     "subscribed": {
+      "type": "boolean",
+      "description": "Set the member to subscribed or not. Defaults to True."
+     }
+    },
+    "required": [
+     "list_address",
+     "member_address"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get--v3-domain_name-templates",
+   "description": "Get templates",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "domain_name": {
+      "type": "string"
+     },
+     "page": {
+      "type": "string",
+      "enum": [
+       "first",
+       "last",
+       "next",
+       "previous"
+      ]
+     },
+     "limit": {
+      "type": "number"
+     },
+     "p": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "domain_name"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "post--v3-domain_name-templates",
+   "description": "Create a template",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "domain_name": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string",
+      "description": "Name of the template being stored. Supports utf-8 characters and name will be down cased."
+     },
+     "description": {
+      "type": "string",
+      "description": "Description of the template being stored"
+     },
+     "createdBy": {
+      "type": "string",
+      "description": "Optional metadata field api user can indicate who created the template."
+     },
+     "template": {
+      "type": "string",
+      "description": "Content of the template."
+     },
+     "tag": {
+      "type": "string",
+      "description": "Initial tag of the created version. If the template parameter is provided and the tag is missing, the default value `initial` is used."
+     },
+     "comment": {
+      "type": "string",
+      "description": "Version comment. This is valid only if a new version is being created. (template parameter is provided.)"
+     },
+     "headers": {
+      "type": "string",
+      "description": "Key value JSON object of headers to be stored with the template. Where key is the header name and value is the header value. The header names `From`, `Subject`, and `Reply-To` are the only ones currently supported.  These headers will be inserted into the MIME at the time we attempt delivery. \n\nHeaders set at the message level will override headers set on the template. e.g. Setting the From header at the time of sending will override the From header saved on the template. Additionally, headers generated by templates are not reflected on the accepted event as they are not prepended to the message until the message is prepped for delivery. if a From header is not provided either in the message or template, we will default to `postmaster@your-sending-domain.tld`"
+     }
+    },
+    "required": [
+     "domain_name",
+     "name"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get--v3-domain_name-templates-template_name",
+   "description": "Get template",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "domain_name": {
+      "type": "string"
+     },
+     "template_name": {
+      "type": "string"
+     },
+     "active": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "domain_name",
+     "template_name"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "put--v3-domain_name-templates-template_name",
+   "description": "Update template",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "domain_name": {
+      "type": "string"
+     },
+     "template_name": {
+      "type": "string"
+     },
+     "description": {
+      "type": "string",
+      "description": "Update description of the template being updated."
+     }
+    },
+    "required": [
+     "domain_name",
+     "template_name"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get--v3-domain_name-templates-template_name-versions",
+   "description": "Get all template versions",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "domain_name": {
+      "type": "string"
+     },
+     "template_name": {
+      "type": "string"
+     },
+     "page": {
+      "type": "string",
+      "enum": [
+       "first",
+       "last",
+       "next",
+       "previous"
+      ]
+     },
+     "limit": {
+      "type": "number"
+     },
+     "p": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "domain_name",
+     "template_name"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "post--v3-domain_name-templates-template_name-versions",
+   "description": "Create a template version",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "domain_name": {
+      "type": "string"
+     },
+     "template_name": {
+      "type": "string"
+     },
+     "template": {
+      "type": "string",
+      "description": "Content of the template."
+     },
+     "tag": {
+      "type": "string",
+      "description": "Tag of the version that is being created. Must be unique to the template."
+     },
+     "comment": {
+      "type": "string",
+      "description": "Comment related to the version that is being created."
+     },
+     "active": {
+      "type": "string",
+      "description": "If this flag is set to yes, this version becomes active"
+     },
+     "headers": {
+      "type": "string",
+      "description": "Key value JSON object of headers to be stored with the template. Where key is the header name and value is the header value. The header names `From`, `Subject`, and `Reply-To` are the only ones currently supported.  These headers will be inserted into the MIME at the time we attempt delivery. \n\nHeaders set at the message level will override headers set on the template. e.g. Setting the From header at the time of sending will override the From header saved on the template. Additionally, headers generated by templates are not reflected on the accepted event as they are not prepended to the message until the message is prepped for delivery. if a From header is not provided either in the message or template, we will default to `postmaster@your-sending-domain.tld`"
+     }
+    },
+    "required": [
+     "domain_name",
+     "template_name",
+     "template",
+     "tag"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get--v3-domain_name-templates-template_name-versions-version_nam",
+   "description": "Get a version",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "domain_name": {
+      "type": "string"
+     },
+     "template_name": {
+      "type": "string"
+     },
+     "version_name": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "domain_name",
+     "template_name",
+     "version_name"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "put--v3-domain_name-templates-template_name-versions-version_nam",
+   "description": "Update a version",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "domain_name": {
+      "type": "string"
+     },
+     "template_name": {
+      "type": "string"
+     },
+     "version_name": {
+      "type": "string"
+     },
+     "template": {
+      "type": "string",
+      "description": "Content of the template."
+     },
+     "comment": {
+      "type": "string",
+      "description": "Comment related to the version that is being created."
+     },
+     "active": {
+      "type": "string",
+      "description": "If this flag is set to yes, this version becomes active"
+     },
+     "headers": {
+      "type": "string",
+      "description": "Key value JSON object of headers to be stored with the template. Where key is the header name and value is the header value. The header names `From`, `Subject`, and `Reply-To` are the only ones currently supported.  These headers will be inserted into the MIME at the time we attempt delivery."
+     }
+    },
+    "required": [
+     "domain_name",
+     "template_name",
+     "version_name"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get--v1-bounce-classification-stats",
+   "description": "List statistics, ordered by total bounces",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "group": {
+      "type": "string"
+     },
+     "limit": {
+      "type": "number"
+     },
+     "include_subaccounts": {
+      "type": "boolean"
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "post--v2-bounce-classification-metrics",
+   "description": "List statistic v2",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "start": {
+      "type": "object",
+      "additionalProperties": {}
+     },
+     "end": {
+      "type": "object",
+      "additionalProperties": {}
+     },
+     "resolution": {
+      "type": "object",
+      "additionalProperties": {}
+     },
+     "duration": {
+      "type": "string",
+      "description": "A duration in the format of '48h' '60m' '30s'. If duration is provided then it is calculated from the end date and overwrites the start date."
+     },
+     "dimensions": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "entity-name",
+        "domain.name",
+        "envelope.sending-ip",
+        "account.name",
+        "envelope.i-ip-pool-name",
+        "tags",
+        "tag",
+        "recipient-domain",
+        "group-id",
+        "criticality",
+        "severity",
+        "category",
+        "timestamp"
+       ]
+      },
+      "description": "Dimensions."
+     },
+     "metrics": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Metrics to return. See example."
+     },
+     "filter": {
+      "type": "object",
+      "additionalProperties": {}
+     },
+     "include_subaccounts": {
+      "type": "boolean",
+      "description": "Include stats from all subaccounts."
+     },
+     "pagination": {
+      "type": "object",
+      "additionalProperties": {}
+     }
+    },
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get--v5-accounts-limit-custom-monthly",
+   "description": "Get current custom sending limit",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {}
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  }
+ ]
+}

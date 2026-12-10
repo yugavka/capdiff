@@ -79,6 +79,10 @@ held-out labels also list real issues capdiff rated below high, which count as m
 counts as a miss; a new finding without a label fails `--check`. See
 [mcp-scan/README.md](mcp-scan/README.md).
 
+`mcp-scan-fresh/` adds 14 more public servers harvested on 2026-12-10, labeled before any
+fix and split by server into dev and held-out halves (`split` on each pair; the run prints
+both). Only the 11 pairs with a high/critical finding are bundled (of 62 scanned).
+
 ## Regression gate
 
 `baseline.json` stores per-category precision and recall plus the outcome of every
