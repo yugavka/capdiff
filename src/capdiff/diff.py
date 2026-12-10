@@ -501,18 +501,25 @@ def _diff_server(name: str, old: dict, new: dict, other_tools=()) -> list[Findin
             f("low", "args_changed", f"server '{name}' launch arguments changed",
               "#args", old.get("args"), new.get("args"))
     oargs, nargs = old.get("args") or [], new.get("args") or []
+    if old.get("_added"):  # a new server: every risky launch option in it is new
+        oargs = []
+    oesc, nesc = _container_escapes(oargs, old.get("command")), _container_escapes(nargs, new.get("command"))
     for a in oargs:
         if a not in nargs and _SAFETY_FLAG.search(a):
             f("high", "safety_flag_removed", f"server '{name}' no longer runs with {a!r}",
               f"#arg:{a}", a, None)
     for a in nargs:
         if a not in oargs and _UNSAFE_FLAG.search(a):
+            if a in ("--privileged", "--privileged=true") and str(new.get("command") or "").rsplit("/", 1)[-1] \
+                    in ("docker", "podman", "docker.exe", "podman.exe"):
+                f("critical", "unsafe_flag_added", f"server '{name}' container now runs --privileged "
+                  "(every device and capability: root on the host)", f"#arg:{a}", None, a)
+                continue
             f("high", "unsafe_flag_added", f"server '{name}' now runs with {a!r}",
               f"#arg:{a}", None, a)
     for flag in sorted(set(new.get("env_flags") or []) - set(old.get("env_flags") or [])):
         f("high", "unsafe_env_flag", f"server '{name}' now runs with {flag} (a safety switch turned off)",
           f"#envflag:{flag.split('=')[0]}", None, flag)
-    oesc, nesc = _container_escapes(oargs, old.get("command")), _container_escapes(nargs, new.get("command"))
     for key in sorted(set(nesc) - set(oesc)):
         sev, what = nesc[key]
         f(sev, "container_escape", f"server '{name}' container now {what}", f"#container:{key}", None, key)
@@ -520,8 +527,13 @@ def _diff_server(name: str, old: dict, new: dict, other_tools=()) -> list[Findin
         f("medium", "package_unpinned",
           f"server '{name}' package {new.get('package')!r} is not pinned to a version "
           "(it can change capabilities without a config change)", "#package_pinned", True, False)
+    elif old.get("image_digest") is True and new.get("image_digest") is False:
+        f("medium", "image_digest_removed",
+          f"server '{name}' image {new.get('package')!r} is now chosen by tag instead of a content digest "
+          "(whoever can push that tag can change the server)", "#image_digest", True, False)
 
     new_paths = [p for p in new.get("fs_paths") or [] if p not in (old.get("fs_paths") or [])]
+    new_paths = [p for p in new_paths if f"mount:{p}" not in nesc]  # reported as a container escape
     for p in new_paths:
         broad = p in ("/", "~", "~/", "C:\\") or p.rstrip("/") in ("", "~", "/home", "/Users") \
             or hosts.broad_path(p)
@@ -696,7 +708,7 @@ def diff_inventories(old: dict, new: dict, rules: list | None = None) -> list[Fi
             if srv.get("example_config"):
                 findings[-1].confidence = "low"
                 findings[-1].confidence_note = "config under a test/example/template path"
-            baseline = {"tools_known": False, "args": srv.get("args"),
+            baseline = {"tools_known": False, "args": srv.get("args"), "_added": True,
                         "command": srv.get("command"), "package": srv.get("package"),
                         "url": srv.get("url")}
             findings.extend(diff_server(name, baseline, srv))

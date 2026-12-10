@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+- More agent clients and formats. Zed (`context_servers`, `agent.tool_permissions`,
+  profiles), Continue (`config.yaml`, `.continue/mcpServers/` blocks, legacy
+  `config.json`), Cursor CLI permissions (`.cursor/cli.json`) and `.cursor/hooks.json`,
+  Windsurf `disabledTools`, Devin `.devin/mcp_config.json`, Python agent code (LangChain
+  `MultiServerMCPClient`, OpenAI Agents SDK `MCPServer*` and `HostedMCPTool`, read with
+  `ast` and never run) and Docker Compose services that run an MCP server. YAML is read
+  without PyYAML (block-style subset, `capdiff/miniyaml.py`). `capdiff init` and
+  `snapshot --live` find all of them.
+- Docker: a newly added server is now checked for container escapes and unsafe flags
+  like a changed one (before, a new server mounting `/var/run/docker.sock` passed the
+  gate at medium); `--privileged` is critical; `image_digest_removed` (medium) when an
+  image pinned by `@sha256:` moves to a tag; options that take a value (`--cap-add X`,
+  `--env-file F`, `--platform P`, ...) are no longer mistaken for the image; `docker mcp
+  gateway run` is not an image. Host paths come from the mount source (`-v /:/host` is
+  the path `/`, reported once as a container escape; named volumes are not host paths), so
+  `fs_path_added` ids for Docker servers change (`#fs:/:/host` is now `#fs:/`).
+- Bench: `bench/cases/clients.json`, 43 cases for the new readers (written with them from
+  the clients' docs, so tuning split only). 0.8.0 caught 4 of 25 threats (most formats
+  were unreadable), now 25 of 25 with no false alarm on 18 look-alikes; every other
+  number unchanged.
+
 - Release feed goes live: daily scan, GitHub Pages deploy, unreviewed high and
   critical releases held back and opened as review issues
   (`feed/review_issues.py`).

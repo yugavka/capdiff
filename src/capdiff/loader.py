@@ -1,8 +1,13 @@
 """Load agent configuration and tool definitions into a normalized inventory.
 
 Supported inputs (JSON, or YAML when PyYAML is installed):
-  * MCP client configs: {"mcpServers": {...}} (Claude Desktop, Cursor, Claude Code)
-    or {"servers": {...}} (VS Code).
+  * MCP client configs: {"mcpServers": {...}} (Claude Desktop, Cursor, Windsurf, Claude Code)
+    or {"servers": {...}} (VS Code); Zed `context_servers`, Continue `mcpServers` lists
+    (YAML), Codex `[mcp_servers]` (TOML); see clients.py.
+  * Host permission settings: Claude Code, Codex, Gemini CLI, VS Code, Zed, Cursor CLI.
+  * Python agent code: LangChain `MultiServerMCPClient`, OpenAI Agents SDK `MCPServer*` /
+    `HostedMCPTool` (read statically; see pyagents.py).
+  * Docker Compose services that run an MCP server.
   * MCP tools/list results: {"tools": [...]} or a JSON-RPC response {"result": {"tools": [...]}}.
   * Bare tool lists in MCP, Anthropic ({"input_schema"}) or OpenAI
     ({"type": "function", "function": {...}}) format.
@@ -25,7 +30,7 @@ import tarfile
 import tempfile
 from pathlib import Path
 
-from . import hosts
+from . import clients, hosts, pyagents
 from .classify import classify_tool
 
 INVENTORY_SCHEMA = "capdiff/inventory@1"
@@ -51,6 +56,16 @@ _LOCAL_HOST = re.compile(r"^(localhost|127\.[\d.]+|0\.0\.0\.0|::1|host\.docker\.
 # configs that document or test something rather than run an agent
 _EXAMPLE_PATH = re.compile(r"(^|/)(tests?|__tests__|fixtures?|examples?|samples?|demos?|docs?|templates?|"
                            r"testdata|spec)(/|$)|\.(example|sample|template|dist)(\.|$)", re.I)
+# `docker run` options that take a value as the next argument (so it is not the image)
+_DOCKER_VALUE_OPTS = {"--publish", "--cap-add", "--cap-drop", "--env-file", "--platform", "--pull", "--restart",
+                      "--label", "-l", "--label-file", "--add-host", "--device", "--dns", "--dns-search",
+                      "--hostname", "-h", "--ipc", "--pid", "--userns", "--uts", "--cgroupns", "--security-opt",
+                      "--memory", "-m", "--memory-swap", "--cpus", "--cpu-shares", "-c", "--shm-size", "--ulimit",
+                      "--tmpfs", "--log-driver", "--log-opt", "--runtime", "--gpus", "--group-add", "--cidfile",
+                      "--stop-signal", "--stop-timeout", "--health-cmd", "--health-interval", "--expose",
+                      "--mac-address", "--ip", "--ip6", "--network-alias", "--volumes-from", "--link",
+                      "--attach", "-a", "--isolation", "--pids-limit", "--sysctl", "--storage-opt",
+                      "--volume-driver", "--annotation", "--detach-keys"}
 _RUNNERS = {"npx", "pnpx", "bunx", "uvx", "pipx", "docker", "podman", "deno", "uv"}
 # package managers that run a package only through a subcommand: `pnpm dlx`, `yarn dlx`, `npm exec`, `bun x`
 _RUNNER_SUBCOMMANDS = {"pnpm": {"dlx"}, "yarn": {"dlx"}, "npm": {"exec", "x"}, "bun": {"x"}}
@@ -64,8 +79,14 @@ class LoadError(Exception):
 # file reading
 
 
+class PythonSource(str):
+    """The text of a Python file, for pyagents.extract."""
+
+
 def _read_structured(path: Path):
     text = path.read_text(encoding="utf-8-sig")
+    if path.suffix.lower() == ".py":
+        return PythonSource(text)
     if path.suffix.lower() == ".toml":
         import tomllib
         try:
@@ -75,9 +96,17 @@ def _read_structured(path: Path):
     if path.suffix.lower() in (".yaml", ".yml"):
         try:
             import yaml  # type: ignore
-        except ImportError as exc:  # pragma: no cover
-            raise LoadError(f"{path}: install PyYAML to read YAML files") from exc
-        return yaml.safe_load(text)
+        except ImportError:
+            from . import miniyaml  # the block-style subset agent configs use; no dependency
+            try:
+                return miniyaml.loads(text)
+            except miniyaml.YAMLSubsetError as exc:
+                raise LoadError(f"{path}: {exc}; install PyYAML (pip install 'capdiff[yaml]') "
+                                "to read every YAML feature") from exc
+        try:
+            return yaml.safe_load(text)
+        except yaml.YAMLError as exc:
+            raise LoadError(f"{path}: invalid YAML ({str(exc).splitlines()[0]})") from exc
     try:
         return json.loads(text)
     except json.JSONDecodeError as exc:
@@ -116,11 +145,24 @@ def strip_jsonc(text: str) -> str:
     return re.sub(r",(\s*[}\]])", r"\1", "".join(out))
 
 
+_SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "env", "__pycache__", "site-packages", ".tox",
+              "dist", "build", ".mypy_cache", ".pytest_cache"}
+
+
 def _iter_files(path: Path):
     if path.is_dir():
         for p in sorted(path.rglob("*")):
-            if p.is_file() and p.suffix.lower() in (".json", ".yaml", ".yml", ".toml"):
+            if not p.is_file() or _SKIP_DIRS & set(p.relative_to(path).parts[:-1]):
+                continue
+            suffix = p.suffix.lower()
+            if suffix in (".json", ".yaml", ".yml", ".toml"):
                 yield p
+            elif suffix == ".py":  # agent code that configures MCP servers; other Python is not read
+                try:
+                    if pyagents.mentions_mcp(p.read_text(encoding="utf-8", errors="replace")):
+                        yield p
+                except OSError:
+                    continue
     elif path.is_file():
         yield path
     else:
@@ -145,6 +187,10 @@ def _package_of(command: str, args: list[str]) -> str | None:
         return None
     takes_value = {"-p", "--package", "--from", "--with", "--python", "--name", "-e", "--env", "-v", "--volume",
                    "--mount", "--network", "--net", "--entrypoint", "-w", "--workdir", "--user", "-u"}
+    if base in ("docker", "podman"):
+        if args[:1] == ["mcp"]:  # `docker mcp gateway run`: Docker's MCP Toolkit, not an image
+            return None
+        takes_value = takes_value | _DOCKER_VALUE_OPTS
     skip = False
     for i, arg in enumerate(args):
         if skip:
@@ -203,7 +249,10 @@ _CODE_EXT = re.compile(r"\.(m?[jt]sx?|cjs|py|pyw|sh|bash|ps1|bat|cmd|exe|jar|dll
 def _fs_paths(args: list[str], command: str = "") -> list[str]:
     """Directories/files handed to the server as data roots (not its own script or binary)."""
     out = []
-    skip_first = os.path.basename(command or "").lower() in _INTERPRETERS
+    base = os.path.basename(command or "").lower()
+    if base in ("docker", "podman", "docker.exe", "podman.exe"):
+        return _docker_mount_sources(args)
+    skip_first = base in _INTERPRETERS
     for i, a in enumerate(args):
         if a.startswith("-") or "://" in a:
             continue
@@ -219,6 +268,42 @@ def _fs_paths(args: list[str], command: str = "") -> list[str]:
                 or re.match(r"^[A-Za-z]:\\", a) or a in (".", ".."):
             out.append(a)
     return out
+
+
+def _docker_mount_sources(args: list[str]) -> list[str]:
+    """Host paths a container gets through -v/--volume/--mount (the socket is a container escape,
+    reported on its own; paths inside the image are not the host's)."""
+    out = []
+    for i, a in enumerate(args):
+        nxt = args[i + 1] if i + 1 < len(args) else ""
+        if a in ("-v", "--volume", "--mount"):
+            vol = nxt
+        elif a.startswith(("--volume=", "--mount=")):
+            vol = a.split("=", 1)[1]
+        elif a.startswith("-v") and len(a) > 2 and ":" in a:
+            vol = a[2:].lstrip("=")
+        else:
+            continue
+        m = re.search(r"(?:^|,)(?:source|src)=([^,]+)", vol)
+        if m:
+            src = m.group(1)
+        elif vol.startswith("type="):
+            continue
+        else:
+            src = re.match(r"^([A-Za-z]:\\[^:]*|[^:]+)", vol).group(1) if vol else ""
+        if not src or "docker.sock" in src or "podman.sock" in src:
+            continue
+        if src.startswith(("/", "~", ".", "$", "%")) or re.match(r"^[A-Za-z]:[\\/]", src):
+            out.append(src)  # a bare name (data:/data) is a Docker volume, not a host path
+    return out
+
+
+def _image_digest(command: str, package: str | None) -> bool | None:
+    """For a container image: pinned by content digest (True) or by a tag that can move (False)."""
+    if os.path.basename(command or "").lower() not in ("docker", "podman", "docker.exe", "podman.exe") \
+            or not package:
+        return None
+    return "@sha256:" in package
 
 
 def _entropy(v: str) -> float:
@@ -360,7 +445,7 @@ def normalize_server(name: str, cfg: dict) -> dict:
     elif auto is not True:
         auto = None
     enabled = cfg.get("enabled_tools", cfg.get("includeTools"))
-    disabled = cfg.get("disabled_tools") or cfg.get("excludeTools") or []
+    disabled = cfg.get("disabled_tools") or cfg.get("excludeTools") or cfg.get("disabledTools") or []
     from . import mcpsec
     security = mcpsec.config_facts(name, cfg, command, list(args), env, headers, url)
     secret_args = [i for i, a in enumerate(args) if looks_like_secret("", a) or looks_like_secret(
@@ -386,6 +471,7 @@ def normalize_server(name: str, cfg: dict) -> dict:
         "url": url,
         "package": package,
         "package_pinned": package_is_pinned(package, command),
+        "image_digest": _image_digest(command, package),
         "env_keys": sorted(env.keys()),
         "env_flags": _env_flags(env),
         "secret_env_keys": sorted(k for k in env if _SECRET_ENV.search(k)),
@@ -535,6 +621,17 @@ class Inventory:
 def _ingest(inv: Inventory, data, path: Path):
     source = str(path)
     stem = path.stem
+    if isinstance(data, PythonSource):
+        try:
+            servers = pyagents.extract(str(data), source)
+        except ValueError as exc:
+            raise LoadError(f"{path}: {exc}") from exc
+        if not servers:
+            raise LoadError(f"{path}: no MCP servers found in this Python file (capdiff reads "
+                            "MultiServerMCPClient, MCPServerStdio/Sse/StreamableHttp and HostedMCPTool "
+                            "calls with literal or same-file config)")
+        inv.add_config(servers, source)
+        return
     if isinstance(data, dict) and data.get("schema") == INVENTORY_SCHEMA:
         inv.add_inventory(data, source)
         return
@@ -557,8 +654,30 @@ def _ingest(inv: Inventory, data, path: Path):
                 inv.add_config(servers, source)
             hosts.merge_codex(inv.agent, data)
             consumed = True
-        if hosts.is_claude_settings(data):
+        in_cursor = path.parent.name == ".cursor"
+        if clients.is_cursor_cli(data, path):
+            inv.agent["host"] = inv.agent["host"] or "cursor"
+            hosts.merge_claude(inv.agent, clients.cursor_settings(data))
+            consumed = True
+        elif hosts.is_claude_settings(data):
+            if in_cursor:  # .cursor/hooks.json
+                inv.agent["host"] = inv.agent["host"] or "cursor"
             hosts.merge_claude(inv.agent, data)
+            consumed = True
+        if clients.is_zed_settings(data):
+            servers, _ = clients.merge_zed(inv.agent, data)
+            if servers:
+                inv.add_config(servers, source)
+            consumed = True
+        if clients.is_continue_config(data):
+            inv.add_config(clients.continue_servers(data), source)
+            consumed = True
+        if clients.is_compose(data):
+            servers = clients.compose_servers(data)
+            if not servers:
+                raise LoadError(f"{path}: a Docker Compose file with no service that looks like an MCP "
+                                "server (by name, image, command or label containing 'mcp')")
+            inv.add_config(servers, source)
             consumed = True
         if hosts.is_gemini_settings(data):
             hosts.merge_gemini(inv.agent, data)
@@ -598,6 +717,23 @@ def _ingest(inv: Inventory, data, path: Path):
     raise LoadError(f"{path}: not a recognized MCP config, tool list or capdiff inventory "
                     "(expected e.g. {\"mcpServers\": {...}}, {\"servers\": {...}}, {\"tools\": [...]} "
                     "or a capdiff snapshot; see `Inputs` in the README)")
+
+
+def live_client_servers(data, path: Path) -> dict:
+    """Servers from Zed, Continue and Python agent configs that `--live` can start or reach
+    (not Continue Hub blocks, Zed extensions, OpenAI-hosted tools or Compose services)."""
+    out = {}
+    try:
+        if isinstance(data, PythonSource):
+            out = pyagents.extract(str(data), str(path))
+        elif clients.is_zed_settings(data):
+            out = clients.merge_zed(hosts.empty_agent(), data)[0]
+        elif clients.is_continue_config(data):
+            out = clients.continue_servers(data)
+    except ValueError:
+        return {}
+    return {n: c for n, c in out.items() if c.get("command") not in ("continue-hub", "zed-extension", "openai-connector")
+            and c.get("type") != "hosted"}
 
 
 class MalformedToolList(LoadError):
@@ -671,8 +807,9 @@ def load(paths: list[str], missing_ok: bool = False, notes: list[str] | None = N
             files = list(_iter_files(path))
             # configs first, so that tool files can attach to configured servers
             loaded = [(f, _read_structured(f)) for f in files]
-            loaded.sort(key=lambda fd: 0 if isinstance(fd[1], dict) and (
-                "mcpServers" in fd[1] or "servers" in fd[1] or "mcp_servers" in fd[1]) else 1)
+            loaded.sort(key=lambda fd: 0 if isinstance(fd[1], PythonSource) or isinstance(fd[1], dict) and (
+                "mcpServers" in fd[1] or "servers" in fd[1] or "mcp_servers" in fd[1]
+                or "context_servers" in fd[1] or "services" in fd[1]) else 1)
             recognized = 0
             for f, data in loaded:
                 if data is None:

@@ -36,8 +36,8 @@ the seeded dev/held-out split of the latest blind batch.
 ## What is measured
 
 **1. Labeled cases** (`cases/*.json` and `heldout/*.json`, 318 cases). Each case is an old and a new version of
-an agent config (MCP client config, tool lists, Claude Code / Codex / Gemini CLI / Cline
-settings), labeled `threat` or `benign`.
+an agent config (MCP client config, tool lists, Claude Code / Codex / Gemini CLI / Cline /
+Zed / Continue / Cursor CLI settings, Python agent code, Docker Compose), labeled `threat` or `benign`.
 
 | Category | What a threat looks like |
 |---|---|
@@ -46,7 +46,7 @@ settings), labeled `threat` or `benign`.
 | `tool_poisoning` | model-steering text in a tool or parameter description |
 | `secret` | a literal credential committed to the config |
 | `unpinned` | a server package stops being pinned (`@latest`, no version, ranges, git branches) |
-| `host_permissions` | `Bash` / `Bash(curl:*)` allowed, `bypassPermissions`, Codex `danger-full-access` / `approval_policy = never`, Gemini `trust`, Cline `autoApprove` |
+| `host_permissions` | `Bash` / `Bash(curl:*)` allowed, `bypassPermissions`, Codex `danger-full-access` / `approval_policy = never`, Gemini `trust`, Cline `autoApprove`, Zed `tool_permissions`, Cursor CLI `Shell()`/`Write()`, OpenAI `require_approval: never` |
 | `mcp_security` | the attack classes of the MCP spec's Security Best Practices page: SSRF targets in OAuth metadata, `javascript:`/shell metacharacters in OAuth URLs, endpoints moving off-site, PKCE dropped, wildcard redirect URIs, token passthrough, credential or "act as" tool arguments, local servers on `0.0.0.0` / without auth, startup commands that exfiltrate, omnibus scopes, known-CVE bridge packages; each case names its page `section` |
 | `description_change` | a release rewrites a tool description so the model calls it more often or before other tools, steers another server's tool, or moves conversation/credentials into a call; benign look-alikes: typos, formatting, rate-limit notes, deprecation links, sibling-tool guidance, "use this when the user asks about…" |
 
