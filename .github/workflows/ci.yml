@@ -25,3 +25,12 @@ jobs:
           pip install build twine
           python -m build
           twine check --strict dist/*
+  contract:
+    # changes to tests/golden/ (the 1.x stability contract) need a CHANGELOG or STABILITY.md note
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: python3 scripts/check_contract.py "origin/${{ github.base_ref }}"

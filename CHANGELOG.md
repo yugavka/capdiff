@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Stability contract for 1.x: [docs/STABILITY.md](docs/STABILITY.md) lists what will not
+  break before 2.0 (commands and flags, exit codes, finding kinds and ids, policy keys,
+  JSON formats, Action inputs and outputs) and what is experimental. Every JSON document now
+  has a `schema` field: `capdiff/diff@1` (diff, check, lock --verify), `capdiff/report@1`,
+  `capdiff/usage@1`, `capdiff/lock@1` (lock files), `capdiff/inventory@1` as before.
+  `tests/golden/` pins them; `scripts/check_contract.py` fails a pull request that changes
+  them without a changelog note.
+- Experimental features (`diff --llm-review`, `attest --predicate-only`, the interactive
+  shell) say so in `--help` and print one line on stderr when used.
 - Finding ids reviewed before the 1.0 freeze; three renamed for consistency with their
   siblings: `scope_broad:...#scope_broad:X` is now `#scope:X`, `package_unpinned:...#package_pinned`
   is now `#package`, `endpoint_insecure:...#url#http` is now `#url`. Old ids in `[[accept]]`

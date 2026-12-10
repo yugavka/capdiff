@@ -1,0 +1,35 @@
+{
+  "accepted": [],
+  "fail_on": null,
+  "findings": [
+    {
+      "confidence": null,
+      "confidence_note": null,
+      "id": null,
+      "kind": null,
+      "message": null,
+      "new": null,
+      "old": null,
+      "path": null,
+      "server": null,
+      "severity": null,
+      "tool": null,
+      "widening": null
+    }
+  ],
+  "new": [],
+  "old": [],
+  "reason": null,
+  "result": null,
+  "schema": null,
+  "summary": {
+    "critical": null,
+    "high": null,
+    "info": null,
+    "low": null,
+    "medium": null
+  },
+  "tool": null,
+  "version": null,
+  "widening_changes": null
+}

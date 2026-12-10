@@ -78,7 +78,7 @@ def build_lock(inv: dict) -> dict:
         if srv.get("disabled"):
             entry["disabled"] = True
         servers[name] = entry
-    lock = {"lockfile_version": LOCK_VERSION, "generator": f"capdiff {__version__}", "servers": servers}
+    lock = {"schema": "capdiff/lock@1", "lockfile_version": LOCK_VERSION, "generator": f"capdiff {__version__}", "servers": servers}
     lock["lock_sha256"] = _h(servers)
     return lock
 

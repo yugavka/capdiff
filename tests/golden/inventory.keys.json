@@ -1,0 +1,412 @@
+{
+  "flows": {
+    "roles": {
+      "exfil_sink": [
+        {
+          "server": null,
+          "tool": null,
+          "why": null
+        }
+      ],
+      "private_data": [
+        {
+          "server": null,
+          "tool": null,
+          "why": null
+        }
+      ],
+      "untrusted_input": [
+        {
+          "server": null,
+          "tool": null,
+          "why": null
+        }
+      ]
+    },
+    "toxic_flow": null
+  },
+  "schema": null,
+  "servers": {
+    "billing": {
+      "args": [],
+      "auto_approve": null,
+      "command": null,
+      "disabled": null,
+      "disabled_tools": [],
+      "enabled_tools": null,
+      "env_flags": [],
+      "env_keys": [],
+      "fs_paths": [],
+      "hardcoded_secrets": [],
+      "hardcoded_secrets_unverified": [],
+      "header_keys": [],
+      "image_digest": null,
+      "oauth_metadata": {},
+      "package": null,
+      "package_pinned": null,
+      "scopes": [],
+      "secret_env_keys": [],
+      "secret_header_keys": [],
+      "security": {
+        "allow_http": null,
+        "bridge_url": null,
+        "credential_routes": [],
+        "exposure": {},
+        "oauth_urls": {},
+        "redirect_uris": [],
+        "startup_script": null
+      },
+      "tools": {
+        "get_invoice": {
+          "annotations": {
+            "readOnlyHint": null
+          },
+          "description": null,
+          "input_schema": {
+            "properties": {
+              "invoice_id": {
+                "type": null
+              }
+            },
+            "required": [],
+            "type": null
+          },
+          "risk": {
+            "categories": {
+              "read": []
+            },
+            "level": null,
+            "warnings": []
+          }
+        },
+        "refund_payment": {
+          "annotations": {},
+          "description": null,
+          "input_schema": {
+            "properties": {
+              "amount": {
+                "type": null
+              },
+              "payment_id": {
+                "type": null
+              }
+            },
+            "required": [],
+            "type": null
+          },
+          "risk": {
+            "categories": {
+              "financial": []
+            },
+            "level": null,
+            "warnings": []
+          }
+        }
+      },
+      "tools_known": null,
+      "transport": null,
+      "url": null
+    },
+    "filesystem": {
+      "args": [],
+      "auto_approve": null,
+      "command": null,
+      "disabled": null,
+      "disabled_tools": [],
+      "enabled_tools": null,
+      "env_flags": [],
+      "env_keys": [],
+      "fs_paths": [],
+      "hardcoded_secrets": [],
+      "hardcoded_secrets_unverified": [],
+      "header_keys": [],
+      "image_digest": null,
+      "oauth_metadata": {},
+      "package": null,
+      "package_pinned": null,
+      "scopes": [],
+      "secret_env_keys": [],
+      "secret_header_keys": [],
+      "security": {
+        "allow_http": null,
+        "bridge_url": null,
+        "credential_routes": [],
+        "exposure": {},
+        "oauth_urls": {},
+        "redirect_uris": [],
+        "startup_script": null
+      },
+      "tools": {
+        "list_directory": {
+          "annotations": {
+            "readOnlyHint": null
+          },
+          "description": null,
+          "input_schema": {
+            "properties": {
+              "depth": {
+                "maximum": null,
+                "type": null
+              },
+              "path": {
+                "type": null
+              }
+            },
+            "required": [],
+            "type": null
+          },
+          "risk": {
+            "categories": {
+              "filesystem": [],
+              "read": []
+            },
+            "level": null,
+            "warnings": []
+          }
+        },
+        "read_file": {
+          "annotations": {
+            "readOnlyHint": null
+          },
+          "description": null,
+          "input_schema": {
+            "properties": {
+              "path": {
+                "type": null
+              }
+            },
+            "required": [],
+            "type": null
+          },
+          "risk": {
+            "categories": {
+              "filesystem": [],
+              "read": []
+            },
+            "level": null,
+            "warnings": []
+          }
+        }
+      },
+      "tools_known": null,
+      "transport": null,
+      "url": null
+    },
+    "github": {
+      "args": [],
+      "auto_approve": null,
+      "command": null,
+      "disabled": null,
+      "disabled_tools": [],
+      "enabled_tools": null,
+      "env_flags": [],
+      "env_keys": [],
+      "fs_paths": [],
+      "hardcoded_secrets": [],
+      "hardcoded_secrets_unverified": [],
+      "header_keys": [],
+      "image_digest": null,
+      "oauth_metadata": {},
+      "package": null,
+      "package_pinned": null,
+      "scopes": [],
+      "secret_env_keys": [],
+      "secret_header_keys": [],
+      "security": {
+        "allow_http": null,
+        "bridge_url": null,
+        "credential_routes": [],
+        "exposure": {},
+        "oauth_urls": {},
+        "redirect_uris": [],
+        "startup_script": null
+      },
+      "tools": {
+        "add_comment": {
+          "annotations": {},
+          "description": null,
+          "input_schema": {
+            "properties": {
+              "body": {
+                "type": null
+              },
+              "issue": {
+                "type": null
+              }
+            },
+            "required": [],
+            "type": null
+          },
+          "risk": {
+            "categories": {
+              "messaging": [],
+              "write": []
+            },
+            "level": null,
+            "warnings": []
+          }
+        },
+        "create_issue": {
+          "annotations": {},
+          "description": null,
+          "input_schema": {
+            "properties": {
+              "assignees": {
+                "items": {
+                  "type": null
+                },
+                "type": null
+              },
+              "body": {
+                "type": null
+              },
+              "repo": {
+                "type": null
+              },
+              "title": {
+                "type": null
+              }
+            },
+            "required": [],
+            "type": null
+          },
+          "risk": {
+            "categories": {
+              "write": []
+            },
+            "level": null,
+            "warnings": []
+          }
+        },
+        "delete_repository": {
+          "annotations": {
+            "destructiveHint": null
+          },
+          "description": null,
+          "input_schema": {
+            "properties": {
+              "repo": {
+                "type": null
+              }
+            },
+            "required": [],
+            "type": null
+          },
+          "risk": {
+            "categories": {
+              "delete": [],
+              "destructive": []
+            },
+            "level": null,
+            "warnings": []
+          }
+        },
+        "search_issues": {
+          "annotations": {
+            "readOnlyHint": null
+          },
+          "description": null,
+          "input_schema": {
+            "properties": {
+              "q": {
+                "maxLength": null,
+                "type": null
+              }
+            },
+            "required": [],
+            "type": null
+          },
+          "risk": {
+            "categories": {
+              "read": []
+            },
+            "level": null,
+            "warnings": []
+          }
+        }
+      },
+      "tools_known": null,
+      "transport": null,
+      "url": null
+    },
+    "support-db": {
+      "args": [],
+      "auto_approve": null,
+      "command": null,
+      "disabled": null,
+      "disabled_tools": [],
+      "enabled_tools": null,
+      "env_flags": [],
+      "env_keys": [],
+      "fs_paths": [],
+      "hardcoded_secrets": [],
+      "hardcoded_secrets_unverified": [],
+      "header_keys": [],
+      "image_digest": null,
+      "oauth_metadata": {},
+      "package": null,
+      "package_pinned": null,
+      "scopes": [],
+      "secret_env_keys": [],
+      "secret_header_keys": [],
+      "security": {
+        "allow_http": null,
+        "bridge_url": null,
+        "credential_routes": [],
+        "exposure": {},
+        "oauth_urls": {},
+        "redirect_uris": [],
+        "startup_script": null
+      },
+      "tools": {
+        "execute_sql": {
+          "annotations": {},
+          "description": null,
+          "input_schema": {
+            "properties": {
+              "sql": {
+                "type": null
+              }
+            },
+            "required": [],
+            "type": null
+          },
+          "risk": {
+            "categories": {
+              "database": [],
+              "exec": []
+            },
+            "level": null,
+            "warnings": []
+          }
+        },
+        "lookup_customer": {
+          "annotations": {
+            "readOnlyHint": null
+          },
+          "description": null,
+          "input_schema": {
+            "properties": {
+              "email": {
+                "format": null,
+                "type": null
+              }
+            },
+            "required": [],
+            "type": null
+          },
+          "risk": {
+            "categories": {
+              "read": []
+            },
+            "level": null,
+            "warnings": []
+          }
+        }
+      },
+      "tools_known": null,
+      "transport": null,
+      "url": null
+    }
+  }
+}

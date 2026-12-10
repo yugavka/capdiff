@@ -1,0 +1,110 @@
+{
+  "generator": null,
+  "lock_sha256": null,
+  "lockfile_version": null,
+  "schema": null,
+  "servers": {
+    "billing": {
+      "config_sha256": null,
+      "pinned": null,
+      "source": null,
+      "tools": {
+        "get_invoice": {
+          "annotations": null,
+          "description": null,
+          "input_schema": null,
+          "output_schema": null,
+          "sha256": null
+        },
+        "refund_payment": {
+          "annotations": null,
+          "description": null,
+          "input_schema": null,
+          "output_schema": null,
+          "sha256": null
+        }
+      },
+      "tools_known": null
+    },
+    "filesystem": {
+      "config_sha256": null,
+      "pinned": null,
+      "source": null,
+      "tools": {
+        "list_directory": {
+          "annotations": null,
+          "description": null,
+          "input_schema": null,
+          "output_schema": null,
+          "sha256": null
+        },
+        "read_file": {
+          "annotations": null,
+          "description": null,
+          "input_schema": null,
+          "output_schema": null,
+          "sha256": null
+        }
+      },
+      "tools_known": null
+    },
+    "github": {
+      "config_sha256": null,
+      "pinned": null,
+      "source": null,
+      "tools": {
+        "add_comment": {
+          "annotations": null,
+          "description": null,
+          "input_schema": null,
+          "output_schema": null,
+          "sha256": null
+        },
+        "create_issue": {
+          "annotations": null,
+          "description": null,
+          "input_schema": null,
+          "output_schema": null,
+          "sha256": null
+        },
+        "delete_repository": {
+          "annotations": null,
+          "description": null,
+          "input_schema": null,
+          "output_schema": null,
+          "sha256": null
+        },
+        "search_issues": {
+          "annotations": null,
+          "description": null,
+          "input_schema": null,
+          "output_schema": null,
+          "sha256": null
+        }
+      },
+      "tools_known": null
+    },
+    "support-db": {
+      "config_sha256": null,
+      "pinned": null,
+      "source": null,
+      "tools": {
+        "execute_sql": {
+          "annotations": null,
+          "description": null,
+          "input_schema": null,
+          "output_schema": null,
+          "sha256": null
+        },
+        "lookup_customer": {
+          "annotations": null,
+          "description": null,
+          "input_schema": null,
+          "output_schema": null,
+          "sha256": null
+        }
+      },
+      "tools_known": null
+    }
+  }
+}

@@ -22,3 +22,13 @@ def _known_finding_kinds(monkeypatch):
         orig(self)
 
     monkeypatch.setattr(diff.Finding, "__post_init__", check)
+
+
+def pytest_addoption(parser):
+    parser.addoption("--update-golden", action="store_true",
+                     help="rewrite tests/golden/*.json from the current output (contract change)")
+
+
+@pytest.fixture
+def update_golden(request):
+    return request.config.getoption("--update-golden")

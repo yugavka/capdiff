@@ -37,11 +37,14 @@ def _verdict(active, fail_on):
 # diff reports
 
 
+DIFF_SCHEMA = "capdiff/diff@1"  # diff, check and lock --verify JSON (docs/STABILITY.md)
+
+
 def diff_json(active, accepted, fail_on, old_src, new_src) -> str:
     status, reason = _verdict(active, fail_on)
     widening = [f for f in active if f.widening]
     return json.dumps({
-        "tool": "capdiff", "version": __version__,
+        "schema": DIFF_SCHEMA, "tool": "capdiff", "version": __version__,
         "old": old_src, "new": new_src,
         "result": status, "reason": reason, "fail_on": fail_on,
         "summary": summarize(active),

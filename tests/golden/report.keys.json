@@ -1,0 +1,30 @@
+{
+  "accepted": [],
+  "baseline_sha256": null,
+  "fail_on": null,
+  "findings": [
+    {
+      "confidence": null,
+      "confidence_note": null,
+      "id": null,
+      "kind": null,
+      "message": null,
+      "new": null,
+      "old": null,
+      "path": null,
+      "server": null,
+      "severity": null,
+      "tool": null,
+      "widening": null
+    }
+  ],
+  "product": null,
+  "reason": null,
+  "release": null,
+  "result": null,
+  "schema": null,
+  "snapshot_sha256": null,
+  "tool": null,
+  "toxic_flow": null,
+  "version": null
+}
