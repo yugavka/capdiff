@@ -27,6 +27,15 @@
   (Invariant Labs, MCPTox, Damn Vulnerable MCP Server verbatim; Trail of Bits and
   CyberArk paraphrased), assembled into cases by us and never tuned on (split
   `published`). `bench/run.py --only PREFIX`.
+- Release feed (`feed/`): watches the 55 public MCP servers of the research
+  scan on npm and PyPI, harvests `tools/list` of each new version, diffs it
+  with capdiff and lists widening releases (medium or higher) on a generated
+  page with RSS and JSON. Hand review in `feed/reviews.toml`. Manual workflow
+  `release-feed.yml`; not scheduled or published yet.
+- Research: MCP release scan recomputed on main 6c33976. capdiff flags 33 of
+  234 releases; after hand review 28 widen (5 only add usage guidance to
+  descriptions), 4 high or critical (new: ExecuteAutomation Playwright
+  1.0.11, HTTP tools gain `token` and `headers`).
 - `capdiff lock`: pins a SHA-256 of every tool's description, input/output
   schema and annotations, and of each server's launch config. `--verify`
   (with `--live` to ask the servers right now) flags a description changed

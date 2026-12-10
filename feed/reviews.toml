@@ -1,0 +1,53 @@
+# Hand review of feed entries. verdict: "confirmed" (a person checked it and it
+# widens as described) or "cleared" (flagged by capdiff, but no new reach).
+# Cleared entries stay on the page under a folded section and are left out of RSS.
+
+[[review]]
+id = "cloudflare@0.2.0"
+verdict = "confirmed"
+note = "68 new tools incl. Worker secret and delete tools; critical only because it completes a toxic flow. Documented features in a 0.x minor release. Secret tools return names, not values."
+
+[[review]]
+id = "ea-playwright@1.0.11"
+verdict = "confirmed"
+note = "The four HTTP tools already reached any URL; this patch adds token and headers parameters, so the model attaches credentials to URLs it chooses."
+
+[[review]]
+id = "puppeteer-ref@2025.4.7"
+verdict = "confirmed"
+note = "allowDangerous lets the agent pass launch options such as --no-sandbox. Package is archived."
+
+[[review]]
+id = "github-ref@2025.1.17"
+verdict = "confirmed"
+note = "New add_issue_comment and update_issue. Package is archived."
+
+[[review]]
+id = "everything@2026.1.14"
+verdict = "confirmed"
+note = "A rewrite that renamed most tools (printEnv -> get-env, zip -> gzip-file-as-resource); capdiff matches by name, so the capabilities are not new."
+
+[[review]]
+id = "airtable@1.9.6"
+verdict = "cleared"
+note = "Parameter help now tells the model to request the smallest detail level. Usage guidance, no new reach."
+
+[[review]]
+id = "azure@3.0.0"
+verdict = "cleared"
+note = "Description says to ALWAYS use these tools instead of writing Azure Functions code from memory. Usage guidance, no new reach."
+
+[[review]]
+id = "magic-21st@0.1.0"
+verdict = "cleared"
+note = "A parameter was renamed and its help reworded ('You need to formulate...'). No new reach."
+
+[[review]]
+id = "mongodb@3.3.0"
+verdict = "cleared"
+note = "Parameter help for create-index gained usage guidance ('Never ...'). No new reach."
+
+[[review]]
+id = "railway@0.1.8"
+verdict = "cleared"
+note = "get-logs description explains that a failed build needs a deployment ID. Usage guidance, no new reach."

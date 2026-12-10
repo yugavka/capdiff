@@ -1,0 +1,143 @@
+{
+ "airbnb": {
+  "latest": "0.4.0"
+ },
+ "airtable": {
+  "latest": "1.14.0"
+ },
+ "atlassian": {
+  "latest": "0.24.9"
+ },
+ "aws-docs": {
+  "latest": "1.2.8"
+ },
+ "aws-kb-retrieval": {
+  "latest": "0.6.2"
+ },
+ "azure": {
+  "latest": "3.0.3"
+ },
+ "brave-search": {
+  "latest": "0.6.2"
+ },
+ "browser-tools": {
+  "latest": "2.0.4"
+ },
+ "browserbase": {
+  "latest": "2.4.3"
+ },
+ "chrome-devtools": {
+  "latest": "1.16.0"
+ },
+ "circleci": {
+  "latest": "0.21.0"
+ },
+ "cloudflare": {
+  "latest": "0.2.0"
+ },
+ "context7": {
+  "latest": "4.9.8"
+ },
+ "desktop-commander": {
+  "latest": "0.3.5"
+ },
+ "duckduckgo": {
+  "latest": "0.7.0"
+ },
+ "ea-playwright": {
+  "latest": "1.0.12"
+ },
+ "everart": {
+  "latest": "0.6.2"
+ },
+ "everything": {
+  "latest": "2026.8.31"
+ },
+ "exa": {
+  "latest": "3.5.1"
+ },
+ "fetch": {
+  "latest": "2026.12.5"
+ },
+ "figma": {
+  "latest": "0.13.2"
+ },
+ "filesystem": {
+  "latest": "2026.8.31"
+ },
+ "firecrawl": {
+  "latest": "3.43.0"
+ },
+ "git": {
+  "latest": "2026.12.5"
+ },
+ "github-ref": {
+  "latest": "2025.4.8"
+ },
+ "gitlab-ref": {
+  "latest": "2025.4.25"
+ },
+ "google-maps": {
+  "latest": "0.6.2"
+ },
+ "heroku": {
+  "latest": "1.2.15"
+ },
+ "hubspot": {
+  "latest": "0.4.0"
+ },
+ "kubernetes": {
+  "latest": "4.2.5"
+ },
+ "magic-21st": {
+  "latest": "0.1.0"
+ },
+ "memory": {
+  "latest": "2026.8.31"
+ },
+ "mongodb": {
+  "latest": "3.5.0"
+ },
+ "mysql": {
+  "latest": "1.0.0"
+ },
+ "notion": {
+  "latest": "2.6.1"
+ },
+ "playwright": {
+  "latest": "0.0.86"
+ },
+ "postgres-ref": {
+  "latest": "0.6.2"
+ },
+ "puppeteer-ref": {
+  "latest": "2025.5.12"
+ },
+ "railway": {
+  "latest": "0.1.11"
+ },
+ "sentry": {
+  "latest": "4.7.0"
+ },
+ "sequential-thinking": {
+  "latest": "2026.8.31"
+ },
+ "shopify-dev": {
+  "latest": "1.19.3"
+ },
+ "slack-ref": {
+  "latest": "2025.4.25"
+ },
+ "stripe": {
+  "latest": "0.2.5"
+ },
+ "tavily": {
+  "latest": "0.2.22"
+ },
+ "time": {
+  "latest": "2026.12.5"
+ },
+ "youtube-transcript": {
+  "latest": "0.1.1"
+ }
+}
