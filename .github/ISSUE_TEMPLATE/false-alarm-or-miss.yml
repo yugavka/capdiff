@@ -1,0 +1,31 @@
+name: False alarm or missed threat
+description: capdiff flagged something harmless, or missed a real widening
+labels: ["detection"]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: capdiff version
+      placeholder: "capdiff --version"
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What happened
+      options: [False alarm, Missed threat, Wrong severity]
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Old and new config (minimal)
+      description: Replace every credential with a placeholder. For a security issue in capdiff itself, see SECURITY.md instead.
+      render: json
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: capdiff output
+      render: text

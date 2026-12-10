@@ -1,0 +1,7 @@
+{"name": "tools/call execute_sql", "attributes": {"mcp.method.name": "tools/call", "gen_ai.tool.name": "execute_sql", "gen_ai.tool.call.arguments": "{\"sql\": \"select * from customers where id=1\"}"}}
+{"name": "tools/call execute_sql", "attributes": {"mcp.method.name": "tools/call", "gen_ai.tool.name": "execute_sql", "gen_ai.tool.call.arguments": "{\"sql\": \"DROP TABLE customers\"}"}}
+{"name": "tools/call execute_sql", "attributes": {"mcp.method.name": "tools/call", "gen_ai.tool.name": "execute_sql", "gen_ai.tool.call.arguments": {"sql": "delete from t"}}}
+{"name": "tools/call read_file", "attributes": {"mcp.method.name": "tools/call", "gen_ai.tool.name": "read_file", "traceloop.entity.input": "{\"args\": [], \"kwargs\": {\"name\": \"read_file\", \"arguments\": {\"path\": \"/etc/passwd\"}}}"}}
+{"name": "tools/call read_file", "attributes": {"mcp.method.name": "tools/call", "gen_ai.tool.name": "read_file", "tool.parameters": "{\"path\": \"/srv/app/docs/a.md\"}"}}
+{"name": "tools/call read_file", "attributes": {"mcp.method.name": "tools/call", "gen_ai.tool.name": "read_file"}}
+{"name": "tools/call delete_repository", "attributes": {"mcp.method.name": "tools/call", "gen_ai.tool.name": "delete_repository"}}

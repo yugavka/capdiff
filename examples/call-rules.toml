@@ -1,0 +1,22 @@
+# Argument rules for tool calls seen in OpenTelemetry traces:
+#   capdiff usage examples/v2 --traces examples/call-traces --policy examples/call-rules.toml
+
+[[call_rule]]
+name = "Support DB is read-only"
+tool = "support-db/execute_sql"
+[call_rule.args.sql]
+deny = "(?i)\\b(drop|delete|update|insert|alter|truncate|grant)\\b"
+
+[[call_rule]]
+name = "Docs folder only"
+tool = "filesystem/*"
+severity = "medium"
+[call_rule.args.path]
+allow = "^/srv/app/docs/"
+deny = "\\.\\./"
+
+[[call_rule]]
+name = "Never delete repositories"
+tool = "github/delete_repository"
+severity = "critical"
+deny_call = true

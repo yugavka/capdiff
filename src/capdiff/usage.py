@@ -159,8 +159,45 @@ def tool_calls(spans: list[dict]) -> list[dict]:
             continue
         calls.append({"tool": str(tool), "server_hint": hint,
                       "address": a.get("server.address"), "error": sp["error"],
-                      "service": (sp.get("resource") or {}).get("service.name")})
+                      "service": (sp.get("resource") or {}).get("service.name"),
+                      "arguments": _arguments(a), "start": sp.get("start")})
     return calls
+
+
+ARG_KEYS = ("gen_ai.tool.call.arguments",   # OpenTelemetry GenAI semconv (opt-in)
+            "tool.parameters",              # OpenInference
+            "traceloop.entity.input",       # OpenLLMetry
+            "tool_input",                   # Claude Code tool_result events (OTEL_LOG_TOOL_DETAILS=1)
+            "input.value")
+
+
+def _arguments(attrs: dict):
+    """Tool call arguments as a dict, or None when the span did not record them."""
+    for key in ARG_KEYS:
+        v = attrs.get(key)
+        if v is None:
+            continue
+        if isinstance(v, str):
+            try:
+                v = json.loads(v)
+            except ValueError:
+                continue
+        if isinstance(v, dict):
+            return _unwrap(v)
+    return None
+
+
+_WRAPPER_KEYS = {"name", "args", "_meta", "kwargs", "arguments", "method", "params"}
+
+
+def _unwrap(v: dict, depth: int = 0) -> dict:
+    """Strip wrappers such as ``{"name": .., "arguments": {..}}`` (tools/call params) or
+    ``{"args": [], "kwargs": {..}}`` (OpenLLMetry) down to the tool's own arguments."""
+    if depth < 4 and set(v) <= _WRAPPER_KEYS:
+        for inner in ("params", "arguments", "kwargs"):
+            if isinstance(v.get(inner), dict):
+                return _unwrap(v[inner], depth + 1)
+    return v
 
 
 # ---------------------------------------------------------------------------
@@ -207,6 +244,7 @@ def analyze(inv: dict, calls: list[dict]) -> dict:
             u = unknown.setdefault(f"{srv}/{tool}", {"calls": 0, "server": srv})
             u["calls"] += 1
             continue
+        call["server"], call["resolved_tool"] = srv, tool
         rec = used.setdefault((srv, tool), {"calls": 0, "errors": 0})
         rec["calls"] += 1
         rec["errors"] += int(bool(call["error"]))
@@ -298,6 +336,7 @@ def render_text(res: dict, trace_src: list[str]) -> str:
         deny = [d for r in res["recommendations"].values() for d in r["claude_deny"]]
         out += ["", "Suggested Claude Code .claude/settings.json:",
                 "  " + json.dumps({"permissions": {"deny": sorted(deny)}})]
+    out += _call_lines(res)
     out += ["", "Note: unused in this trace window does not prove a tool is never needed; "
                 "review before removing."]
     return "\n".join(out) + "\n"
@@ -319,6 +358,18 @@ def render_markdown(res: dict, trace_src: list[str]) -> str:
         out += ["### Called but not in the inventory", ""]
         out += [f"- `{u['tool']}`: {u['calls']} call(s)" for u in res["not_in_inventory"]]
         out.append("")
+    if res.get("call_violations") is not None:
+        out += ["### Tool calls against argument rules", ""]
+        st = res.get("call_stats") or {}
+        out.append(f"{st.get('checked', 0)} call(s) checked, {st.get('unchecked', 0)} without recorded arguments.")
+        out.append("")
+        if res["call_violations"]:
+            out += ["| Severity | Server | Tool | Violation |", "|---|---|---|---|"]
+            for v in res["call_violations"]:
+                out.append(f"| {v['severity']} | `{v['server']}` | `{v['tool']}` | {v['message']} |")
+        else:
+            out.append("No call broke a rule.")
+        out.append("")
     if res["recommendations"]:
         deny = sorted(d for r in res["recommendations"].values() for d in r["claude_deny"])
         out += ["### Suggested least-privilege config", "", "Codex `config.toml`:", "", "```toml"]
@@ -329,6 +380,23 @@ def render_markdown(res: dict, trace_src: list[str]) -> str:
         out += ["```", "", "Claude Code `.claude/settings.json`:", "", "```json",
                 json.dumps({"permissions": {"deny": deny}}, indent=2), "```", ""]
     return "\n".join(out) + "\n"
+
+
+def _call_lines(res: dict) -> list[str]:
+    if res.get("call_violations") is None:
+        return []
+    st = res.get("call_stats") or {}
+    out = ["", f"Argument rules ([[call_rule]]): {st.get('checked', 0)} call(s) checked, "
+               f"{st.get('unchecked', 0)} without recorded arguments."]
+    if not st.get("checked") and st.get("unchecked"):
+        out.append("  Arguments are not in the traces: enable gen_ai.tool.call.arguments "
+                   "(OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT or your SDK's equivalent).")
+    for v in res["call_violations"]:
+        out.append(f"  [{v['severity'].upper():8}] {v['server']}: {v['message']}")
+        out.append(f"             id: {v['id']}")
+    if not res["call_violations"]:
+        out.append("  No call broke a rule.")
+    return out
 
 
 def gate(res: dict, level: str | None) -> bool:
