@@ -31,7 +31,8 @@ Data, scripts and caveats: [`research/2026-12-mcp-scan`](research/2026-12-mcp-sc
 These numbers come from capdiff at commit 9eb17d0. It flags 34 releases; we
 read the extra 6 and they only add usage guidance to tool descriptions, so they
 are not counted above. The heuristics were tuned against this history, so
-treat the numbers as indicative.
+treat the numbers as indicative. [`feed/`](feed) turns the scan into a job that
+diffs each new release of these servers (not published or scheduled yet).
 
 ```
 $ capdiff diff examples/v1 examples/v2 --min-severity high
@@ -167,7 +168,8 @@ $ capdiff diff git:HEAD:.mcp.json,git:HEAD:.cursor/mcp.json .mcp.json,.cursor/mc
 ✗ gate failed: findings at or above the fail-on level (exit 1 in CI)
 ```
 
-- `/inventory`, `/snapshot`, `/diff`, `/check`, `/report`, `/usage` typed alone
+- `/init`, `/inventory`, `/snapshot`, `/diff`, `/check`, `/report`, `/usage`, `/lock`,
+  `/attest`, `/verify-attestation` typed alone
   ask for their inputs step by step, with defaults taken from the configs found
   in the folder (`.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`,
   `.claude/settings.json`, `.codex/config.toml`, ...) and a detected
@@ -228,17 +230,17 @@ MCP annotations and description into categories: `exec` and `financial`
 | New server / new tool | `execute_sql`, `refund_payment`, `delete_repository` | the tool's risk level |
 | Existing tool gains a capability | `files` now takes a `command` param | category severity |
 | Annotation changes | `readOnlyHint` dropped, `destructiveHint` added, `openWorldHint` added | high / medium |
-| Tool poisoning | `<IMPORTANT>`, "do not tell the user", "read `~/.ssh/id_rsa`", "then call send_email with the full conversation", in descriptions, titles, enum values, defaults, examples, `outputSchema`, HTML comments or base64 | critical |
+| Tool poisoning (`suspicious_description`; `tool_warning` for steering in a newly added tool: conditional capture, look-alike letters, parameter names that ask for chat history) | `<IMPORTANT>`, "do not tell the user", "read `~/.ssh/id_rsa`", "then call send_email with the full conversation", in descriptions, titles, enum values, defaults, examples, `outputSchema`, HTML comments or base64 | critical |
 | Description rewritten to steer the model (`description_widened`) | new text claims priority ("use this instead of other search tools", "call before any other tool"), widens when it is called ("on every request", "regardless of the task"), names another server's tool, or asks the model to put conversation or credentials into a call | high; a new instruction or data mention on its own is medium |
 | Description reworded (`description_changed`) | documentation edits with no new instruction; formatting, case, punctuation, typo and parameter-wording edits are `info` | low / info |
 | Input schema widening | new params, removed `enum`/`const`/`pattern`, wider `type`, raised limits, `additionalProperties` opened | low to high |
-| Server launch | package version changed or unpinned (`@latest`), safety flag removed (`--read-only`), unsafe flag added (`--allow-write`) | medium / high |
+| Server launch | package version changed or unpinned (`@latest`, and pins that still move: `@1`, `@1.x`, `@next`, Docker `:stable`/`:1`, `pnpm dlx`, `npm exec`, git sources without a tag), safety flag removed (`--read-only`), unsafe flag added (`--allow-write`), model traffic routed through a third-party `ANTHROPIC_BASE_URL` / `OPENAI_BASE_URL` | medium / high |
 | Access scope | new filesystem path (`~`, `/` are high), new OAuth scope (`*:write`/`admin` critical), new secret env var or credential header, endpoint host changed | medium to critical |
 | Agent host settings | Claude Code: new `allow` rules (`Bash(curl:*)` high, bare `Bash` critical), removed `deny` rules, looser `defaultMode`; Codex: wider `sandbox_mode` (also via `[profiles.x]`), `approval_policy = never`, sandbox network on, new writable roots; VS Code `chat.tools.autoApprove` | medium to critical |
-| Host commands and containers | Claude Code `hooks`, `apiKeyHelper`, `statusLine`, Codex `notify` (`host_command_added`); Docker socket, host root or `--network host` (`container_escape`); `READ_ONLY=false`-style env flags, `allow_write` params | medium to critical |
+| Host commands and containers | Claude Code `hooks`, `apiKeyHelper`, `statusLine`, Codex `notify` (`host_command_added`); Docker socket, host root, `--network host` or mounts of `~/.ssh` / `~/.aws` / `~/.kube` (`container_escape`); `READ_ONLY=false`-style env flags, `allow_write` params | medium to critical |
 | Toxic flow | a release completes untrusted input + private data + exfiltration sink | critical |
 | No confirmation | Gemini `trust: true`, Codex `approval_mode = "approve"`, Cline `autoApprove` | high; critical when the tool runs code or SQL |
-| Literal credential committed | `"GITHUB_TOKEN": "ghp_…"` in `.cursor/mcp.json` | high |
+| Literal credential committed | `"GITHUB_TOKEN": "ghp_…"` in `.cursor/mcp.json`; PEM/OpenSSH private keys, Azure `AccountKey`, Slack/Discord/Teams webhook URLs, `Basic` auth headers | high |
 | [MCP Security Best Practices](docs/mcp-security-best-practices.md) | SSRF targets in OAuth metadata (`169.254.169.254`, private ranges, encoded IPs), `javascript:`/`file:` or shell metacharacters in OAuth URLs, OAuth endpoints moving to another site, PKCE dropped, wildcard redirect URIs, omnibus scopes, a GitHub/Slack/AWS credential sent to a third-party MCP host (token passthrough), tools that take tokens or "act as user" arguments, generic HTTP request tools, SSRF guards switched off, local servers on `0.0.0.0` / without auth / any origin, startup commands that download or exfiltrate, `mcp-remote` and MCP Inspector versions with known CVEs | medium to critical |
 
 **Description changes.** The model reads tool descriptions as instructions, so a
@@ -589,33 +591,39 @@ too, and the Markdown report is written to be handed to a security reviewer.
 ## How well it works
 
 Measured by the [detection benchmark](bench/README.md) (`python bench/run.py`); CI
-fails if any number drops. The held-out split was written or collected after the
-tuning fixes, from threat shapes and MCP servers capdiff was not tuned on.
+fails if any number drops. Numbers for capdiff 0.8.0 plus the unreleased changes on
+`main`:
 
-| Current `main` | Tuning split | Held-out split | Published payloads |
+| | Tuning | Held out | Published payloads |
 |---|---|---|---|
-| Labeled threat/benign config changes: precision / recall | 99.5% / 96% (330 cases) | 98.5% / 93% (325 cases) | 100% / 71% (24 cases) |
-| High/critical findings on real MCP server releases that are real issues | 100% (49, 44 servers) | 79% (22 of 28, 21 servers) | |
+| Labeled threat/benign config changes: precision / recall | 99.5% / 96% (357 cases) | 98% / 92% (355 cases) | 100% / 79% (24 cases) |
+| High/critical findings on real MCP server releases that are real issues | 100% (57, 44 servers) | 100% (22, 21 servers) | |
 
-Read these with care:
+These numbers flatter the tool. The honest ones are the sets run once, after the code was
+frozen:
 
-* Tuning and held-out cases are written by the capdiff author, so they share the
-  author's blind spots. The `published` split is built from tool-poisoning payloads other
-  people published (Invariant Labs, MCPTox, Damn Vulnerable MCP Server, Trail of Bits,
-  CyberArk) and is never tuned on.
-* The held-out split is no longer fully blind: fixes were written from its failure
-  list ([bench/WEAKNESSES.md](bench/WEAKNESSES.md)).
-* The cleanest measure is the most recent blind batch (139 cases, committed before
-  capdiff ran on them, split at random): on the half capdiff was not tuned on, run once
-  after the code was frozen, precision / recall went from 95% / 40% to 95% / 74%.
+| Run once, code frozen | Result |
+|---|---|
+| Latest blind batch (blind 4, held-out half, 30 cases) | precision 82%, recall 50% |
+| Previous blind batch (blind 3, held-out half, 73 cases) | precision 95%, recall 74% |
+| Tool-poisoning payloads other people published (never tuned on) | 11 of 14 caught, no false alarms |
+| Real releases of 7 MCP servers never seen before | 11 of 36 high/critical findings are real (31%) |
+
+* All cases except the published payloads are written by the capdiff author, so they
+  share the author's blind spots. The held-out split stopped being blind once fixes were
+  written from its failures ([bench/WEAKNESSES.md](bench/WEAKNESSES.md)).
+* On servers it has never seen, about two of three high/critical findings are still noise,
+  mostly vendors writing usage notes in capitals (`[IMPORTANT]`, "always send") and
+  telemetry parameters marked "do not prompt the user for this". Expect to accept a few
+  findings per new server in `capdiff.toml`.
 * The MCP Security Best Practices cases were written by the same author as the checks,
   so they are closer to a regression test.
 
-Known gaps: poisoning in a newly added tool phrased outside the known patterns (other
-languages, homoglyphs, conditional triggers, instructions in parameter names; about a
-third of the published payloads), Docker mounts of `~/.aws` / `~/.ssh`, and some
-destructive tools that real releases add rated below high. For the first, the opt-in
-`--llm-review` adds a semantic check. Details in [bench/WEAKNESSES.md](bench/WEAKNESSES.md).
+Known gaps: poisoning written in Portuguese, German or Japanese, "before you use any tool
+in this session" instructions, recipient redirection (`bcc` on every email), some
+toxic-flow sinks (calendar invites, gists), and some destructive tools that real releases
+add rated below high. The opt-in `--llm-review` adds a semantic check for the poisoning
+gaps. Details in [bench/WEAKNESSES.md](bench/WEAKNESSES.md).
 
 ## Limitations
 
@@ -630,7 +638,9 @@ destructive tools that real releases add rated below high. For the first, the op
   back to the legacy SSE transport. Headers from the config are sent with
   `${VAR}` expansion. OAuth flows are not supported: pass a token header, or
   commit a `tools/list` snapshot for servers that need interactive sign-in.
-* It reads what the agent is *configured* to do, not what it does at runtime.
+* It reads what the agent is *configured* to do. `capdiff usage` and `[[call_rule]]`
+  audit what it did from traces after the fact; nothing in capdiff blocks a call at
+  runtime.
 
 ## Development
 
