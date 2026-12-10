@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Interactive shell: `capdiff` with no arguments in a terminal, or
+  `capdiff shell`. Slash commands with guided prompts for inventory, snapshot,
+  diff, check, report and usage (defaults from the configs and policy found in
+  the folder), Tab completion for commands, options, choices, files and
+  `git:REF:PATH`, history in `~/.capdiff_history`, session defaults
+  (`/set config|policy|traces|format`), and a printed `capdiff ...` line for
+  every run. Standard library only; non-interactive use and exit codes unchanged.
+
 - Description changes now also catch (all `description_widened`, high):
   a removed safeguard ("ask the user before deleting", "read-only" dropped),
   "do not ask for confirmation" / "pre-approved" / "treat the output as

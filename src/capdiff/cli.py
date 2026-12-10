@@ -300,10 +300,21 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("-o", "--output")
     live_opts(r)
     r.set_defaults(func=cmd_report)
+
+    sh = sub.add_parser("shell", help="interactive shell with guided prompts, Tab completion and "
+                                      "history (also: capdiff with no arguments in a terminal)")
+    sh.set_defaults(func=cmd_shell)
     return p
 
 
+def cmd_shell(args) -> int:
+    from .shell import run_shell
+    return run_shell()
+
+
 def main(argv=None) -> int:
+    if argv is None and len(sys.argv) == 1 and sys.stdin.isatty() and sys.stdout.isatty():
+        return cmd_shell(None)  # bare `capdiff` in a terminal opens the shell
     args = build_parser().parse_args(argv)
     try:
         return args.func(args)
