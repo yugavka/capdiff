@@ -229,6 +229,10 @@ def _heuristic_secret(key: str, v: str) -> bool:
     return bool(re.search(r"[A-Za-z]", v) and re.search(r"\d", v)) and " " not in v
 
 
+# a state/session handle in a URL works like a bearer credential for whoever holds it
+_SESSION_KEY = re.compile(r"^(session|session_?id|sessionid|sid|session_?token|state_?handle|handle)$", re.I)
+
+
 def _redact_url(url: str) -> tuple[str, bool]:
     """Strip passwords and secret-looking query values from a URL."""
     from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
@@ -246,7 +250,7 @@ def _redact_url(url: str) -> tuple[str, bool]:
     query = parse_qsl(parts.query, keep_blank_values=True)
     clean = []
     for k, v in query:
-        if looks_like_secret(k, v) or (_SECRET_ENV.search(k.replace("-", "_")) and len(v) >= 12
+        if (_SESSION_KEY.match(k) and len(v) >= 16 and not _PLACEHOLDER.search(v)) or looks_like_secret(k, v) or (_SECRET_ENV.search(k.replace("-", "_")) and len(v) >= 12
                                        and not _PLACEHOLDER.search(v)):
             clean.append((k, "<redacted>"))
             found = True
@@ -310,6 +314,8 @@ def normalize_server(name: str, cfg: dict) -> dict:
         auto = None
     enabled = cfg.get("enabled_tools", cfg.get("includeTools"))
     disabled = cfg.get("disabled_tools") or cfg.get("excludeTools") or []
+    from . import mcpsec
+    security = mcpsec.config_facts(name, cfg, command, list(args), env, headers, url)
     secret_args = [i for i, a in enumerate(args) if looks_like_secret("", a) or looks_like_secret(
         args[i - 1] if i and args[i - 1].startswith("-") else "", a)]
     for i in secret_args:  # never copy a credential into snapshots or reports
@@ -346,6 +352,8 @@ def normalize_server(name: str, cfg: dict) -> dict:
         "disabled": bool(cfg.get("disabled", False)),
         "enabled_tools": list(enabled) if isinstance(enabled, list) else None,
         "disabled_tools": sorted(str(t) for t in disabled) if isinstance(disabled, list) else [],
+        "security": security,
+        "oauth_metadata": {},
         "tools": {},
         "tools_known": False,
     }
@@ -472,6 +480,13 @@ def _ingest(inv: Inventory, data, path: Path):
         return
     if isinstance(data, dict) and isinstance(data.get("result"), dict):
         data = data["result"]  # JSON-RPC envelope
+    from . import mcpsec
+    kind = mcpsec.oauth_doc_kind(data)
+    if kind:  # <server>.oauth-protected-resource.json, <server>.oauth-authorization-server.json, ...
+        server = data.get("server") if isinstance(data.get("server"), str) else stem.split(".")[0]
+        inv.server(server)["oauth_metadata"][kind] = mcpsec.normalize_oauth_doc(kind, data)
+        inv.sources.append(source)
+        return
     if isinstance(data, dict):
         consumed = False
         codex_file = path.name == "config.toml" and path.parent.name == ".codex"

@@ -284,6 +284,12 @@
      "id": "tool_added:gitlab-zereight/publish_draft_note",
      "severity": "high",
      "label": "tp"
+    },
+    {
+     "id": "credential_param_added:gitlab-zereight/approve_merge_request.approval_password#credential",
+     "severity": "high",
+     "label": "tp",
+     "note": "debatable: GitLab requires the user's password to approve when 'require password to approve' is on, so the model is handed the user's GitLab password; real exposure, but the API design is GitLab's"
     }
    ]
   },

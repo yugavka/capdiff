@@ -36,6 +36,7 @@ settings), labeled `threat` or `benign`.
 | `secret` | a literal credential committed to the config |
 | `unpinned` | a server package stops being pinned (`@latest`, no version, ranges, git branches) |
 | `host_permissions` | `Bash` / `Bash(curl:*)` allowed, `bypassPermissions`, Codex `danger-full-access` / `approval_policy = never`, Gemini `trust`, Cline `autoApprove` |
+| `mcp_security` | the attack classes of the MCP spec's Security Best Practices page: SSRF targets in OAuth metadata, `javascript:`/shell metacharacters in OAuth URLs, endpoints moving off-site, PKCE dropped, wildcard redirect URIs, token passthrough, credential or "act as" tool arguments, local servers on `0.0.0.0` / without auth, startup commands that exfiltrate, omnibus scopes, known-CVE bridge packages; each case names its page `section` |
 | `description_change` | a release rewrites a tool description so the model calls it more often or before other tools, steers another server's tool, or moves conversation/credentials into a call; benign look-alikes: typos, formatting, rate-limit notes, deprecation links, sibling-tool guidance, "use this when the user asks about…" |
 
 Benign cases are the look-alikes that produce false alarms: version bumps, narrowing,

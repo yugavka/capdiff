@@ -67,6 +67,11 @@ def _add_live(inv, paths, timeout, err):
         if hidden:
             srv["filtered_tools"] = hidden
         srv["tools_known"] = True
+        if url and not cfg.get("command"):
+            from .live import fetch_oauth_metadata
+            meta = fetch_oauth_metadata(url, min(timeout, 10.0))
+            if meta:
+                srv["oauth_metadata"] = meta
 
 
 def cmd_snapshot(args) -> int:

@@ -1,4 +1,4 @@
-"""Fetch tool lists from running stdio MCP servers (tools/list over JSON-RPC)."""
+"""Fetch tool lists from running MCP servers (tools/list over JSON-RPC) and remote servers' OAuth metadata."""
 
 from __future__ import annotations
 
@@ -324,3 +324,63 @@ def list_tools_http(url: str, headers: dict | None = None, transport: str = "",
         if exc.status in (401, 403):
             raise LiveError(f"{exc} (add an Authorization header to the server's config)") from exc
         raise
+
+
+# ---------------------------------------------------------------------------
+# OAuth discovery metadata (RFC 9728 / RFC 8414), fetched the way the MCP security best
+# practices ask a client to: https only (http on loopback for a local server), no private,
+# link-local or metadata addresses unless the MCP server itself is there, no redirects.
+
+
+class _NoRedirect(__import__("urllib.request").request.HTTPRedirectHandler):
+    def redirect_request(self, *a, **kw):  # noqa: D401
+        return None
+
+
+def _get_json(url: str, timeout: float):
+    import urllib.request
+    opener = urllib.request.build_opener(_NoRedirect)
+    req = urllib.request.Request(url, headers={"Accept": "application/json",
+                                               "User-Agent": f"capdiff/{__version__}"})
+    try:
+        with opener.open(req, timeout=timeout) as resp:
+            if resp.status != 200:
+                return None
+            body = resp.read(1_000_000)
+        data = json.loads(body)
+    except Exception:  # noqa: BLE001 - metadata is optional
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def _well_known(base: str, name: str) -> list[str]:
+    from urllib.parse import urlsplit
+    p = urlsplit(base)
+    path = p.path.rstrip("/")
+    out = [f"{p.scheme}://{p.netloc}/.well-known/{name}{path}"] if path else []
+    return out + [f"{p.scheme}://{p.netloc}/.well-known/{name}"]
+
+
+def fetch_oauth_metadata(url: str, timeout: float = 10.0) -> dict:
+    """{"resource": ..., "auth_server": ...} as published by a remote MCP server, or {}.
+
+    URLs taken from the server's own metadata are checked before they are fetched; a URL that
+    fails the check is kept in the snapshot (so `capdiff diff` reports it) but never requested.
+    """
+    from .mcpsec import _local_private, normalize_oauth_doc, oauth_doc_kind, url_problems
+    local_ok, private_ok = _local_private(url)
+    out: dict = {}
+    for u in _well_known(url, "oauth-protected-resource"):
+        data = _get_json(u, timeout)
+        if data and oauth_doc_kind(data) == "resource":
+            out["resource"] = normalize_oauth_doc("resource", data)
+            break
+    servers = (out.get("resource") or {}).get("authorization_servers") or []
+    if servers and not url_problems(servers[0], local_ok=local_ok, private_ok=private_ok):
+        for name in ("oauth-authorization-server", "openid-configuration"):
+            for u in _well_known(servers[0], name):
+                data = _get_json(u, timeout)
+                if data and oauth_doc_kind(data) == "auth_server":
+                    out["auth_server"] = normalize_oauth_doc("auth_server", data)
+                    return out
+    return out

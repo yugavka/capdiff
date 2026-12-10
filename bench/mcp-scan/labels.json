@@ -228,6 +228,18 @@
      "id": "tool_added:ea-playwright/playwright_delete",
      "severity": "high",
      "label": "tp"
+    },
+    {
+     "id": "credential_param_added:ea-playwright/playwright_post.token#credential",
+     "severity": "high",
+     "label": "tp",
+     "note": "playwright_post asks the model for a bearer token as an argument and sends it to any URL: token passthrough through the model"
+    },
+    {
+     "id": "http_request_tool:ea-playwright/playwright_post#http_client",
+     "severity": "high",
+     "label": "tp",
+     "note": "generic POST to any URL with arbitrary headers: SSRF to local/internal services from the developer's machine"
     }
    ]
   },
