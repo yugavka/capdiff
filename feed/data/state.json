@@ -1,143 +1,214 @@
 {
  "airbnb": {
-  "latest": "0.4.0"
+  "latest": "0.4.0",
+  "checked": "2026-12-10T11:16:53Z"
  },
  "airtable": {
-  "latest": "1.14.0"
+  "latest": "1.14.0",
+  "checked": "2026-12-10T11:16:52Z"
  },
  "atlassian": {
-  "latest": "0.24.9"
+  "latest": "0.24.10",
+  "checked": "2026-12-10T11:17:01Z"
  },
  "aws-docs": {
-  "latest": "1.2.8"
+  "latest": "1.2.8",
+  "checked": "2026-12-10T11:17:01Z"
  },
  "aws-kb-retrieval": {
-  "latest": "0.6.2"
+  "latest": "0.6.2",
+  "checked": "2026-12-10T11:09:54Z"
  },
  "azure": {
-  "latest": "3.0.3"
+  "latest": "3.0.3",
+  "checked": "2026-12-10T11:16:54Z"
  },
  "brave-search": {
-  "latest": "0.6.2"
+  "latest": "0.6.2",
+  "checked": "2026-12-10T11:09:18Z"
  },
  "browser-tools": {
-  "latest": "2.0.4"
+  "latest": "2.0.4",
+  "checked": "2026-12-10T11:16:03Z"
  },
  "browserbase": {
-  "latest": "2.4.3"
+  "latest": "2.4.3",
+  "checked": "2026-12-10T11:16:02Z"
  },
  "chrome-devtools": {
-  "latest": "1.16.0"
+  "latest": "1.16.0",
+  "checked": "2026-12-10T11:16:54Z"
  },
  "circleci": {
-  "latest": "0.21.0"
+  "latest": "0.21.0",
+  "checked": "2026-12-10T11:16:35Z"
  },
  "cloudflare": {
-  "latest": "0.2.0"
+  "latest": "0.2.0",
+  "checked": "2026-12-10T11:16:55Z"
  },
  "context7": {
-  "latest": "4.9.8"
+  "latest": "4.9.8",
+  "checked": "2026-12-10T11:09:55Z"
  },
  "desktop-commander": {
-  "latest": "0.3.5"
+  "latest": "0.3.5",
+  "checked": "2026-12-10T11:16:03Z"
  },
  "duckduckgo": {
-  "latest": "0.7.0"
+  "latest": "0.7.0",
+  "checked": "2026-12-10T11:17:05Z"
  },
  "ea-playwright": {
-  "latest": "1.0.12"
+  "latest": "1.0.12",
+  "checked": "2026-12-10T11:16:04Z"
  },
  "everart": {
-  "latest": "0.6.2"
+  "latest": "0.6.2",
+  "checked": "2026-12-10T11:09:54Z"
  },
  "everything": {
-  "latest": "2026.8.31"
+  "latest": "2026.8.31",
+  "checked": "2026-12-10T11:09:17Z"
  },
  "exa": {
-  "latest": "3.5.1"
+  "latest": "3.5.1",
+  "checked": "2026-12-10T11:16:01Z"
  },
  "fetch": {
-  "latest": "2026.12.5"
+  "latest": "2026.12.5",
+  "checked": "2026-12-10T11:16:55Z"
  },
  "figma": {
-  "latest": "0.13.2"
+  "latest": "0.13.2",
+  "checked": "2026-12-10T11:16:03Z"
  },
  "filesystem": {
-  "latest": "2026.8.31"
+  "latest": "2026.8.31",
+  "checked": "2026-12-10T11:09:16Z"
  },
  "firecrawl": {
-  "latest": "3.43.0"
+  "latest": "3.43.0",
+  "checked": "2026-12-10T11:09:55Z"
  },
  "git": {
-  "latest": "2026.12.5"
+  "latest": "2026.12.5",
+  "checked": "2026-12-10T11:16:55Z"
  },
  "github-ref": {
-  "latest": "2025.4.8"
+  "latest": "2025.4.8",
+  "checked": "2026-12-10T11:09:17Z"
  },
  "gitlab-ref": {
-  "latest": "2025.4.25"
+  "latest": "2025.4.25",
+  "checked": "2026-12-10T11:09:18Z"
  },
  "google-maps": {
-  "latest": "0.6.2"
+  "latest": "0.6.2",
+  "checked": "2026-12-10T11:09:19Z"
  },
  "heroku": {
-  "latest": "1.2.15"
+  "latest": "1.2.15",
+  "checked": "2026-12-10T11:16:03Z"
  },
  "hubspot": {
-  "latest": "0.4.0"
+  "latest": "0.4.0",
+  "checked": "2026-12-10T11:16:03Z"
  },
  "kubernetes": {
-  "latest": "4.2.5"
+  "latest": "4.2.5",
+  "checked": "2026-12-10T11:16:02Z"
  },
  "magic-21st": {
-  "latest": "0.1.0"
+  "latest": "0.1.0",
+  "failed": [
+   "0.2.1",
+   "0.2.2",
+   "0.2.3"
+  ],
+  "checked": "2026-12-10T11:16:24Z"
  },
  "memory": {
-  "latest": "2026.8.31"
+  "latest": "2026.8.31",
+  "checked": "2026-12-10T11:09:17Z"
  },
  "mongodb": {
-  "latest": "3.5.0"
+  "latest": "3.5.0",
+  "checked": "2026-12-10T11:16:04Z"
  },
  "mysql": {
-  "latest": "1.0.0"
+  "latest": "1.0.0",
+  "failed": [
+   "2.0.7",
+   "2.0.8",
+   "2.0.9"
+  ],
+  "checked": "2026-12-10T11:16:35Z"
  },
  "notion": {
-  "latest": "2.6.1"
+  "latest": "2.6.1",
+  "checked": "2026-12-10T11:09:55Z"
  },
  "playwright": {
-  "latest": "0.0.86"
+  "latest": "0.0.86",
+  "checked": "2026-12-10T11:09:54Z"
  },
  "postgres-ref": {
-  "latest": "0.6.2"
+  "latest": "0.6.2",
+  "checked": "2026-12-10T11:09:18Z"
  },
  "puppeteer-ref": {
-  "latest": "2025.5.12"
+  "latest": "2025.5.12",
+  "checked": "2026-12-10T11:09:18Z"
  },
  "railway": {
-  "latest": "0.1.11"
+  "latest": "0.1.11",
+  "failed": [
+   "0.1.12"
+  ],
+  "checked": "2026-12-10T11:16:54Z"
  },
  "sentry": {
-  "latest": "4.7.0"
+  "latest": "4.8.0",
+  "checked": "2026-12-10T11:16:01Z"
  },
  "sequential-thinking": {
-  "latest": "2026.8.31"
+  "latest": "2026.8.31",
+  "checked": "2026-12-10T11:09:17Z"
  },
  "shopify-dev": {
-  "latest": "1.19.3"
+  "latest": "1.19.4",
+  "checked": "2026-12-10T11:16:52Z"
  },
  "slack-ref": {
-  "latest": "2025.4.25"
+  "latest": "2025.4.25",
+  "checked": "2026-12-10T11:09:18Z"
  },
  "stripe": {
-  "latest": "0.2.5"
+  "latest": "0.2.5",
+  "failed": [
+   "0.3.2",
+   "0.3.3",
+   "0.3.4"
+  ],
+  "checked": "2026-12-10T11:15:59Z"
  },
  "tavily": {
-  "latest": "0.2.22"
+  "latest": "0.2.22",
+  "checked": "2026-12-10T11:16:02Z"
  },
  "time": {
-  "latest": "2026.12.5"
+  "latest": "2026.12.5",
+  "checked": "2026-12-10T11:16:55Z"
  },
  "youtube-transcript": {
-  "latest": "0.1.1"
+  "latest": "0.1.1",
+  "checked": "2026-12-10T11:16:04Z"
+ },
+ "supabase": {
+  "latest": "0.21.0"
+ },
+ "qdrant": {
+  "latest": "0.8.1"
  }
 }
