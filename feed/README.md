@@ -11,8 +11,10 @@ higher.
 Output: `_site/index.html` (page with severity filter), `_site/feed.xml`
 (RSS 2.0) and `_site/releases.json`.
 
-**Status: not published and not scheduled.** The workflow runs only when
-started by hand and uploads the page as an artifact.
+Live page: https://yugavka.github.io/capdiff/ (RSS: `feed.xml`, JSON:
+`releases.json`). The workflow scans daily at 06:17 UTC, commits new snapshots
+and data to `main`, and deploys the page to GitHub Pages. A push to `main`
+that touches `feed/` (for example a new review) redeploys without scanning.
 
 ## Files
 
@@ -24,7 +26,8 @@ started by hand and uploads the page as an artifact.
 | `data/state.json` | Last version seen per server |
 | `snapshots/<server>/<version>.json` | `tools/list` of the last version seen (the diff baseline) |
 | `reviews.toml` | Hand review: `confirmed` or `cleared` (flagged but no new reach) with a note |
-| `../.github/workflows/release-feed.yml` | Manual workflow: scan, build, upload artifact, optionally commit data |
+| `review_issues.py` | Opens a review issue for each held high/critical release |
+| `../.github/workflows/release-feed.yml` | Daily scan, commit data, build, deploy to Pages |
 
 ## Run locally
 
@@ -47,37 +50,22 @@ critical confirmed.
 
 ## Review
 
-Entries are unreviewed by default, and the page says so. Before an entry is
-quoted anywhere else, add it to `reviews.toml`. `cleared` entries move to a
-folded section on the page and drop out of RSS. High and critical entries
-should always get a review.
+Medium entries are published as soon as they are found and marked
+*unreviewed* until someone adds them to `reviews.toml`.
 
-## Going live (owner decision)
+High and critical entries are **held**: they are left out of the page, RSS and
+JSON until `reviews.toml` has a verdict for them. For each held release the
+workflow opens an issue titled `Review feed release: <id> (<severity>)` with
+the findings and the TOML snippet to add. `confirmed` publishes it with the
+note; `cleared` puts it in the folded "cleared on review" section and keeps it
+out of RSS. Merging the review to `main` redeploys the page.
 
-1. Make the repository public (or host the `_site` artifact elsewhere).
-2. Enable GitHub Pages for the repository with "GitHub Actions" as source and
-   add a deploy job after `scan`:
+## Hosting
 
-   ```yaml
-     deploy:
-       needs: scan
-       runs-on: ubuntu-latest
-       permissions: {pages: write, id-token: write}
-       environment: github-pages
-       steps:
-         - uses: actions/download-artifact@v4
-           with: {name: release-feed-site, path: _site}
-         - uses: actions/upload-pages-artifact@v3
-           with: {path: _site}
-         - uses: actions/deploy-pages@v4
-   ```
-
-   (`actions/upload-pages-artifact` must then replace the plain artifact
-   upload, or be added beside it.)
-3. Set the repository variable `FEED_BASE_URL` to the page URL; the build
-   step already passes it, so RSS links point at the page.
-4. Uncomment `schedule` in the workflow. A daily run is enough; most servers
-   release weekly at most.
+GitHub Pages with "GitHub Actions" as the source (Settings → Pages). The
+`github-pages` environment is created on the first deploy. To serve the page
+from another URL, set the repository variable `FEED_BASE_URL` so RSS links
+point there.
 
 ## Caveats
 

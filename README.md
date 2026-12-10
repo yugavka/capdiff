@@ -28,6 +28,8 @@ servers (309 versions, 854 tools) through capdiff:
   releases.
 
 Data, scripts and caveats: [`research/2026-12-mcp-scan`](research/2026-12-mcp-scan).
+New releases are tracked daily in the [MCP release feed](https://yugavka.github.io/capdiff/)
+([RSS](https://yugavka.github.io/capdiff/feed.xml)).
 These numbers come from capdiff at commit 9eb17d0. It flags 34 releases; we
 read the extra 6 and they only add usage guidance to tool descriptions, so they
 are not counted above. The heuristics were tuned against this history, so
