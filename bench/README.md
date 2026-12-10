@@ -22,6 +22,12 @@ those fixes, from threat shapes and MCP servers capdiff never saw. Read the held
 first; [WEAKNESSES.md](WEAKNESSES.md) ranks what it shows. When a fix targets a held-out
 failure, move that case to the tuning split and write new held-out cases.
 
+**External** (`external/`) holds tool-poisoning payloads published by other people
+(Invariant Labs' experiments, MCPTox, Damn Vulnerable MCP Server, Trail of Bits and
+CyberArk write-ups; sources in `external/make_external.py`). It is never tuned on: it is
+the closest thing here to an independent measure. `bench/blind3/` keeps the generator and
+the seeded dev/held-out split of the latest blind batch.
+
 ## What is measured
 
 **1. Labeled cases** (`cases/*.json` and `heldout/*.json`, 318 cases). Each case is an old and a new version of

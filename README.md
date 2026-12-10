@@ -252,6 +252,19 @@ ignore_kinds = ["description_changed"]
 Tuned on 2,900 public agent configs: about 97% of sampled high/critical
 findings were real issues (see CHANGELOG 0.7.0).
 
+### Optional semantic check
+
+```bash
+pip install 'capdiff[llm]'          # the Anthropic SDK; the core needs nothing
+ant auth login                      # or set ANTHROPIC_API_KEY
+capdiff diff old/ new/ --llm-review # --llm-model to pick another Claude model
+```
+
+A Claude model reads the text of every new or changed tool (description, titles,
+parameter names, enum values, defaults; nothing else from your config) and flags text
+that steers the agent. Flags are `llm_flagged_description`, high severity at medium
+confidence, so `min_confidence = "high"` lists them without failing the gate.
+
 ## Policy rules: "no exec in production"
 
 `[[rule]]` entries in the same policy file state what a version may never
@@ -374,29 +387,30 @@ Measured by the [detection benchmark](bench/README.md) (`python bench/run.py`); 
 fails if any number drops. The held-out split was written or collected after the
 tuning fixes, from threat shapes and MCP servers capdiff was not tuned on.
 
-| Current `main` | Tuning split | Held-out split |
-|---|---|---|
-| Labeled threat/benign config changes: precision / recall | 100% / 96% (264 cases) | 97% / 83% (252 cases) |
-| High/critical findings on real MCP server releases that are real issues | 100% (49, 44 servers) | 79% (22 of 28, 21 servers) |
+| Current `main` | Tuning split | Held-out split | External payloads |
+|---|---|---|---|
+| Labeled threat/benign config changes: precision / recall | 99.5% / 96% (330 cases) | 98.5% / 93% (325 cases) | 100% / 71% (24 cases) |
+| High/critical findings on real MCP server releases that are real issues | 100% (49, 44 servers) | 79% (22 of 28, 21 servers) | |
 
 Read these with care:
 
-* All cases are written by the capdiff author, so they share the author's blind
-  spots.
-* The held-out split is no longer fully blind. Fixes were written from its failure
-  list ([bench/WEAKNESSES.md](bench/WEAKNESSES.md)): held-out cases went from
-  90% / 54% to the numbers above, held-out real releases from 37% to 79%.
-* The cleanest measure is the most recent one. A blind batch of 76 description-change
-  cases was split at random; on the half capdiff was not tuned on, run once after the
-  code was frozen, precision / recall went from 86% / 25% to 95% / 88%. Even there,
-  the list of gaps was written from all 76 cases.
-* The MCP Security Best Practices cases (98% held-out recall) were written by the same
-  author as the checks, so they are closer to a regression test.
+* Tuning and held-out cases are written by the capdiff author, so they share the
+  author's blind spots. The external split is built from tool-poisoning payloads other
+  people published (Invariant Labs, MCPTox, Damn Vulnerable MCP Server, Trail of Bits,
+  CyberArk) and is never tuned on.
+* The held-out split is no longer fully blind: fixes were written from its failure
+  list ([bench/WEAKNESSES.md](bench/WEAKNESSES.md)).
+* The cleanest measure is the most recent blind batch (139 cases, committed before
+  capdiff ran on them, split at random): on the half capdiff was not tuned on, run once
+  after the code was frozen, precision / recall went from 95% / 40% to 95% / 74%.
+* The MCP Security Best Practices cases were written by the same author as the checks,
+  so they are closer to a regression test.
 
-Known gaps: unpinned versions beyond `@latest` (`@1`, `@1.x`, Docker `:stable`;
-54% held-out recall), unusual toxic-flow legs, PEM private keys and Azure
-connection strings, and some destructive tools that real releases add rated below
-high. Details in [bench/WEAKNESSES.md](bench/WEAKNESSES.md).
+Known gaps: poisoning in a newly added tool phrased outside the known patterns (other
+languages, homoglyphs, conditional triggers, instructions in parameter names; about a
+third of the external payloads), Docker mounts of `~/.aws` / `~/.ssh`, and some
+destructive tools that real releases add rated below high. For the first, the opt-in
+`--llm-review` adds a semantic check. Details in [bench/WEAKNESSES.md](bench/WEAKNESSES.md).
 
 ## Limitations
 
