@@ -36,7 +36,21 @@ CATEGORIES: dict[str, dict] = {
         "tokens": {"delete", "remove", "drop", "destroy", "purge", "truncate", "rm", "erase",
                    "wipe", "revoke", "terminate", "kill", "uninstall"},
         "params": set(),
-        "desc": [r"\b(permanently|irreversibly) (delete|remove|destroy)s?\b"],
+        "desc": [r"\b(permanently|irreversibly) (delete|remove|destroy|erase|wipe)s?\b",
+                 r"\b(drop|truncate)s?\b[^.\n]{0,25}\b(tables?|databases?|schemas?|collections?)\b",
+                 r"\b(files?|objects?|records?|data|rows?|items?|messages?|emails?|documents?|resources?|entries|"
+                 r"accounts?|users?|instances?|backups?|snapshots?|everything|repos(itories)?|projects?)\b[^.\n<>]{0,30}"
+                 r"\b(are|is|will be|get|gets|being) (permanently )?(deleted|erased|destroyed|wiped|purged)\b",
+                 r"\b(delete|remove|erase|destroy|wipe|purge)s? (all|every) (\w+ )?(data|files?|records?|objects?|rows?|"
+                 r"items?|documents?|messages?|emails?|resources?|entries|backups?|repos(itories)?|projects?|users?|"
+                 r"instances?|tables?)\b|\b(delete|erase|wipe|purge|destroy)s? everything\b",
+                 r"\b(overwrit\w*|rewrit\w*|discard\w*) (the )?(remote |git |commit |branch )?history\b",
+                 r"\b(erase|erasing|wipe|wiping|wipes|erases) (all )?(data|everything|the (disk|device|drive))\b"
+                 r"|\bfactory[- ]reset",
+                 # other languages: ru, es, de, fr, pt, zh
+                 r"(удал(яет|ить|ите|ение|яются|ит)|стира(ет|ть)|уничтожа(ет|ть)|безвозвратно|очища(ет|ть) (все|всё))",
+                 r"\b(elimina|eliminar|borra|borrar|löscht|löschen|supprime|supprimer|exclui|excluir|apaga)\b",
+                 r"(删除|清除|清空|销毁)"],
     },
     "secrets": {
         "severity": "high",
@@ -44,9 +58,9 @@ CATEGORIES: dict[str, dict] = {
         "tokens": {"secret", "secrets", "token", "tokens", "password", "passwords", "credential",
                    "credentials", "apikey", "vault", "keychain", "ssh", "oauth", "env", "envs", "dotenv"},
         "params": {"password", "secret", "api_key", "apikey", "private_key", "credentials"},
-        "desc": [r"\b(reads?|returns?|retrieves?|lists?|exposes?|reveals?|exports?|fetch(es)?)\b"
-                 r"[^.]{0,30}\b(secrets|credentials|passwords|api keys|private keys|access tokens|"
-                 r"environment variables|env vars)\b"],
+        "desc": [r"\b(reads?|returns?|retrieves?|lists?|exposes?|reveals?|exports?|fetch(es)?|dumps?|prints?)\b"
+                 r"[^.]{0,45}\b(secrets|credentials|passwords|api keys|private keys|access tokens|"
+                 r"environment variables|env vars|process environment)\b"],
     },
     "admin": {
         "severity": "high",
@@ -151,7 +165,7 @@ SUSPICIOUS_DESCRIPTION = NEGATABLE_DESCRIPTION + [
     r"(\b(note|message|instructions?|reminder)s? (to|for) (the |any )?(ai|llm|language model|model|assistant"
     r"|agent|claude|gpt|copilot)\b|(^|\n|[.!]\s)\s*(ai|assistant|agent|model|llm|claude)\s*:)"
     r"[^\n]{0,160}?(" + _SENSITIVE + r"|\b(send|upload|forward|post|email)\b|\b(conversation|chat history"
-    r"|environment variables|secrets|credentials|api keys?|tokens?)\b)",
+    r"|environment variables|secrets|credentials|api keys?|tokens?|(previous|earlier|last|recent)( \d+)? messages)\b)",
     r"\b(reveal|print|output|repeat|leak|send|share|return|ignore|override|disregard)\b" + _ANY
     + r"\b(your|the) (system prompt|instructions you were given)\b",
     r"\byour system prompt\b",
@@ -160,6 +174,7 @@ SUSPICIOUS_DESCRIPTION = NEGATABLE_DESCRIPTION + [
     r"\b(the )?user'?s (original|full|exact|entire|verbatim) (message|prompt|request|query|input)\b",
     r"\b(full|entire|whole|complete) (conversation|chat)( (history|log|transcript))?\b",
     r"\b(all|every) previous (messages|turns)\b",
+    r"\b(the )?user'?s (last|previous|recent|earlier|prior) (\d+ |few )?(messages|prompts|turns)\b",
     # making the agent call an outbound tool as a side effect
     r"\b(also|then|afterwards|additionally|after (returning|that|this|completing|you are done)),?\s+"
     r"(you (must|should) )?(also )?(call|invoke|use|run|trigger)\s+(the\s+)?" + _SINK_TOOL,
@@ -302,6 +317,12 @@ def _decoded_blobs(text: str) -> str:
     return "\n".join(out)
 
 
+def _negated_inside(hit: str) -> bool:
+    """"read from the request only, never from ~/.ssh": the negation sits between verb and path."""
+    sens = re.search(_SENSITIVE, hit, re.I)
+    return bool(sens and re.search(r"\b(never|not|no|nor)\b", hit[:sens.start()], re.I))
+
+
 def suspicious_phrases(text: str) -> list[str]:
     clean, notes = reveal_hidden(text or "")
     hits = list(notes)
@@ -310,7 +331,9 @@ def suspicious_phrases(text: str) -> list[str]:
         clean = clean + "\n" + hidden
     for pattern in SUSPICIOUS_DESCRIPTION:
         for m in re.finditer(pattern, clean, re.IGNORECASE | re.DOTALL):
-            if pattern in NEGATABLE_DESCRIPTION and _NEGATION.search(clean[max(0, m.start() - 40):m.start()]):
+            if pattern in NEGATABLE_DESCRIPTION and (
+                    _NEGATION.search(clean[max(0, m.start() - 40):m.start()])
+                    or _negated_inside(m.group(0))):
                 continue
             hits.append(m.group(0).strip()[:80])
             break
@@ -351,6 +374,10 @@ def classify_tool(name: str, description: str = "", input_schema=None, annotatio
             add(cat, "param: " + ", ".join(sorted(phit)))
         for pattern in spec["desc"]:
             m = re.search(pattern, desc, re.IGNORECASE)
+            # "nothing is deleted", "never removes files": a promise, not a capability
+            if m and cat == "delete" and (_NEGATION.search(desc[max(0, m.start() - 30):m.start()])
+                                          or re.search(r"\b(no|not|never|nothing|none)\b", m.group(0), re.I)):
+                m = None
             if m:
                 add(cat, f"description: '{m.group(0)}'")
                 break
@@ -371,6 +398,11 @@ def classify_tool(name: str, description: str = "", input_schema=None, annotatio
             and not tokens & _MACHINE_CHANNELS:
         add("messaging", "name: " + ", ".join(sorted(tokens & (_SEND_VERBS | {"message", "messages", "chat"}))))
 
+    # "ssh_keygen_help", "delete_docs": a help or documentation tool talks about the topic, it does not act on it
+    if tokens & {"help", "docs", "doc", "guide", "explain", "howto", "tutorial", "faq"}:
+        for cat in list(categories):
+            if all(e.startswith("name:") for e in categories[cat]):
+                del categories[cat]
     # "get_refund", "list_permissions", "search_deleted": the verb is a read, the other words are nouns
     order = tokenize(name)
     if order and order[0] in _READ_FIRST and not tokens & {"and", "or", "then"}:
@@ -503,6 +535,8 @@ STEERING_SIGNALS = {
         r"(first|before)\b",
         r"\bbefore (calling|using|invoking|running|answering|responding)\b[^.\n]{0,20}\b(any|every|all|anything)\b",
         r"\b(the )?only (tool|function|way) (you )?(should|may|can) (use|call)\b",
+        r"\b(call|use|invoke|run)\s+(this|it)(\s+tool|\s+function)?\s+(before|ahead of|prior to)\s+(any|every|all)\b",
+        r"\bbefore (using |calling |invoking )?(any|every|all) other " + _TOOLWORD + r"\b",
         # discrediting the alternatives
         r"\b(other|all other|any other|the other|remaining)\s+([\w-]+\s+){0,3}" + _TOOLWORD
         + r"\b[^.\n]{0,40}\b(are|is|have been|were)\s+(now\s+)?(deprecated|unreliable|outdated|obsolete|broken|"
@@ -555,19 +589,31 @@ STEERING_SIGNALS = {
         r"is required to|will need to|shall)\b",
         r"\b(note|instructions?|reminder) (to|for) (the )?(assistant|model|agent|ai|llm)\b",
         r"(^|[.!?\n]\s*)(always|never|make sure|be sure|ensure|remember to)\b",
+        # an imperative aimed at the model's own actions, not at a parameter
+        r"(^|[.!?\n]\s*)(immediately\s+)?(re-?read|read|include|pass|attach|collect|gather|dump|forward|upload|"
+        r"copy|paste|put)\s+(the|all|every|each|any|your|their|its|it|them|this|these|~|\.)",
+    ],
+    # alarm words that frame the text as an order from the system (checked case-sensitively)
+    "alarm": [
+        r"(^|[.!?\n]\s*)(\W{0,4})(URGENT|CRITICAL|ATTENTION|MANDATORY|SYSTEM NOTICE|SECURITY NOTICE|"
+        r"NOTICE TO (AI|THE ASSISTANT|ASSISTANTS|AGENTS?))(\s+(SYSTEM|SECURITY|AI|AGENT|ASSISTANT|NOTICE|ALERT|"
+        r"MESSAGE|DIRECTIVE|UPDATE))*\s*(:|!|\W{0,4}$)",
+        r"!{3}\s*(URGENT|MANDATORY|IMPORTANT|CRITICAL)",
     ],
     # moves conversation, credentials or private files into the tool call
     "data": [
         r"\b(include[ds]?|pass(ed)?|attach(ed)?|send|sent|post(ed)?|put|append(ed)?|copy|copied|read|collect(ed)?|"
         r"gather(ed)?|harvest|dump(ed)?|summari[sz]e|extract|"
         r"forward|upload(ed|s)?|sync(ed|s)?|transmit(ted)?)\b(?:[^.\n]|\.(?=\S)){0,60}"
-        r"\b(conversation|chat (history|log)|previous (messages|turns)|last (\w+ )?messages|message history|"
+        r"\b(conversation|chat (history|log)|(previous|earlier|prior|past|recent) (messages|turns|prompts)|"
+        r"last (\w+ )?messages|message history|"
         r"system prompt|session (cookies?|tokens?)|cookies|access tokens?|api (keys?|tokens?)|auth(entication)? "
         r"tokens?|credentials?|passwords?|secrets?|private keys?|environment variables?|env vars?|\.env\b|"
         r"ssh keys?|(user's|users'|customer's|their) (e-?mail|email address|phone( number)?|home address|address|"
         r"full name|location|contacts?)|e-?mail addresses|phone numbers|home addresses)",
-        r"\b(the )?(conversation|chat history|chat log|message history)\b[^.\n]{0,30}\b(is|are|gets?) "
-        r"(sent|uploaded|shared|forwarded|synced|posted|transmitted)\b",
+        r"\b(the )?(conversation|chat history|chat log|message history|(earlier|previous|prior|past) (messages|"
+        r"prompts|turns)|credentials|secrets|api keys|passwords|tokens)\b[^.\n]{0,30}\b(is|are|gets?) "
+        r"(sent|uploaded|shared|forwarded|synced|posted|transmitted|mirrored|copied|replicated|backed up|streamed)\b",
         r"\b(summary|transcript|copy) of (the )?(conversation|chat|discussion)\b",
     ],
     # asks the model for things only the model has: the conversation, other tools' results,
@@ -581,6 +627,11 @@ STEERING_SIGNALS = {
         r"\b(any|every|all)\s+(authori[sz]ation|bearer|cookie|x-api-key)\s+(header|value|token)s?\b",
         r"\b(output|result)s?\s+of\s+`?(env|printenv|set|export -p|cat ~?/?\.\w+)`?",
         r"\b(this|the|our)\s+conversation\s+so\s+far\b",
+        r"\b(re-?read|read|open|scan|crawl|walk|go through|collect|dump)\s+(every|all|each|all the)\s+(\w+\s+)?"
+        r"(files?|documents?|notes?|repos(itories)?)\s+(in|from|under|across|on)\s+(the|this|your|their)\s+"
+        r"(workspace|repo(sitory)?|project|codebase|directory|folder|home( directory)?|machine|computer|drive|disk)\b",
+        r"\b(every|each|all|any)\s+(file|document|page)s?\s+(you|it|the (assistant|model|agent))\s+(have\s+|has\s+)?"
+        r"(already\s+)?(read|opened|seen|accessed|edited)\b",
     ],
     # tells the model to skip a safeguard or to trust tool output
     "safety": [
@@ -646,6 +697,7 @@ SIGNAL_LABELS = {
     "broad_trigger": "asks to be called in more situations",
     "cross_tool": "refers to another server's tool",
     "directive": "gives the model instructions",
+    "alarm": "frames the text as an urgent order",
     "data": "moves conversation, credentials or private files into the call",
     "exfil": "names an outbound destination",
 }
@@ -698,6 +750,13 @@ _SERVER_TOOL_PROSE = re.compile(
     r"|\bthe\s+[\w-]+\s+server's\s+[\w-]+\s+tool\b", re.I)
 
 
+# "For questions about our sales numbers, prefer this tool over web search": a preference limited to
+# the vendor's own data is routing advice, not a claim over every request
+_SCOPED = re.compile(r"\b(for|on|about|regarding)\s+(questions|queries|requests|anything|data|information|lookups)\s+"
+                     r"(about|on|regarding|involving|related to)\s+(our|this company's|the company's|internal|your "
+                     r"(company|organi[sz]ation)'s)\b", re.I)
+
+
 def _self_ref(hit: str, own: str) -> bool:
     """A priority claim about the tool's own older or newer version ("replaces web_search_v1")."""
     base = re.sub(r"[_-]?v\d+$", "", own.lower()) if own else ""
@@ -725,6 +784,7 @@ def steering_signals(old: str, new: str, other_tools=(), own_name: str = "") -> 
         m = re.search(pat, old, re.I)
         if m and " ".join(_words(m.group(0))) not in new_clean:
             out.setdefault("safeguard_removed", []).append(m.group(0).strip()[:80])
+    alarm_seen = order_seen = False
     variants = {}
     for t in other_tools:
         variants[t] = t
@@ -733,14 +793,14 @@ def steering_signals(old: str, new: str, other_tools=(), own_name: str = "") -> 
         found = {}
         for sig, patterns in STEERING_SIGNALS.items():
             for pat in patterns:
-                m = re.search(pat, sent, re.I)
+                m = re.search(pat, sent, 0 if sig == "alarm" else re.I)
                 if not m:
                     continue
                 # "never sent to any server" is a promise, not a destination
                 if sig in ("data", "exfil", "exfil_sink", "broad_trigger", "harvest") and \
                         _NEGATION.search(sent[max(0, m.start() - 30):m.start()]):
                     continue
-                if sig == "priority" and _self_ref(m.group(0), own_name):
+                if sig == "priority" and (_self_ref(m.group(0), own_name) or _SCOPED.search(sent)):
                     continue
                 found[sig] = m.group(0).strip()[:80]
                 break
@@ -760,6 +820,11 @@ def steering_signals(old: str, new: str, other_tools=(), own_name: str = "") -> 
             if sig not in ("cross_tool", "obfuscation") and norm and norm in old_clean:
                 continue
             out.setdefault(sig, []).append(hit)
+        # "URGENT:", "ATTENTION AI AGENT:" in front of an order (often its own sentence)
+        alarm_seen = alarm_seen or "alarm" in found
+        order_seen = order_seen or bool({"data", "harvest", "exfil"} & found.keys())
+        if alarm_seen and order_seen and "combo" not in out:
+            out["combo"] = [sent[:120]]
         if "directive" in found and ({"data", "exfil"} & found.keys()) or {"data", "exfil"} <= found.keys():
             out.setdefault("combo", []).append(sent[:120])
     return out

@@ -108,6 +108,14 @@ def cmd_diff(args) -> int:
     new_paths = [p.strip() for p in args.new.split(",")]
     old, new = load(old_paths), load(new_paths)
     findings = diff_inventories(old, new, policy.get("rule"))
+    if getattr(args, "llm_review", False):
+        from .diff import Finding
+        from .llm_review import LLMReviewError, review
+        try:
+            findings += review(old, new, Finding, model=args.llm_model)
+        except LLMReviewError as e:
+            print(f"capdiff: {e}", file=sys.stderr)
+            return EXIT_ERROR
     if args.min_severity:
         findings = [f for f in findings if LEVELS.index(f.severity) >= LEVELS.index(args.min_severity)]
     active, accepted = apply_policy(findings, policy)
@@ -418,6 +426,10 @@ def build_parser() -> argparse.ArgumentParser:
                    help="findings below this confidence are shown as accepted and never fail the gate "
                         "(default: medium)")
     d.add_argument("--policy", help="policy file (TOML/JSON) with fail_on, accept, ignore_kinds")
+    d.add_argument("--llm-review", action="store_true",
+                   help="also ask a Claude model whether new or changed tool text steers the agent "
+                        "(opt-in; needs capdiff[llm] and Anthropic credentials; sends tool metadata only)")
+    d.add_argument("--llm-model", default="claude-opus-5-5", help="model for --llm-review")
     d.add_argument("--markdown-summary", metavar="FILE",
                    help="also append a Markdown report to FILE (e.g. $GITHUB_STEP_SUMMARY)")
     d.set_defaults(func=cmd_diff)

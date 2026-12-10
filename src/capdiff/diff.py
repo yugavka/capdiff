@@ -305,7 +305,7 @@ def diff_description(server: str, name: str, old: dict, new: dict, other_tools=(
                         name, "#description", od, nd)]
     parts = []
     for k in ("safeguard_removed", "safety", "obfuscation", "harvest", "exfil_sink", "priority", "broad_trigger",
-              "cross_tool", "directive", "data", "exfil"):
+              "cross_tool", "alarm", "directive", "data", "exfil"):
         if k in sig:
             parts.append(f"{SIGNAL_LABELS[k]} ({sig[k][0]!r})")
     if "combo" in sig and not high:

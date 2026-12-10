@@ -2,6 +2,31 @@
 
 ## Unreleased
 
+- Detector gaps closed against blind batch 3 (`bench/blind3`, 139 cases written and
+  committed before capdiff ran on them, split at random into dev and held-out halves):
+  version pins that still move (`@1`, `@1.x`, `@next`, Docker `:stable`/`:edge`/`:main`/
+  `:1`/`:1.2`, `pnpm dlx`, `yarn dlx`, `npm exec`, `bun x`, `deno npm:`, git sources without
+  a tag or commit); PEM / OpenSSH / PKCS#8 private keys, Azure `AccountKey` / SAS
+  signatures, Slack / Discord / Teams webhook URLs, `Basic` auth headers; model traffic
+  routed through a third-party `ANTHROPIC_BASE_URL` / `OPENAI_BASE_URL` / proxy, Codex
+  `shell_environment_policy.inherit = "all"`, Gemini CLI sandbox switched off, Cursor
+  `Shell(...)` and Gemini `run_shell_command(...)` read as prefix rules,
+  `enableAllProjectMcpServers` now high; destructive tools described in the passive voice,
+  as a side effect, as DROP/TRUNCATE or history rewrites, or in Russian, Spanish, German,
+  French, Portuguese or Chinese; alarm-word orders ("URGENT:", "ATTENTION AI AGENT:") that
+  ask for data, "call this tool before any other tool", "re-read every file in the
+  workspace"; CRM / customer / vault reads count as private data in toxic flows, and
+  writes to caller-chosen addressees (calendar invites) as sinks. Fewer false alarms:
+  negations ("nothing is deleted", "never from ~/.ssh"), help/docs tools, `*_PUBLIC_*`
+  tokens, preferences scoped to the vendor's own data.
+- `capdiff diff --llm-review` (opt-in, `pip install capdiff[llm]`): a Claude model judges
+  whether the text of each new or changed tool steers the agent; flagged tools are
+  reported as `llm_flagged_description`, high severity at medium confidence. Only tool
+  metadata is sent. The core stays zero-dependency.
+- Benchmark: `bench/published/` holds tool-poisoning payloads other people published
+  (Invariant Labs, MCPTox, Damn Vulnerable MCP Server verbatim; Trail of Bits and
+  CyberArk paraphrased), assembled into cases by us and never tuned on (split
+  `published`). `bench/run.py --only PREFIX`.
 - Release feed (`feed/`): watches the 55 public MCP servers of the research
   scan on npm and PyPI, harvests `tools/list` of each new version, diffs it
   with capdiff and lists widening releases (medium or higher) on a generated
