@@ -415,6 +415,10 @@ def classify_tool(name: str, description: str = "", input_schema=None, annotatio
         del categories["admin"]
     if categories.get("secrets") and all(e.startswith("param:") for e in categories["secrets"]):
         del categories["secrets"]
+    # "list_public_tokens", "get_publishable_key", "add_ssh_public_key": public by design
+    if categories.get("secrets") and all(e.startswith("name:") for e in categories["secrets"]) \
+            and tokens & {"public", "publishable", "pk"} and not tokens & {"private", "secret", "secrets"}:
+        del categories["secrets"]
 
     props = (input_schema or {}).get("properties") or {} if isinstance(input_schema, dict) else {}
     for pname, pschema in props.items():
@@ -489,6 +493,15 @@ UNSAFE_TOGGLE = re.compile(
     r"|checks?|guard\w*|confirm\w*))$", re.I)
 SAFETY_TOGGLE = re.compile(r"^(read_?only|readonly|safe(_?mode)?|dry_?run|sandbox(ed)?|confirm|require_?"
                            r"(approval|confirmation))$", re.I)
+
+
+def param_category(name: str) -> str | None:
+    """The high-risk category a parameter name belongs to, if any."""
+    low = name.lower()
+    for cat in ("exec", "financial", "secrets", "admin"):
+        if low in CATEGORIES[cat]["params"]:
+            return cat
+    return None
 
 
 def param_risk(name: str) -> str:

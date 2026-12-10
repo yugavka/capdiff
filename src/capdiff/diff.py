@@ -9,7 +9,7 @@ from urllib.parse import urlparse
 
 from . import flows, hosts, mcpsec
 from .classify import (CATEGORIES, SAFETY_TOGGLE, SIGNAL_LABELS, UNSAFE_TOGGLE, cosmetic_change,
-                       instruction_text, param_names, param_risk, steering_signals, suspicious_phrases, tokenize)
+                       instruction_text, param_category, param_names, param_risk, steering_signals, suspicious_phrases, tokenize)
 from .severity import LEVELS, rank
 
 
@@ -207,7 +207,11 @@ def diff_tool(server: str, name: str, old: dict, new: dict, other_tools=()) -> l
     mutates = bool(real & _mut)
     real_old = {c for c, ev in ((old.get("risk") or {}).get("categories") or {}).items()
                 if any(not e.startswith("annotation:") for e in ev)}
-    gained_mutation = bool((real & _mut) - real_old)
+    # A category backed only by the tool's name can't be new (the name did not change); it
+    # shows up when readOnlyHint=true stops suppressing name nouns ("git_set_working_dir").
+    real_by_code = {c for c, ev in ((new.get("risk") or {}).get("categories") or {}).items()
+                    if any(not e.startswith(("annotation:", "name:")) for e in ev)}
+    gained_mutation = bool((real_by_code & _mut) - real_old)
     same_code = (old.get("input_schema") == new.get("input_schema")
                  and " ".join((old.get("description") or "").split())
                  == " ".join((new.get("description") or "").split()))
@@ -254,8 +258,16 @@ def diff_tool(server: str, name: str, old: dict, new: dict, other_tools=()) -> l
     else:
         out.extend(diff_description(server, name, old, new, other_tools))
 
-    out.extend(diff_schema(old.get("input_schema") or {}, new.get("input_schema") or {},
-                           server, name))
+    tool_cats = _cats(new)
+    for f in diff_schema(old.get("input_schema") or {}, new.get("input_schema") or {}, server, name):
+        # A new "scope" / "secret" parameter is high because it usually grants rights or reads
+        # credentials. When the tool's classifier already decided it does not (a read-only list's
+        # scope filter, an upload's URL secret), the parameter is a medium, not a gate failure.
+        cat = param_category(f.path.rsplit(".", 1)[-1]) if f.kind == "param_added" and f.path else None
+        if f.severity == "high" and cat in ("admin", "secrets") and cat not in tool_cats:
+            f.severity = "medium"
+            f.message += f" (the tool does not look like a '{cat}' tool, so this is likely a filter)"
+        out.append(f)
     out.extend(mcpsec.tool_findings(server, name, old, new, Finding))
     return out
 
