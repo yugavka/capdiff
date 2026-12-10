@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.9.0: PR comments, more clients, init
+
 - More agent clients and formats. Zed (`context_servers`, `agent.tool_permissions`,
   profiles), Continue (`config.yaml`, `.continue/mcpServers/` blocks, legacy
   `config.json`), Cursor CLI permissions (`.cursor/cli.json`) and `.cursor/hooks.json`,
