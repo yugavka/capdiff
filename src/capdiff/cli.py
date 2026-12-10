@@ -43,6 +43,8 @@ def _raw_configs(paths):
                 if isinstance(data.get("mcp_servers"), dict):
                     from .hosts import codex_server_to_mcp
                     servers.update({n: codex_server_to_mcp(c) for n, c in data["mcp_servers"].items()})
+            from .loader import live_client_servers
+            servers.update(live_client_servers(data, f))
     return servers
 
 

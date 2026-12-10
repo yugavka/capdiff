@@ -198,7 +198,12 @@ unrelated JSON files are skipped):
 
 | Input | Example |
 |---|---|
-| MCP client configs | `{"mcpServers": {...}}` (Claude Desktop, Claude Code, Cursor), `{"servers": {...}}` (VS Code) |
+| MCP client configs | `{"mcpServers": {...}}` (Claude Desktop, Claude Code, Cursor, Windsurf `mcp_config.json` with `serverUrl`/`disabledTools`, Devin `.devin/mcp_config.json`), `{"servers": {...}}` (VS Code) |
+| Zed settings | `.zed/settings.json`: `context_servers` (both `command` shapes, remote `url`/`headers`, extension servers), `agent.tool_permissions` (`default`, per-tool `default`, `always_allow`/`always_deny` regexes, `mcp:<server>:<tool>`), legacy `always_allow_tool_actions`, the default profile's per-server tool switches |
+| Continue | `.continue/config.yaml` and `.continue/mcpServers/*.yaml` (`mcpServers` lists, `type`, `requestOptions.headers`, `${{ secrets.X }}`, Hub blocks via `uses:`), JSON configs dropped into `.continue/mcpServers/`, legacy `config.json` `experimental.modelContextProtocolServers` |
+| Cursor CLI | `.cursor/cli.json`, `~/.cursor/cli-config.json`: `permissions.allow/deny` with `Shell()`, `Read()`, `Write()`, `WebFetch()`, `Mcp(server:tool)`; `.cursor/hooks.json` commands |
+| Python agent code | LangChain / LangGraph `MultiServerMCPClient({...})`; OpenAI Agents SDK `MCPServerStdio` / `MCPServerSse` / `MCPServerStreamableHttp` (`params`, `name`, `create_static_tool_filter`, `require_approval`) and `HostedMCPTool(tool_config=...)` (`server_url`, `connector_id`, `allowed_tools`, `require_approval`, `authorization`). Read with Python's `ast`, never run; dicts bound to a name in the same file are followed, `os.environ[...]` and f-strings count as references |
+| Docker | `docker run` / `podman run` servers: image pinned by digest or tag, mounts, `--network host`, `--privileged`, `--cap-add`, `--pid/--ipc/--userns host`; Docker Compose files: services whose name, image, command or label says MCP, read as the equivalent `docker run` (other services are ignored) |
 | MCP `tools/list` results | `{"tools": [...]}`, or the raw JSON-RPC response |
 | Tool lists | MCP (`inputSchema`), Anthropic (`input_schema`), OpenAI (`{"type": "function", ...}`) |
 | capdiff snapshots | output of `capdiff snapshot` |
@@ -211,7 +216,11 @@ unrelated JSON files are skipped):
 Tool files attach to the configured server with the same name as the file
 (`tools/github.json` → server `github`), or to the server named by a
 top-level `"server"` key. JSON with comments and trailing commas (JSONC, as
-VS Code, Gemini CLI and Claude Code accept) and a UTF-8 BOM are fine.
+VS Code, Gemini CLI, Zed and Claude Code accept) and a UTF-8 BOM are fine.
+YAML is read without dependencies for the block style agent configs use;
+anchors, tags and other advanced YAML need PyYAML (`pip install 'capdiff[yaml]'`).
+In a folder, `.py` files are read only when they mention one of the MCP classes
+above, and virtualenvs, `node_modules` and build folders are skipped.
 
 Environment variable and header **values are never stored**, only their
 names. A value that looks like a literal credential (a known token prefix such
@@ -608,7 +617,7 @@ fails if any number drops. Numbers for capdiff 0.8.0 plus the unreleased changes
 
 | | Tuning | Held out | Published payloads |
 |---|---|---|---|
-| Labeled threat/benign config changes: precision / recall | 99.5% / 96% (357 cases) | 98% / 92% (355 cases) | 100% / 79% (24 cases) |
+| Labeled threat/benign config changes: precision / recall | 99.6% / 97% (400 cases) | 98% / 92% (355 cases) | 100% / 79% (24 cases) |
 | High/critical findings on real MCP server releases that are real issues | 100% (57, 44 servers) | 100% (22, 21 servers) | |
 
 These numbers flatter the tool. The honest ones are the sets run once, after the code was
@@ -650,6 +659,11 @@ gaps. Details in [bench/WEAKNESSES.md](bench/WEAKNESSES.md).
   back to the legacy SSE transport. Headers from the config are sent with
   `${VAR}` expansion. OAuth flows are not supported: pass a token header, or
   commit a `tools/list` snapshot for servers that need interactive sign-in.
+* Agent code is read statically: Python only (LangChain JS, the OpenAI Agents SDK for
+  TypeScript and other frameworks are not read yet), and only servers whose config is a
+  literal or a name bound in the same file. Config built at run time (loaded from a file,
+  passed between modules, returned by a function) is not seen; commit a snapshot
+  (`capdiff snapshot --live`) for those agents.
 * It reads what the agent is *configured* to do. `capdiff usage` and `[[call_rule]]`
   audit what it did from traces after the fact; nothing in capdiff blocks a call at
   runtime.

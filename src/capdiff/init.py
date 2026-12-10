@@ -22,10 +22,16 @@ class InitError(Exception):
 
 # Files an agent's tools are usually configured in, relative to the repository root.
 CONFIG_CANDIDATES = (
-    ".mcp.json", "mcp.json", ".cursor/mcp.json", ".vscode/mcp.json", ".vscode/settings.json",
-    ".claude/settings.json", ".codex/config.toml", "claude_desktop_config.json",
-    ".gemini/settings.json", "mcp_config.json",
+    ".mcp.json", "mcp.json", ".cursor/mcp.json", ".cursor/cli.json", ".cursor/hooks.json",
+    ".vscode/mcp.json", ".vscode/settings.json", ".claude/settings.json", ".codex/config.toml",
+    "claude_desktop_config.json", ".gemini/settings.json", "mcp_config.json", ".devin/mcp_config.json",
+    ".zed/settings.json", ".continue/config.yaml", ".continue/config.json", ".continue/mcpServers/",
+    "docker-compose.yml", "docker-compose.yaml", "compose.yml", "compose.yaml",
 )
+# Python agent code (LangChain MultiServerMCPClient, OpenAI Agents SDK) is found by content
+_PY_SKIP = {".git", "node_modules", ".venv", "venv", "env", "__pycache__", "site-packages", ".tox", "dist",
+            "build", "tests", "test", "examples", "docs"}
+_PY_MAX_FILES = 2000
 
 POLICY_TEMPLATE = """\
 # capdiff policy: what fails a pull request, and which changes were reviewed.
@@ -95,7 +101,30 @@ def _git_toplevel() -> Path | None:
 
 
 def detect_configs(root: Path) -> list[str]:
-    return [c for c in CONFIG_CANDIDATES if (root / c).is_file()]
+    found = [c for c in CONFIG_CANDIDATES if (root / c).is_dir() if c.endswith("/")] \
+        + [c for c in CONFIG_CANDIDATES if not c.endswith("/") and (root / c).is_file()]
+    found.sort(key=CONFIG_CANDIDATES.index)
+    return found + _python_agents(root)
+
+
+def _python_agents(root: Path) -> list[str]:
+    from .pyagents import mentions_mcp
+    out, seen = [], 0
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = sorted(d for d in dirnames if d not in _PY_SKIP and not d.startswith("."))
+        for fn in sorted(filenames):
+            if not fn.endswith(".py") or fn.startswith("test_"):
+                continue
+            seen += 1
+            if seen > _PY_MAX_FILES:
+                return out
+            p = Path(dirpath) / fn
+            try:
+                if mentions_mcp(p.read_text(encoding="utf-8", errors="replace")):
+                    out.append(p.relative_to(root).as_posix())
+            except OSError:
+                continue
+    return out
 
 
 def _summary(inv: dict) -> tuple[int, int, int]:
@@ -129,7 +158,7 @@ def cmd_init(args) -> int:
         if not paths:
             raise InitError(
                 "no agent config found in " + str(root) + " (looked for " + ", ".join(CONFIG_CANDIDATES)
-                + "). Pass the files or folders to check, e.g. `capdiff init agent/` or "
+                + ", and Python files that configure MCP servers). Pass the files or folders to check, e.g. `capdiff init agent/` or "
                 "`capdiff init config/mcp.json tools/`")
 
     old = os.getcwd()
