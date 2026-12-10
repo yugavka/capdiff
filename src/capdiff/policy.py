@@ -15,6 +15,10 @@
     [[rule]]                          # see capdiff.rules for all keys
     name = "No code execution in production"
     deny_capabilities = ["exec"]
+
+    [[call_rule]]                     # arguments of calls in traces; see capdiff.callrules
+    tool = "support-db/execute_sql"
+    args.sql.deny = "(?i)\\bdrop\\b"
 """
 
 from __future__ import annotations
@@ -33,7 +37,7 @@ class PolicyError(Exception):
 
 def load_policy(path: str | None) -> dict:
     if not path:
-        return {"accept": [], "ignore_kinds": [], "rule": []}  # min_confidence defaults to medium
+        return {"accept": [], "ignore_kinds": [], "rule": [], "call_rule": []}  # min_confidence defaults to medium
     p = Path(path)
     try:
         raw = p.read_bytes()
@@ -50,6 +54,11 @@ def load_policy(path: str | None) -> dict:
     try:
         data["rule"] = validate_rules(data.get("rule") or [], path)
     except RuleError as exc:
+        raise PolicyError(str(exc)) from exc
+    from .callrules import CallRuleError, validate as validate_call_rules
+    try:
+        data["call_rule"] = validate_call_rules(data.get("call_rule") or [], path)
+    except CallRuleError as exc:
         raise PolicyError(str(exc)) from exc
     if data.get("min_confidence") not in (None, "low", "medium", "high"):
         raise PolicyError(f"{path}: min_confidence must be low, medium or high")

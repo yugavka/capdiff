@@ -85,6 +85,19 @@ capdiff check ./agent --policy rules.toml
 
 # Which granted tools did the agent actually use? (OpenTelemetry traces)
 capdiff usage ./agent --traces otel-export.jsonl --fail-on-unused high
+
+# Did any call break an argument rule ("SQL is read-only")?
+capdiff usage ./agent --traces otel-export.jsonl --policy call-rules.toml
+
+# Pin every tool's description and schema; alarm when a server changes them
+capdiff lock ./agent --live -o capdiff.lock
+capdiff lock ./agent --live --verify capdiff.lock
+
+# Signed evidence for a customer's security reviewer
+capdiff report ./agent --baseline git:v1.3:agent -o report.html \
+  --attest report.intoto.json --sign-key ~/.ssh/release_key
+capdiff verify-attestation report.intoto.json ./agent --file report.html \
+  --allowed-signers allowed_signers --identity release@acme.com
 ```
 
 `diff` exits with **0** when nothing at or above `--fail-on` (default `high`)
@@ -318,6 +331,82 @@ exporter), or a plain list of spans:
 A tool that was not called during the trace window may still be needed
 rarely, so treat the output as a review list.
 
+### Argument rules for tool calls
+
+Static rules decide which tools an agent may have; `[[call_rule]]` entries
+decide what it may do with them, checked against the arguments recorded on
+tool-call spans (`gen_ai.tool.call.arguments`, which OpenTelemetry GenAI
+instrumentations record only when content capture is turned on; OpenInference
+`tool.parameters` and OpenLLMetry `traceloop.entity.input` are read too):
+
+```toml
+[[call_rule]]
+name = "Support DB is read-only"
+tool = "support-db/execute_sql"          # glob on server/tool, or a tool name
+[call_rule.args.sql]                     # dotted names reach nested arguments
+deny = "(?i)\\b(drop|delete|update|insert|alter|truncate|grant)\\b"
+
+[[call_rule]]
+name = "Docs folder only"
+tool = "filesystem/*"
+severity = "medium"                      # default high
+[call_rule.args.path]
+allow = "^/srv/app/docs/"                # must match ...
+deny = "\\.\\./"                         # ... and must not match
+required = true                          # a call without it is a violation
+
+[[call_rule]]
+name = "Never delete repositories"
+tool = "github/delete_repository"
+deny_call = true
+```
+
+```text
+$ capdiff usage examples/v2 --traces examples/call-traces --policy examples/call-rules.toml
+Argument rules ([[call_rule]]): 6 call(s) checked, 1 without recorded arguments.
+  [CRITICAL] github: Never delete repositories: 1 call(s) to delete_repository broke the rule (tool was called)
+  [HIGH    ] support-db: Support DB is read-only: 2 call(s) to execute_sql broke the rule (argument 'sql' matches deny ...: DROP TABLE customers)
+  [MEDIUM  ] filesystem: Docs folder only: 1 call(s) to read_file broke the rule (argument 'path' outside allow /^/srv/app/docs//: /etc/passwd)
+```
+
+Violations are grouped per rule, tool and argument, exit 1 at or above
+`--fail-on` (default `high`), and can be accepted with `[[accept]]` ids like
+`call_violation:support-db/execute_sql.sql#rule:Support DB is read-only`.
+This is an audit of what already happened, not a runtime block: to stop a
+call before it runs, put the same rule into a gateway or a host hook.
+
+## Lockfile: catch tools that change under you
+
+An MCP server can change what its tools say and accept between two runs,
+without a new package version: the tool your team reviewed is not the tool
+the agent calls today (a "rug pull"). `capdiff lock` records a SHA-256 of
+every tool's description, input and output schema and annotations, plus a
+hash of how each server is launched:
+
+```bash
+capdiff lock .cursor/mcp.json --live -o capdiff.lock        # review, then commit
+capdiff lock .cursor/mcp.json --live --verify capdiff.lock  # in CI, cron, or before starting the agent
+```
+
+The lockfile holds hashes only (no descriptions, no credentials) and no
+timestamp, so it changes in git only when a definition does. `--verify`
+reports, with the usual exit codes and `[[accept]]` support:
+
+| What changed | Severity |
+|---|---|
+| a description or title, same pinned version and launch config | **critical** (possible rug pull) |
+| a schema or annotations, same pinned version | high |
+| anything, on an unpinned package (`@latest`, no version) | high |
+| a definition, together with a new package version or URL | high for descriptions, medium otherwise |
+| a new tool or server | the tool's own risk, at least medium |
+| launch config (args, env names, headers, scopes) | medium |
+| a removed tool or server | info |
+
+Run it with `--live` before each agent start to check what the servers say
+right now; without `--live` it checks committed `tools/list` files. To see
+the actual text that changed, keep a `capdiff snapshot` next to the lockfile
+and run `capdiff diff` on the two.
+
 ## Release report for security reviewers
 
 Enterprise customers ask what an AI agent can do and who approved changes
@@ -336,6 +425,54 @@ paths, connected servers and the credentials they receive (names only), the
 approval log from the policy file and the full tool list. Policy entries can
 carry `approved_by`, `date` and `ticket`. `-f json` writes the same evidence
 as machine-readable JSON.
+
+`--traces otel-export.jsonl` adds a runtime usage section (used, granted but
+never called, unknown tools) and checks `[[call_rule]]` entries from the
+policy; their violations appear with the other findings.
+
+### Signed attestation
+
+A hash printed in a report proves little if the reviewer has to trust whoever
+sent it. `--attest` writes an [in-toto](https://in-toto.io) Statement v1 whose
+subjects are the capability snapshot and the report file, and whose
+predicate holds the gate result, open findings, the approval log and per-tool
+hashes from `capdiff lock`. With `--sign-key` it is wrapped in a DSSE
+envelope (the format of Sigstore, SLSA and GitHub artifact attestations) and
+signed with an SSH key via `ssh-keygen -Y sign`, so no extra Python packages
+are needed:
+
+```bash
+capdiff report ./agent --baseline git:v1.3:agent --policy capdiff.toml \
+  --product "Acme Support Agent" --release v1.4 -o capability-report.html \
+  --attest capability-report.intoto.json --sign-key ~/.ssh/release_ed25519
+
+# what the customer runs (allowed_signers: "release@acme.com ssh-ed25519 AAAA...")
+capdiff verify-attestation capability-report.intoto.json ./agent \
+  --file capability-report.html --allowed-signers allowed_signers --identity release@acme.com
+```
+
+`verify-attestation` checks the signature against the trust list,
+recomputes the snapshot hash from the configs it is given and the SHA-256 of
+each `--file`, and exits 1 on any mismatch. `capdiff attest` writes the same
+statement without the HTML report. For Sigstore keyless signing, export the
+predicate alone and let `cosign` or GitHub sign it:
+
+```bash
+capdiff attest ./agent --predicate-only -o capdiff-predicate.json
+cosign attest-blob --predicate capdiff-predicate.json \
+  --type https://github.com/yugavka/capdiff/blob/main/docs/attestation.md#capability-snapshot-v1 \
+  --bundle report.sigstore.json capability-report.html
+```
+
+```yaml
+- uses: actions/attest@v2          # GitHub artifact attestation, verifiable with `gh attestation verify`
+  with:
+    subject-path: capability-report.html
+    predicate-type: https://github.com/yugavka/capdiff/blob/main/docs/attestation.md#capability-snapshot-v1
+    predicate-path: capdiff-predicate.json
+```
+
+The predicate format is described in [docs/attestation.md](docs/attestation.md).
 
 ## GitHub Actions
 

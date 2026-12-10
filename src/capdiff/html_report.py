@@ -65,9 +65,44 @@ details{margin:4px 0}summary{cursor:pointer}
 """
 
 
+def _usage_section(w, u: dict):
+    w("<h2>Runtime usage</h2>")
+    w(f"<p>{u['calls']} tool call(s) in the supplied OpenTelemetry traces. Granted <b>{u['granted']}</b> "
+      f"tool(s), used <b>{u['used']}</b>, never called <b>{u['unused']}</b> "
+      f"(<b>{u['unused_high_risk']}</b> of them high or critical risk).</p>")
+    unused = sorted((r for r in u["tools"] if r["status"] == "unused"),
+                    key=lambda r: (-rank(r["level"]), r["server"], r["tool"]))
+    used = sorted((r for r in u["tools"] if r["status"] == "used"), key=lambda r: -r["calls"])
+    if used:
+        w("<h3>Used</h3><table><tr><th>Risk</th><th>Tool</th><th>Calls</th><th>Failed</th></tr>")
+        for r in used:
+            w(f"<tr><td>{_badge(r['level'])}</td><td><code>{_e(r['server'])}/{_e(r['tool'])}</code></td>"
+              f"<td>{r['calls']}</td><td>{r['errors'] or ''}</td></tr>")
+        w("</table>")
+    if unused:
+        w("<h3>Granted but never called</h3><p class='muted'>Least-privilege candidates. Not being called in "
+          "this trace window does not prove a tool is never needed.</p><table><tr><th>Risk</th><th>Tool</th>"
+          "<th>Capabilities</th></tr>")
+        for r in unused:
+            w(f"<tr><td>{_badge(r['level'])}</td><td><code>{_e(r['server'])}/{_e(r['tool'])}</code></td>"
+              f"<td>{_e(', '.join(r['categories']))}</td></tr>")
+        w("</table>")
+    if u.get("not_in_inventory"):
+        w("<h3>Called but not in the inventory</h3><ul>")
+        w("".join(f"<li><code>{_e(x['tool'])}</code>: {x['calls']} call(s)</li>" for x in u["not_in_inventory"]))
+        w("</ul>")
+    if u.get("call_violations") is not None:
+        st = u.get("call_stats") or {}
+        w(f"<h3>Argument rules</h3><p>{st.get('checked', 0)} call(s) checked against <code>[[call_rule]]</code> "
+          f"entries, {st.get('unchecked', 0)} without recorded arguments. "
+          + (f"<b>{len(u['call_violations'])}</b> violation group(s); they are listed with the changes above."
+             if u["call_violations"] else "No call broke a rule.") + "</p>")
+
+
 def render(current: dict, *, baseline: dict | None = None, active=None, accepted=None,
            fail_on: str = "high", product: str = "", release: str = "",
-           current_src=(), baseline_src=(), now: _dt.datetime | None = None) -> str:
+           current_src=(), baseline_src=(), now: _dt.datetime | None = None,
+           usage: dict | None = None, attestation: dict | None = None) -> str:
     now = now or _dt.datetime.now(_dt.timezone.utc)
     active, accepted = active or [], accepted or []
     title = f"{product or 'AI agent'} {release}".strip()
@@ -107,6 +142,12 @@ def render(current: dict, *, baseline: dict | None = None, active=None, accepted
         w(f"<tr><td>Baseline</td><td><code>{inventory_hash(baseline)}</code></td>"
           f"<td>{'<br>'.join(_e(s) for s in baseline_src)}</td></tr>")
     w("</table>")
+    if attestation:
+        signed = ("signed with an SSH key (DSSE envelope)" if attestation.get("signed")
+                  else "unsigned in-toto statement")
+        w(f"<p>An attestation of this snapshot and of this report file is in <code>{_e(attestation['file'])}</code> "
+          f"({signed}). Verify it with <code>capdiff verify-attestation {_e(attestation['file'])} "
+          "&lt;agent configs&gt; --file &lt;this report&gt; --allowed-signers &lt;file&gt; --identity &lt;signer&gt;</code>.</p>")
 
     # ---- changes (and policy rule violations)
     if gated:
@@ -170,6 +211,10 @@ def render(current: dict, *, baseline: dict | None = None, active=None, accepted
         cell += f" <span class='muted'>+{len(items) - 15} more</span>" if len(items) > 15 else ""
         w(f"<tr><td>{_e(flows.ROLE_LABELS[role].capitalize())}</td><td>{cell or '-'}</td></tr>")
     w("</table>")
+
+    # ---- runtime usage
+    if usage is not None:
+        _usage_section(w, usage)
 
     # ---- servers
     w("<h2>Connected servers</h2><table><tr><th>Server</th><th>Source</th><th>Version pinned</th>"
