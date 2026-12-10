@@ -28,8 +28,8 @@ servers (309 versions, 854 tools) through capdiff:
   releases.
 
 Data, scripts and caveats: [`research/2026-12-mcp-scan`](research/2026-12-mcp-scan).
-These numbers come from capdiff at commit 6c33976. It flags 33 releases; we
-read the extra 5 and they only add usage guidance to tool descriptions, so they
+These numbers come from capdiff at commit 9eb17d0. It flags 34 releases; we
+read the extra 6 and they only add usage guidance to tool descriptions, so they
 are not counted above. The heuristics were tuned against this history, so
 treat the numbers as indicative.
 

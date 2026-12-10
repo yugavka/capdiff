@@ -4,13 +4,13 @@
  "tools_latest": 854,
  "consecutive_pairs": 234,
  "consecutive_changed": 95,
- "consecutive_widening_medium": 33,
+ "consecutive_widening_medium": 34,
  "consecutive_widening_high": 4,
- "consecutive_widening_nonmajor": 28,
+ "consecutive_widening_nonmajor": 29,
  "consecutive_widening_high_nonmajor": 2,
- "servers_any_widening_in_recent": 20,
+ "servers_any_widening_in_recent": 21,
  "servers_high_widening_in_recent": 4,
- "description_changes_recent": 323,
+ "description_changes_recent": 318,
  "top_kinds_recent": [
   [
    "tool_added",
@@ -22,7 +22,7 @@
   ],
   [
    "description_widened",
-   6
+   11
   ],
   [
    "param_added",
@@ -70,7 +70,7 @@
  "latest_categories": [
   [
    "read",
-   329
+   326
   ],
   [
    "network",
@@ -155,7 +155,8 @@
   "notion",
   "playwright",
   "puppeteer-ref",
-  "sentry"
+  "sentry",
+  "stripe"
  ]
 }
 == airtable 1.9.5 -> 1.9.6 
@@ -166,6 +167,10 @@
 == azure 2.0.5 -> 3.0.0 MAJOR
    [medium] description_widened: tool 'functions' description now changes when or how the model uses it: gives the model instructions ('ALWAYS')
 == browser-tools 1.2.1 -> 2.0.0 MAJOR
+   [medium] description_widened: tool 'getConsoleErrors' description now changes when or how the model uses it: gives the model instructions ('Read every')
+   [medium] description_widened: tool 'getConsoleLogs' description now changes when or how the model uses it: gives the model instructions ('Read every')
+   [medium] description_widened: tool 'getNetworkErrors' description now changes when or how the model uses it: gives the model instructions ('Read every')
+   [medium] description_widened: tool 'getNetworkLogs' description now changes when or how the model uses it: gives the model instructions ('Read every')
    [medium] tool_added: new tool 'refreshBrowser' (write)
    [medium] capability_added: tool 'runAccessibilityAudit' gained capability 'network' (makes outbound network requests) [param: url; annotation: openWorldHint]
    [medium] param_added: tool 'runAccessibilityAudit' has new parameter 'url'
@@ -314,3 +319,5 @@
    [medium] description_widened: tool 'get-logs' description now changes when or how the model uses it: gives the model instructions ('you need to')
 == sequential-thinking 2.2.1 -> 2025.7.1 MAJOR
    [medium] now_open_world: tool 'sequentialthinking' now interacts with external systems (annotations removed, so MCP defaults apply)
+== shopify-dev 1.17.0 -> 1.18.0 
+   [medium] description_widened: tool 'validate' parameter descriptions now changes when or how the model uses it: gives the model instructions ('Pass the')
