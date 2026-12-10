@@ -36,6 +36,7 @@ def test_entry_from_snapshots_flags_token_param():
 def test_build_outputs(tmp_path, monkeypatch):
     w = _watch()
     monkeypatch.setattr(w, "SITE", tmp_path)
+    monkeypatch.setattr(w, "HELD", tmp_path / "held.json")
     w.cmd_build(SimpleNamespace(base_url="https://example.org/feed"))
     entries = json.loads((FEED / "data" / "releases.json").read_text())
     cleared = {r["id"] for r in w.load_reviews().values() if r["verdict"] == "cleared"}
@@ -52,3 +53,19 @@ def test_reviews_point_at_feed_entries():
     w = _watch()
     ids = {e["id"] for e in json.loads((FEED / "data" / "releases.json").read_text())}
     assert set(w.load_reviews()) <= ids
+
+
+def test_unreviewed_high_is_held(tmp_path, monkeypatch):
+    w = _watch()
+    monkeypatch.setattr(w, "SITE", tmp_path / "site")
+    monkeypatch.setattr(w, "HELD", tmp_path / "held.json")
+    reviews = w.load_reviews()
+    reviews.pop("ea-playwright@1.0.11")
+    monkeypatch.setattr(w, "load_reviews", lambda: reviews)
+    w.cmd_build(SimpleNamespace(base_url="https://example.org/feed"))
+    held = json.loads((tmp_path / "held.json").read_text())
+    assert [h["id"] for h in held] == ["ea-playwright@1.0.11"]
+    site = tmp_path / "site"
+    for name in ("index.html", "feed.xml", "releases.json"):
+        assert "ea-playwright@1.0.11" not in (site / name).read_text()
+    assert "1 waiting now" in (site / "index.html").read_text()

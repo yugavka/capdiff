@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Release feed goes live: daily scan, GitHub Pages deploy, unreviewed high and
+  critical releases held back and opened as review issues
+  (`feed/review_issues.py`).
 - Fewer false alarms on unfamiliar servers: `[IMPORTANT]` emphasis without a payload,
   telemetry fields that say "Do not prompt the user for this", safeguards read backwards
   ("Don't use this tool without checking with the user"), "always send the existing type",

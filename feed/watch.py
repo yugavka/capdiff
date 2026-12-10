@@ -45,7 +45,10 @@ REVIEWS = HERE / "reviews.toml"
 RESEARCH = ROOT / "research" / "2026-12-mcp-scan" / "snapshots"
 SITE = ROOT / "_site"
 REPO_URL = "https://github.com/yugavka/capdiff"
+PAGE_URL = "https://yugavka.github.io/capdiff/"
 MIN_LEVEL = "medium"
+HOLD_LEVELS = ("high", "critical")
+HELD = ROOT / "_held.json"  # not published
 MAX_NEW_PER_SERVER = int(os.environ.get("FEED_MAX_NEW", "3"))
 
 
@@ -293,15 +296,26 @@ def cmd_build(args) -> None:
     for e in entries:
         r = reviews.get(e["id"], {})
         e["review"] = {"verdict": r.get("verdict", "unreviewed"), "note": r.get("note", "")}
-    shown = [e for e in entries if e["review"]["verdict"] != "cleared"]
-    cleared = [e for e in entries if e["review"]["verdict"] == "cleared"]
+    # High and critical entries stay off the public page until a person reviews them.
+    held = [e for e in entries
+            if e["review"]["verdict"] == "unreviewed" and e["max_severity"] in HOLD_LEVELS]
+    public = [e for e in entries if e not in held]
+    shown = [e for e in public if e["review"]["verdict"] != "cleared"]
+    cleared = [e for e in public if e["review"]["verdict"] == "cleared"]
     SITE.mkdir(parents=True, exist_ok=True)
     write_json(SITE / "releases.json", {
         "generated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "servers_watched": len(state), "min_severity": MIN_LEVEL, "releases": entries})
+        "servers_watched": len(state), "min_severity": MIN_LEVEL, "releases": public})
     (SITE / "feed.xml").write_text(render_rss(shown, base))
-    (SITE / "index.html").write_text(render_html(shown, cleared, len(state), base))
-    print(f"built {SITE}: {len(shown)} releases in feed, {len(cleared)} cleared on review")
+    (SITE / "index.html").write_text(render_html(shown, cleared, len(state), base, len(held)))
+    write_json(HELD, [{k: e[k] for k in ("id", "package", "from", "to", "bump", "published",
+                                         "max_severity", "findings")} for e in held])
+    print(f"built {SITE}: {len(shown)} releases in feed, {len(cleared)} cleared on review, "
+          f"{len(held)} held for review")
+    out = os.environ.get("GITHUB_OUTPUT")
+    if out:
+        with open(out, "a") as f:
+            f.write(f"held={len(held)}\n")
 
 
 def render_rss(entries: list[dict], base: str) -> str:
@@ -336,7 +350,8 @@ def render_rss(entries: list[dict], base: str) -> str:
 """
 
 
-def render_html(entries: list[dict], cleared: list[dict], watched: int, base: str) -> str:
+def render_html(entries: list[dict], cleared: list[dict], watched: int, base: str,
+                held: int = 0) -> str:
     esc = html.escape
 
     def row(e: dict, muted: bool = False) -> str:
@@ -393,7 +408,7 @@ details{{margin-top:12px}} summary{{cursor:pointer}}
 <h2>How to read this</h2>
 <ul>
 <li>Widening means the agent gains ability: a new tool that writes, deletes, reaches the network or runs code; a new capability or parameter; a dropped schema constraint or read-only hint; tool text that starts steering the model. Removals are not listed.</li>
-<li>Classification is heuristic and automated, from names, schemas, annotations and descriptions, not source code. Entries marked <i>unreviewed</i> have not been checked by a person. High and critical entries are reviewed by hand before being called out anywhere else.</li>
+<li>Classification is heuristic and automated, from names, schemas, annotations and descriptions, not source code. Medium entries appear as soon as they are found and are marked <i>unreviewed</i> until a person checks them. High and critical entries appear only after a person has reviewed them{f" ({held} waiting now)" if held else ""}.</li>
 <li>Nothing here is a vulnerability report. Most entries are ordinary features. The point is that an agent's permissions change when a dependency updates.</li>
 <li>Servers that load their tools from a cloud backend, need real credentials to start, or are remote-only are not covered. Default flags only.</li>
 <li>Corrections from maintainers are welcome: <a href="{REPO_URL}/issues">open an issue</a>.</li>
@@ -418,7 +433,7 @@ def main() -> None:
     s = sub.add_parser("scan")
     s.add_argument("servers", nargs="*", help="only these servers (names from feed/servers.py)")
     s = sub.add_parser("build")
-    s.add_argument("--base-url", default=os.environ.get("FEED_BASE_URL") or f"{REPO_URL}/",
+    s.add_argument("--base-url", default=os.environ.get("FEED_BASE_URL") or PAGE_URL,
                    help="public URL of the page, used for RSS links")
     a = ap.parse_args()
     {"seed": cmd_seed, "scan": cmd_scan, "build": cmd_build}[a.cmd](a)
