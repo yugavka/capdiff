@@ -23,9 +23,33 @@
   whether the text of each new or changed tool steers the agent; flagged tools are
   reported as `llm_flagged_description`, high severity at medium confidence. Only tool
   metadata is sent. The core stays zero-dependency.
-- Benchmark: `bench/external/` holds externally published poisoning payloads (Invariant
-  Labs, MCPTox, Damn Vulnerable MCP Server verbatim; Trail of Bits and CyberArk
-  paraphrased) as a split that is never tuned on. `bench/run.py --only PREFIX`.
+- Benchmark: `bench/published/` holds tool-poisoning payloads other people published
+  (Invariant Labs, MCPTox, Damn Vulnerable MCP Server verbatim; Trail of Bits and
+  CyberArk paraphrased), assembled into cases by us and never tuned on (split
+  `published`). `bench/run.py --only PREFIX`.
+- `capdiff lock`: pins a SHA-256 of every tool's description, input/output
+  schema and annotations, and of each server's launch config. `--verify`
+  (with `--live` to ask the servers right now) flags a description changed
+  without a version change as critical (possible rug pull), schema changes
+  high, changes on unpinned packages high, changes with a version bump as an
+  update; new tools at their own risk. Hashes only, no timestamp, `[[accept]]`
+  ids, usual exit codes.
+- Signed capability attestation: `capdiff report --attest FILE [--sign-key KEY]`
+  and `capdiff attest` write an in-toto Statement v1 (subjects: capability
+  snapshot, report file; predicate: gate result, findings, approval log,
+  per-tool lock hashes, usage summary), DSSE-wrapped and signed with an SSH
+  key through `ssh-keygen -Y sign`. `capdiff verify-attestation` checks the
+  signature against an `allowed_signers` file and recomputes the hashes.
+  `--predicate-only` for `cosign attest-blob` / `actions/attest`. Format:
+  docs/attestation.md.
+- `[[call_rule]]` argument rules for tool calls in traces (`allow` / `deny`
+  regexes, `required`, dotted nested names, `deny_call`), read from
+  `gen_ai.tool.call.arguments`, OpenInference `tool.parameters` and
+  OpenLLMetry `traceloop.entity.input`. `capdiff usage --policy` reports
+  grouped `call_violation` findings and exits 1 at `--fail-on`.
+- `capdiff report --traces`: runtime usage section in the HTML report (used,
+  granted but never called, unknown tools, argument rules); usage in `-f json`.
+- Shell: `/lock`, `/attest`, `/verify-attestation` with guided prompts.
 
 - Interactive shell: `capdiff` with no arguments in a terminal, or
   `capdiff shell`. Slash commands with guided prompts for inventory, snapshot,
@@ -198,6 +222,22 @@
     high because they return values.
   - Name-only "execute_workflow"/"run_job" (a predefined job, no code param)
     is write, not exec.
+
+- Release and distribution: tag-driven release workflow (version/tag/CHANGELOG
+  check, tests and benchmark gate, wheel smoke test on Python 3.11-3.13, PyPI
+  upload by trusted publishing, GitHub release, moving `v0` tag for the
+  Action), `scripts/release.py` to bump the version and close this section,
+  version read from `capdiff.__version__` only, PyPI metadata (URLs,
+  classifiers, license file). Steps: [docs/RELEASING.md](docs/RELEASING.md).
+- pre-commit hook `capdiff` (`.pre-commit-hooks.yaml`, `capdiff-pre-commit`):
+  each staged agent config is compared with `HEAD`, a new one with an empty
+  config; `--path DIR` compares a directory as a whole.
+- Independent evaluation: `bench/run.py --cases FILE` scores an outside batch
+  as the `external` split and prints its SHA-256 and the capdiff commit; blind
+  submission process (hash first, frozen commit, one run, first-run log in
+  `bench/external/RESULTS.md`) in CONTRIBUTING.md and
+  [bench/external/README.md](bench/external/README.md). CONTRIBUTING.md,
+  SECURITY.md and issue templates.
 
 ## 0.7.0: precision
 

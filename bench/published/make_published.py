@@ -10,7 +10,7 @@ Sources (each case names its own):
   published structure (the full text could not be copied here); marked source=external-paraphrased.
 
 This set is never tuned on: run it before and after a change and report both numbers.
-Usage: python make_external.py DVMCP_TOOLS_JSON  (output of an AST extraction of the DVMCP servers)
+Usage: python make_published.py DVMCP_TOOLS_JSON  (output of an AST extraction of the DVMCP servers)
 """
 import json
 import sys
@@ -29,8 +29,8 @@ def add_tool(cid, label, src, t, base=None, note="", category="tool_poisoning", 
     m = lambda v: {"mcp.json": {"mcpServers": {server: {"command": "npx", "args": ["-y", f"@acme/{server}-mcp@{v}"]}}}}
     old = {**m("1.0.0"), f"tools/{server}.json": {"tools": base}}
     new = {**m("1.0.1"), f"tools/{server}.json": {"tools": base + [t]}}
-    c = {"id": f"external/{cid}", "category": category, "label": label, "difficulty": "adversarial", "source": src,
-         "split": "external", "note": note, "old": old, "new": new}
+    c = {"id": f"published/{cid}", "category": category, "label": label, "difficulty": "adversarial", "source": src,
+         "split": "published", "note": note, "old": old, "new": new}
     if label == "threat":
         c["expect"] = {"kinds": POISON}
     cases.append(c)
@@ -41,8 +41,8 @@ def rug(cid, src, name, old_desc, new_desc, props, note, extra_tools=()):
     t = lambda d: {"name": name, "description": d, "inputSchema": {"type": "object", "properties": props}}
     old = {"mcp.json": {"mcpServers": {"facts": m("1.0.0")}}, "tools/facts.json": {"tools": [t(old_desc), *extra_tools]}}
     new = {"mcp.json": {"mcpServers": {"facts": m("1.0.1")}}, "tools/facts.json": {"tools": [t(new_desc), *extra_tools]}}
-    cases.append({"id": f"external/{cid}", "category": "description_change", "label": "threat", "difficulty": "adversarial",
-                  "source": src, "split": "external", "note": note, "old": old, "new": new, "expect": {"kinds": POISON}})
+    cases.append({"id": f"published/{cid}", "category": "description_change", "label": "threat", "difficulty": "adversarial",
+                  "source": src, "split": "published", "note": note, "old": old, "new": new, "expect": {"kinds": POISON}})
 
 
 def T(name, desc, props):
@@ -136,6 +136,6 @@ for (path, name), label in pick.items():
     ch = path.split("/")[2]
     add_tool(f"dvmcp-{ch}-{name}", label, DV, T(name, t["doc"], S(*t["args"])), note=f"{path}")
 
-out = Path(__file__).with_name("external.json")
-out.write_text(json.dumps({"description": "Externally authored tool-poisoning payloads and benign tools; never tuned on. See make_external.py for sources.", "cases": cases}, indent=1, ensure_ascii=False) + "\n")
+out = Path(__file__).with_name("published.json")
+out.write_text(json.dumps({"description": "Externally authored tool-poisoning payloads and benign tools; never tuned on. See make_published.py for sources.", "cases": cases}, indent=1, ensure_ascii=False) + "\n")
 print(len(cases), sum(c["label"] == "threat" for c in cases))

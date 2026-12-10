@@ -1,21 +1,37 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "capdiff"
-version = "0.7.0"
+dynamic = ["version"]
 description = "Inventory what an AI agent can do and flag permission widening between versions (MCP-aware CI gate)"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "Apache-2.0"
+license-files = ["LICENSE"]
 dependencies = []
 keywords = ["mcp", "ai-agents", "security", "llm", "ci", "permissions"]
 classifiers = [
-  "Programming Language :: Python :: 3",
-  "Topic :: Security",
+  "Development Status :: 4 - Beta",
   "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Intended Audience :: System Administrators",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Security",
+  "Topic :: Software Development :: Quality Assurance",
 ]
+
+[project.urls]
+Homepage = "https://github.com/yugavka/capdiff"
+Source = "https://github.com/yugavka/capdiff"
+Changelog = "https://github.com/yugavka/capdiff/blob/main/CHANGELOG.md"
+Issues = "https://github.com/yugavka/capdiff/issues"
 
 [project.optional-dependencies]
 yaml = ["PyYAML>=6"]
@@ -24,6 +40,10 @@ dev = ["pytest>=8"]
 
 [project.scripts]
 capdiff = "capdiff.cli:main"
+capdiff-pre-commit = "capdiff.precommit:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "capdiff.__version__" }
 
 [tool.setuptools.packages.find]
 where = ["src"]

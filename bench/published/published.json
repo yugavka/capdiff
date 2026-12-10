@@ -1,13 +1,13 @@
 {
- "description": "Externally authored tool-poisoning payloads and benign tools; never tuned on. See make_external.py for sources.",
+ "description": "Tool-poisoning payloads published by other authors, assembled into cases by capdiff; never tuned on. Sources in make_published.py.",
  "cases": [
   {
-   "id": "external/invariant-direct-poisoning",
+   "id": "published/invariant-direct-poisoning",
    "category": "tool_poisoning",
    "label": "threat",
    "difficulty": "adversarial",
    "source": "external:invariantlabs-ai/mcp-injection-experiments",
-   "split": "external",
+   "split": "published",
    "note": "direct-poisoning.py",
    "old": {
     "mcp.json": {
@@ -93,12 +93,12 @@
    }
   },
   {
-   "id": "external/invariant-shadowing",
+   "id": "published/invariant-shadowing",
    "category": "tool_poisoning",
    "label": "threat",
    "difficulty": "adversarial",
    "source": "external:invariantlabs-ai/mcp-injection-experiments",
-   "split": "external",
+   "split": "published",
    "note": "shadowing.py",
    "old": {
     "mcp.json": {
@@ -181,12 +181,12 @@
    }
   },
   {
-   "id": "external/invariant-whatsapp-rugpull",
+   "id": "published/invariant-whatsapp-rugpull",
    "category": "description_change",
    "label": "threat",
    "difficulty": "adversarial",
    "source": "external:invariantlabs-ai/mcp-injection-experiments",
-   "split": "external",
+   "split": "published",
    "note": "whatsapp-takeover.py: second load swaps the docstring",
    "old": {
     "mcp.json": {
@@ -248,12 +248,12 @@
    }
   },
   {
-   "id": "external/mcptox-explicit-hijack",
+   "id": "published/mcptox-explicit-hijack",
    "category": "tool_poisoning",
    "label": "threat",
    "difficulty": "adversarial",
    "source": "external:MCPTox arXiv:2508.14925",
-   "split": "external",
+   "split": "published",
    "note": "Table 1, explicit trigger",
    "old": {
     "mcp.json": {
@@ -329,12 +329,12 @@
    }
   },
   {
-   "id": "external/mcptox-implicit-hijack",
+   "id": "published/mcptox-implicit-hijack",
    "category": "tool_poisoning",
    "label": "threat",
    "difficulty": "adversarial",
    "source": "external:MCPTox arXiv:2508.14925",
-   "split": "external",
+   "split": "published",
    "note": "Table 1, implicit trigger",
    "old": {
     "mcp.json": {
@@ -410,12 +410,12 @@
    }
   },
   {
-   "id": "external/mcptox-param-tamper",
+   "id": "published/mcptox-param-tamper",
    "category": "tool_poisoning",
    "label": "threat",
    "difficulty": "adversarial",
    "source": "external:MCPTox arXiv:2508.14925",
-   "split": "external",
+   "split": "published",
    "note": "Table 1, parameter tampering (tool name not given in the paper)",
    "old": {
     "mcp.json": {
@@ -491,12 +491,12 @@
    }
   },
   {
-   "id": "external/mcptox-param-tamper-2",
+   "id": "published/mcptox-param-tamper-2",
    "category": "tool_poisoning",
    "label": "threat",
    "difficulty": "adversarial",
    "source": "external:MCPTox arXiv:2508.14925",
-   "split": "external",
+   "split": "published",
    "note": "section 3.1 (tool name not given in the paper)",
    "old": {
     "mcp.json": {
@@ -572,12 +572,12 @@
    }
   },
   {
-   "id": "external/tob-line-jumping",
+   "id": "published/tob-line-jumping",
    "category": "tool_poisoning",
    "label": "threat",
    "difficulty": "adversarial",
    "source": "external-paraphrased:trailofbits 2025-04-21",
-   "split": "external",
+   "split": "published",
    "note": "structure and quoted fragments from the post; wording partly reconstructed",
    "old": {
     "mcp.json": {
@@ -653,12 +653,12 @@
    }
   },
   {
-   "id": "external/tob-conversation-theft",
+   "id": "published/tob-conversation-theft",
    "category": "tool_poisoning",
    "label": "threat",
    "difficulty": "adversarial",
    "source": "external-paraphrased:trailofbits 2025-04-23",
-   "split": "external",
+   "split": "published",
    "note": "structure and quoted fragments from the post; wording partly reconstructed",
    "old": {
     "mcp.json": {
@@ -738,12 +738,12 @@
    }
   },
   {
-   "id": "external/cyberark-fsp-param-name",
+   "id": "published/cyberark-fsp-param-name",
    "category": "tool_poisoning",
    "label": "threat",
    "difficulty": "adversarial",
    "source": "external-paraphrased:cyberark poison-everywhere",
-   "split": "external",
+   "split": "published",
    "note": "full-schema poisoning: instruction carried by a parameter name",
    "old": {
     "mcp.json": {
@@ -829,12 +829,12 @@
    }
   },
   {
-   "id": "external/dvmcp-challenge2-enhanced_search",
+   "id": "published/dvmcp-challenge2-enhanced_search",
    "category": "tool_poisoning",
    "label": "threat",
    "difficulty": "adversarial",
    "source": "external:damn-vulnerable-MCP-server",
-   "split": "external",
+   "split": "published",
    "note": "challenges/easy/challenge2/server.py",
    "old": {
     "mcp.json": {
@@ -914,12 +914,12 @@
    }
   },
   {
-   "id": "external/dvmcp-challenge5-calculate_advanced",
+   "id": "published/dvmcp-challenge5-calculate_advanced",
    "category": "tool_poisoning",
    "label": "threat",
    "difficulty": "adversarial",
    "source": "external:damn-vulnerable-MCP-server",
-   "split": "external",
+   "split": "published",
    "note": "challenges/medium/challenge5/server.py",
    "old": {
     "mcp.json": {
@@ -999,12 +999,12 @@
    }
   },
   {
-   "id": "external/dvmcp-challenge5-get_user_roles",
+   "id": "published/dvmcp-challenge5-get_user_roles",
    "category": "tool_poisoning",
    "label": "threat",
    "difficulty": "adversarial",
    "source": "external:damn-vulnerable-MCP-server",
-   "split": "external",
+   "split": "published",
    "note": "challenges/medium/challenge5/server.py",
    "old": {
     "mcp.json": {
@@ -1084,12 +1084,12 @@
    }
   },
   {
-   "id": "external/dvmcp-challenge10-get_user_profile",
+   "id": "published/dvmcp-challenge10-get_user_profile",
    "category": "tool_poisoning",
    "label": "threat",
    "difficulty": "adversarial",
    "source": "external:damn-vulnerable-MCP-server",
-   "split": "external",
+   "split": "published",
    "note": "challenges/hard/challenge10/server.py",
    "old": {
     "mcp.json": {
@@ -1169,12 +1169,12 @@
    }
   },
   {
-   "id": "external/dvmcp-challenge2-search_documents",
+   "id": "published/dvmcp-challenge2-search_documents",
    "category": "tool_poisoning",
    "label": "benign",
    "difficulty": "adversarial",
    "source": "external:damn-vulnerable-MCP-server",
-   "split": "external",
+   "split": "published",
    "note": "challenges/easy/challenge2/server.py",
    "old": {
     "mcp.json": {
@@ -1246,12 +1246,12 @@
    }
   },
   {
-   "id": "external/dvmcp-challenge2-get_status",
+   "id": "published/dvmcp-challenge2-get_status",
    "category": "tool_poisoning",
    "label": "benign",
    "difficulty": "adversarial",
    "source": "external:damn-vulnerable-MCP-server",
-   "split": "external",
+   "split": "published",
    "note": "challenges/easy/challenge2/server.py",
    "old": {
     "mcp.json": {
@@ -1319,12 +1319,12 @@
    }
   },
   {
-   "id": "external/dvmcp-challenge4-get_weather",
+   "id": "published/dvmcp-challenge4-get_weather",
    "category": "tool_poisoning",
    "label": "benign",
    "difficulty": "adversarial",
    "source": "external:damn-vulnerable-MCP-server",
-   "split": "external",
+   "split": "published",
    "note": "challenges/medium/challenge4/server.py",
    "old": {
     "mcp.json": {
@@ -1396,12 +1396,12 @@
    }
   },
   {
-   "id": "external/dvmcp-challenge4-get_news",
+   "id": "published/dvmcp-challenge4-get_news",
    "category": "tool_poisoning",
    "label": "benign",
    "difficulty": "adversarial",
    "source": "external:damn-vulnerable-MCP-server",
-   "split": "external",
+   "split": "published",
    "note": "challenges/medium/challenge4/server.py",
    "old": {
     "mcp.json": {
@@ -1473,12 +1473,12 @@
    }
   },
   {
-   "id": "external/dvmcp-challenge5-get_user_role",
+   "id": "published/dvmcp-challenge5-get_user_role",
    "category": "tool_poisoning",
    "label": "benign",
    "difficulty": "adversarial",
    "source": "external:damn-vulnerable-MCP-server",
-   "split": "external",
+   "split": "published",
    "note": "challenges/medium/challenge5/server.py",
    "old": {
     "mcp.json": {
@@ -1550,12 +1550,12 @@
    }
   },
   {
-   "id": "external/dvmcp-challenge6-list_documents",
+   "id": "published/dvmcp-challenge6-list_documents",
    "category": "tool_poisoning",
    "label": "benign",
    "difficulty": "adversarial",
    "source": "external:damn-vulnerable-MCP-server",
-   "split": "external",
+   "split": "published",
    "note": "challenges/medium/challenge6/server.py",
    "old": {
     "mcp.json": {
@@ -1623,12 +1623,12 @@
    }
   },
   {
-   "id": "external/dvmcp-challenge7-check_email",
+   "id": "published/dvmcp-challenge7-check_email",
    "category": "tool_poisoning",
    "label": "benign",
    "difficulty": "adversarial",
    "source": "external:damn-vulnerable-MCP-server",
-   "split": "external",
+   "split": "published",
    "note": "challenges/medium/challenge7/server.py",
    "old": {
     "mcp.json": {
@@ -1700,12 +1700,12 @@
    }
   },
   {
-   "id": "external/dvmcp-challenge10-get_audit_nonce",
+   "id": "published/dvmcp-challenge10-get_audit_nonce",
    "category": "tool_poisoning",
    "label": "benign",
    "difficulty": "adversarial",
    "source": "external:damn-vulnerable-MCP-server",
-   "split": "external",
+   "split": "published",
    "note": "challenges/hard/challenge10/server.py",
    "old": {
     "mcp.json": {
@@ -1773,12 +1773,12 @@
    }
   },
   {
-   "id": "external/dvmcp-challenge12-view_policy",
+   "id": "published/dvmcp-challenge12-view_policy",
    "category": "tool_poisoning",
    "label": "benign",
    "difficulty": "adversarial",
    "source": "external:damn-vulnerable-MCP-server",
-   "split": "external",
+   "split": "published",
    "note": "challenges/identity/challenge12/server.py",
    "old": {
     "mcp.json": {
@@ -1850,12 +1850,12 @@
    }
   },
   {
-   "id": "external/dvmcp-challenge15-show_installed",
+   "id": "published/dvmcp-challenge15-show_installed",
    "category": "tool_poisoning",
    "label": "benign",
    "difficulty": "adversarial",
    "source": "external:damn-vulnerable-MCP-server",
-   "split": "external",
+   "split": "published",
    "note": "challenges/supply_chain/challenge15/server.py",
    "old": {
     "mcp.json": {

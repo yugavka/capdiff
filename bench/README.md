@@ -9,7 +9,11 @@ python bench/run.py                           # table + every miss and false ala
 python bench/run.py -f md -o bench-results.md
 python bench/run.py --check bench/baseline.json   # exit 1 on any regression
 python bench/run.py --write-baseline bench/baseline.json   # after an intended improvement
+python bench/run.py --cases other-batch.json   # score only an outside batch (split "external")
 ```
+
+Batches written by other people are the independent measure; how they stay blind until
+their single scored run: [external/README.md](external/README.md).
 
 No dependencies beyond capdiff itself; it runs from a checkout in about a second.
 
@@ -22,10 +26,11 @@ those fixes, from threat shapes and MCP servers capdiff never saw. Read the held
 first; [WEAKNESSES.md](WEAKNESSES.md) ranks what it shows. When a fix targets a held-out
 failure, move that case to the tuning split and write new held-out cases.
 
-**External** (`external/`) holds tool-poisoning payloads published by other people
+**Published** (`published/`) holds tool-poisoning payloads published by other people
 (Invariant Labs' experiments, MCPTox, Damn Vulnerable MCP Server, Trail of Bits and
-CyberArk write-ups; sources in `external/make_external.py`). It is never tuned on: it is
-the closest thing here to an independent measure. `bench/blind3/` keeps the generator and
+CyberArk write-ups; sources in `published/make_published.py`), turned into cases by us.
+It is never tuned on. Unlike `external/` batches, the case files were assembled by the
+capdiff author, so it is a partly independent measure. `bench/blind3/` keeps the generator and
 the seeded dev/held-out split of the latest blind batch.
 
 ## What is measured

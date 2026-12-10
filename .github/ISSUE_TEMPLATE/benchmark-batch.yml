@@ -1,0 +1,49 @@
+name: Benchmark batch (blind external evaluation)
+description: Announce a batch of labeled cases that capdiff has never seen. Post only its hash here.
+title: "Benchmark batch: <your handle>, <n> cases"
+labels: ["benchmark"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing capdiff from the outside. **Do not paste or attach the cases.**
+        Post the SHA-256 of the file now; a maintainer replies with the commit to run;
+        you run it once and post the output. Rules: bench/external/README.md
+  - type: input
+    id: sha256
+    attributes:
+      label: SHA-256 of the case file
+      description: "`sha256sum my-batch.json` (Linux) or `shasum -a 256 my-batch.json` (macOS)"
+    validations:
+      required: true
+  - type: input
+    id: size
+    attributes:
+      label: Number of cases (threat / benign)
+      placeholder: "40 (25 / 15)"
+    validations:
+      required: true
+  - type: dropdown
+    id: categories
+    attributes:
+      label: Categories
+      multiple: true
+      options: [capability, toxic_flow, tool_poisoning, secret, unpinned, host_permissions, mcp_security, description_change]
+    validations:
+      required: true
+  - type: textarea
+    id: provenance
+    attributes:
+      label: Where the cases come from
+      description: Written by you, adapted from public reports (link them), real-world patterns with invented names... Say whether you looked at capdiff's detector code or its existing cases while writing them.
+    validations:
+      required: true
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Rules
+      options:
+        - label: The file contains no real credentials (only `{{fake:...}}` placeholders) and no real private repository names.
+          required: true
+        - label: I agree that after the first run the file is published in bench/external/ under Apache-2.0.
+          required: true

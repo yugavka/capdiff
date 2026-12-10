@@ -29,6 +29,9 @@ RUN_COMMANDS = {
     "check": "check one version against [[rule]] entries in a policy",
     "report": "HTML report for a security reviewer",
     "usage": "granted vs. actually called tools (OpenTelemetry traces)",
+    "lock": "pin tool descriptions and schemas; --verify alarms on changes (rug pull)",
+    "attest": "signed in-toto attestation of the agent's capabilities",
+    "verify-attestation": "check an attestation's signature and contents",
 }
 BUILTINS = {
     "status": "show the folder, detected configs and session settings",
@@ -433,7 +436,7 @@ class Shell:
 
     def build(self, cmd: str, args: list[str]) -> list[str] | None:
         if not args:
-            return getattr(self, f"guide_{cmd}")()
+            return getattr(self, f"guide_{cmd.replace('-', '_')}")()
         if "-h" in args or "--help" in args:
             return [cmd, *args]
         return self.fill_defaults(cmd, args)
@@ -443,12 +446,12 @@ class Shell:
         sub = _subparsers()[cmd]
         positional, used = _split_args(sub, args)
         argv = [cmd, *args]
-        if not positional and cmd in ("inventory", "snapshot", "check", "usage", "report"):
+        if not positional and cmd in ("inventory", "snapshot", "check", "usage", "report", "lock", "attest"):
             paths = self.default_paths()
-            if cmd == "report" and paths:
+            if cmd in ("report", "attest") and paths:
                 paths = [",".join(paths)]
             argv[1:1] = paths
-        if "--policy" not in used and cmd in ("diff", "check", "report"):
+        if "--policy" not in used and cmd in ("diff", "check", "report", "attest"):
             pol = self.settings.get("policy") or (detect_policy() if cmd == "check" else None)
             if pol:
                 argv += ["--policy", str(pol)]
@@ -552,6 +555,49 @@ class Shell:
         self._ask_format(argv)
         return argv
 
+    def guide_lock(self):
+        argv = ["lock", *self._ask_paths()]
+        existing = "capdiff.lock" if Path("capdiff.lock").is_file() else None
+        if existing and self.confirm("capdiff.lock exists: verify against it (no = write a new one)?"):
+            argv += ["--verify", existing]
+            self._ask_live(argv)
+            self._ask_format(argv)
+            return argv
+        self._ask_live(argv)
+        self._ask_output(argv, "capdiff.lock", required=True)
+        return argv
+
+    def guide_attest(self):
+        cur = self.ask("This release (file, folder, snapshot or git:REF:PATH)",
+                       ",".join(self.default_paths()) or None, kind="spec")
+        argv = ["attest", cur]
+        base = self.ask("Previous release to compare with", None, kind="spec", required=False)
+        if base:
+            argv += ["--baseline", base]
+        pol = self.ask("Policy file (approvals and rules)", self.default_policy(), required=False)
+        if pol:
+            argv += ["--policy", pol]
+        for flag, q in (("--product", "Product name"), ("--release", "Release label")):
+            v = self.ask(q, None, kind="none", required=False)
+            if v:
+                argv += [flag, v]
+        if Path("capdiff-report.html").is_file() and self.confirm("Also attest capdiff-report.html?"):
+            argv += ["--subject", "capdiff-report.html"]
+        key = self.ask("SSH private key to sign with (empty = unsigned)", None, required=False)
+        if key:
+            argv += ["--sign-key", key]
+        argv += ["-o", self.ask("Save to", "capdiff.intoto.json")]
+        return argv
+
+    def guide_verify_attestation(self):
+        argv = ["verify-attestation", self.ask("Attestation file", "capdiff.intoto.json")]
+        argv += shlex.split(self.ask("Agent config to compare with (empty = skip)",
+                                     " ".join(self.default_paths()) or None, required=False) or "")
+        signers = self.ask("allowed_signers file (empty = unsigned / skip)", None, required=False)
+        if signers:
+            argv += ["--allowed-signers", signers, "--identity", self.ask("Signer identity", None)]
+        return argv
+
     # ---- running
 
     def run(self, argv: list[str]) -> int:
@@ -577,8 +623,9 @@ class Shell:
             if out and argv[0] == "snapshot":
                 self.say("  Commit it, then /diff it against a later version.", "2")
         elif code == 1:
-            what = ("unused tools at or above --fail-on-unused" if argv[0] == "usage"
-                    else "findings at or above the fail-on level")
+            what = {"usage": "unused tools or call-rule violations at the fail level",
+                    "verify-attestation": "the attestation does not verify"}.get(
+                argv[0], "findings at or above the fail-on level")
             self.say(f"✗ gate failed: {what} (exit 1 in CI)", "31")
         elif code != 130:
             self.say(f"✗ error (exit {code})", "31")

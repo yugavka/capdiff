@@ -30,10 +30,12 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import random
 import re
 import string
+import subprocess
 import sys
 import tempfile
 from collections import defaultdict
@@ -241,12 +243,16 @@ def render(res: dict, fmt: str, a_split_rows: bool = True) -> str:
     lines = []
     h = (lambda t: lines.append(f"\n## {t}\n")) if md else (lambda t: lines.append(f"\n{t}\n" + "-" * len(t)))
     lines.append(("# " if md else "") + f"capdiff {res['capdiff_version']} benchmark (gate: --fail-on {res['fail_on']})")
+    for e in res.get("external", []):
+        lines.append(("\n" if md else "") + f"External case file {e['file']}: sha256 {e['sha256']}, "
+                     f"{e['cases']} cases, capdiff commit {res.get('commit') or 'unknown'}")
     h("Labeled cases")
     rows = [("category", "cases", "TP", "FN", "FP", "TN", "precision", "recall", "F1")]
-    keys = list(CATEGORIES) + ["difficulty:basic", "difficulty:adversarial", "split:tuning", "split:heldout",
+    keys = list(CATEGORIES) + ["difficulty:basic", "difficulty:adversarial", "split:tuning", "split:heldout", "split:published",
                                "split:external", "ALL"]
     if a_split_rows:
-        keys += [f"heldout:{c}" for c in CATEGORIES] + [f"external:{c}" for c in CATEGORIES]
+        keys += [f"heldout:{c}" for c in CATEGORIES] + [f"published:{c}" for c in CATEGORIES] \
+            + [f"external:{c}" for c in CATEGORIES]
     for k in keys:
         if k not in s:
             continue
@@ -300,7 +306,7 @@ def table(rows, md):
 
 METRICS = [("cases_score", "ALL", "recall"), ("cases_score", "ALL", "precision"),
            ("cases_score", "split:heldout", "recall"), ("cases_score", "split:heldout", "precision"),
-           ("cases_score", "split:external", "recall"), ("cases_score", "split:external", "precision")] + \
+           ("cases_score", "split:published", "recall"), ("cases_score", "split:published", "precision")] + \
           [("cases_score", c, m) for c in CATEGORIES for m in ("recall", "precision")]
 
 
@@ -334,6 +340,16 @@ def check(res, baseline_path, tolerance=1e-9) -> list[str]:
     return problems
 
 
+def _commit() -> str | None:
+    try:
+        out = subprocess.run(["git", "-C", str(HERE), "rev-parse", "HEAD"], capture_output=True, text=True)
+        dirty = subprocess.run(["git", "-C", str(HERE.parent), "status", "--porcelain", "--", "src"],
+                               capture_output=True, text=True).stdout.strip()
+        return out.stdout.strip() + ("+dirty" if dirty else "") if out.returncode == 0 else None
+    except OSError:
+        return None
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("-f", "--format", choices=["text", "md", "json"], default="text")
@@ -344,15 +360,27 @@ def main(argv=None) -> int:
                     help="only run cases whose id starts with this prefix (repeatable)")
     ap.add_argument("--check", metavar="BASELINE", help="exit 1 if a metric or a case got worse than the baseline")
     ap.add_argument("--write-baseline", metavar="PATH")
+    ap.add_argument("--cases", metavar="FILE", action="append",
+                    help="run only the cases in FILE (repeatable) as the 'external' split, e.g. a blind "
+                         "batch from an outside contributor; prints each file's SHA-256 and the capdiff commit")
     ap.add_argument("--full-scan", metavar="DIR", help="snapshots of every release (unpacked scan archive) "
                     "instead of the labeled pairs; also reports high+ findings on releases without labels")
     a = ap.parse_args(argv)
 
-    cases = []
-    for split, folder in (("tuning", "cases"), ("heldout", "heldout"), ("external", "external")):
-      for p in sorted((HERE / folder).glob("*.json")):
-        for c in json.loads(p.read_text(encoding="utf-8"))["cases"]:
+    if a.cases and (a.check or a.write_baseline):
+        ap.error("--cases cannot be combined with --check or --write-baseline")
+    cases, external = [], []
+    sources = [("external", Path(f)) for f in a.cases] if a.cases else \
+        [(split, p) for split, folder in (("tuning", "cases"), ("heldout", "heldout"), ("published", "published"))
+         for p in sorted((HERE / folder).glob("*.json"))]
+    for split, p in sources:
+        raw = p.read_bytes()
+        file_cases = json.loads(raw.decode("utf-8"))["cases"]
+        if split == "external":
+            external.append({"file": p.name, "sha256": hashlib.sha256(raw).hexdigest(), "cases": len(file_cases)})
+        for c in file_cases:
             c["split"] = split
+            c.setdefault("difficulty", "basic")
             assert c["category"] in CATEGORIES, (p, c["id"])
             assert c["label"] in ("threat", "benign"), (p, c["id"])
             assert c["label"] == "benign" or c.get("expect", {}).get("kinds"), (p, c["id"])
@@ -366,6 +394,7 @@ def main(argv=None) -> int:
     with tempfile.TemporaryDirectory() as tmp:
         results = [run_case(c, Path(tmp), a.fail_on) for c in cases]
     res = {"capdiff_version": __version__, "fail_on": a.fail_on, "cases_score": score(results),
+           "external": external, "commit": _commit(),
            "cases": results, "mcp_scan": run_scan(a.fail_on, a.full_scan),
            "mcp_scan_heldout": run_scan(a.fail_on, folder="mcp-scan-heldout")}
     text = render(res, a.format)
