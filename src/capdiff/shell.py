@@ -56,7 +56,7 @@ CONFIG_CANDIDATES = (
 )
 POLICY_CANDIDATES = ("capdiff.toml", ".capdiff.toml", "rules.toml", ".github/capdiff.toml")
 # Options whose value is a file or a version spec.
-PATH_OPTIONS = {"-o", "--output", "--policy", "--traces", "--markdown-summary", "--baseline"}
+PATH_OPTIONS = {"-o", "--output", "--policy", "--traces", "--markdown-summary", "--baseline", "--pr-comment"}
 GIT_OPTIONS = {"--baseline"}
 
 

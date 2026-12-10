@@ -22,6 +22,14 @@
   the clients' docs, so tuning split only). 0.8.0 caught 4 of 25 threats (most formats
   were unreadable), now 25 of 25 with no false alarm on 18 look-alikes; every other
   number unchanged.
+- GitHub Action comments on the pull request: one sticky comment with the verdict, counts
+  by severity, the top findings, a link to the full report in the job summary and a
+  ready-to-paste `[[accept]]` snippet; edited in place on later pushes, posted only when
+  something needs review (`comment: always | true | false`, default `true`). Fork pull
+  requests and missing `pull-requests: write` give a warning, never a failed job.
+  `capdiff diff --pr-comment FILE [--report-url URL] [--commit SHA]` renders it;
+  `python -m capdiff.ghcomment FILE` posts it (stdlib only). `capdiff init` adds
+  `pull-requests: write` to the workflow it writes.
 
 - Release feed goes live: daily scan, GitHub Pages deploy, unreviewed high and
   critical releases held back and opened as review issues

@@ -547,6 +547,9 @@ The predicate format is described in [docs/attestation.md](docs/attestation.md).
 
 ```yaml
 on: pull_request
+permissions:
+  contents: read
+  pull-requests: write                # for the PR comment
 jobs:
   capdiff:
     runs-on: ubuntu-latest
@@ -567,7 +570,14 @@ jobs:
 joined with commas (`.mcp.json,.cursor/mcp.json`); one that does not exist on the base
 branch is compared as an empty config.
 
-The Markdown report lands in the job summary. To compare live tool lists
+The full Markdown report lands in the job summary. When a pull request widens what
+the agent can do, the Action also leaves one short comment on it: the verdict, counts
+by severity, the top findings, a link to the full report and a ready-to-paste
+`[[accept]]` snippet for the policy file. Later pushes edit that same comment (it turns
+✅ once everything is accepted or reverted); pull requests that never touch the agent's
+capabilities get no comment. `comment: always` comments on every pull request,
+`comment: false` turns it off. Pull requests from forks get a read-only token, so there
+the comment is skipped with a warning and only the check result counts. To compare live tool lists
 rather than committed files, run `capdiff snapshot --live` in CI and diff it
 against the snapshot committed on the base branch.
 

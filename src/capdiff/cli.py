@@ -136,6 +136,11 @@ def cmd_diff(args) -> int:
     if args.markdown_summary:
         Path(args.markdown_summary).open("a", encoding="utf-8").write(
             diff_markdown(active, accepted, fail_on, old_paths, new_paths))
+    if getattr(args, "pr_comment", None):
+        from .report import pr_comment_markdown
+        Path(args.pr_comment).write_text(
+            pr_comment_markdown(active, accepted, fail_on, report_url=args.report_url or "",
+                                commit=args.commit or ""), encoding="utf-8")
     if fail_on != "none" and any(LEVELS.index(f.severity) >= LEVELS.index(fail_on) for f in active):
         return EXIT_GATE
     return EXIT_OK
@@ -441,6 +446,11 @@ def build_parser() -> argparse.ArgumentParser:
     d.add_argument("--llm-model", default="claude-opus-5-5", help="model for --llm-review")
     d.add_argument("--markdown-summary", metavar="FILE",
                    help="also append a Markdown report to FILE (e.g. $GITHUB_STEP_SUMMARY)")
+    d.add_argument("--pr-comment", metavar="FILE",
+                   help="also write a short pull request comment (verdict, top findings, accept snippet) "
+                        "to FILE; post it with `python -m capdiff.ghcomment FILE`")
+    d.add_argument("--report-url", metavar="URL", help="link to the full report, used in --pr-comment")
+    d.add_argument("--commit", metavar="SHA", help="commit the comment refers to, used in --pr-comment")
     d.set_defaults(func=cmd_diff)
 
     c = sub.add_parser("check", help="check one version against [[rule]] entries in a policy file "
