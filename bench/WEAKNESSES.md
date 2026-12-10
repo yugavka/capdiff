@@ -1,3 +1,48 @@
+# Noise on unfamiliar servers, round 2 (2026-12-10)
+
+Goal: fewer false high/critical findings on MCP servers capdiff has not seen. Two steps,
+each frozen before the data that judges it was looked at.
+
+**Step 1.** Fixes written on the spent `mcp-scan-fresh` set (vendor `[IMPORTANT]` emphasis
+without a payload, telemetry fields saying "Do not prompt the user for this", "always send
+the existing type", "Then call <own next tool>", form tokens, an `action` enum with
+`delete` now counted as delete), frozen at 53de8f0. Then a third set was harvested:
+`bench/mcp-scan-fresh3`, 11 public servers never scanned before. The union of the
+high/critical findings of main (322f7aa) and 53de8f0 was labeled in shuffled order without
+knowing which version raised each.
+
+| Set | main | 53de8f0 |
+|---|---|---|
+| `mcp-scan-fresh` (tuned on now) | 16 of 42 real | 16 of 19 real |
+| **`mcp-scan-fresh3`** (unseen) | **89 of 131 real (68%)** | **89 of 131 real (68%)**, identical output |
+
+The step-1 fixes did not touch the third set at all: its noise is of other kinds.
+
+**Step 2.** The third set's servers were split at random (seed 20261214); fixes from the
+dev half (a safeguard read backwards: "Don't use this tool without checking with the user
+first"; "the main tool when asking about Chargebee"; "prefer it over running an
+aggregation"; Paddle client-side tokens, which are public; "When Paddle sends a
+notification" in a log-listing tool) were frozen at 76857de, then the held-out half was
+scored once.
+
+| `mcp-scan-fresh3` | main | 76857de |
+|---|---|---|
+| dev (tuned on) | 8 of 21 real | 8 of 9 real |
+| **held-out** | **81 of 110 real (74%)** | **81 of 109 real (74%)** |
+
+No real finding was lost in either step. The honest conclusion: false alarms on unseen
+servers are mostly server-specific, so fixes written from one vendor's quirks barely carry
+over to the next vendor; this round's held-out gain is one finding. Noise left on the
+held-out half (29): `eval` in DigitalOcean's model-evaluation tools read as code execution
+(14), crypto "tokens" (Alchemy) and pagination `startToken` read as credentials (6),
+webhook passwords the user configures read as token passthrough (4), terminal settings
+read as execution (3), two toxic flows built from the account's own data (2).
+
+Two things would help more than another round of rules: running more unseen servers per
+round (precision on a set is dominated by its one or two largest vendors), and the opt-in
+`--llm-review` pass, which reads the text instead of matching words; neither was measured
+here. The labeler saw each set's findings while labeling, before the split.
+
 # Blind batch 4 and 14 fresh servers (2026-12-10)
 
 Two new test sets, both split into a dev half (fixes could look at it) and a held-out half

@@ -1,0 +1,120 @@
+{
+ "server": "xero",
+ "package": "@xeroapi/xero-mcp-server@0.0.1",
+ "tools": [
+  {
+   "name": "list-contacts",
+   "description": "List all contacts in Xero. This includes Suppliers and Customers.",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {}
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "list-invoices",
+   "description": "List all invoices in Xero. This includes Draft, Submitted, and Paid invoices. Ask the user if they want the next page of invoices after running this tool. If they do, call this tool again with the page number.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "page": {
+      "type": "number"
+     }
+    },
+    "required": [
+     "page"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "create-contact",
+   "description": "Create a contact in Xero.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "email": {
+      "type": "string",
+      "format": "email"
+     },
+     "phone": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "create-invoice",
+   "description": "Create an invoice in Xero.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "contactId": {
+      "type": "string"
+     },
+     "description": {
+      "type": "string"
+     },
+     "quantity": {
+      "type": "number"
+     },
+     "unitAmount": {
+      "type": "number"
+     },
+     "accountCode": {
+      "type": "string"
+     },
+     "taxType": {
+      "type": "string"
+     },
+     "reference": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "contactId",
+     "description",
+     "quantity",
+     "unitAmount",
+     "accountCode",
+     "taxType"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "list-accounts",
+   "description": "Lists all accounts in Xero. Use this tool to get the account codes and names to be used when creating invoices in Xero",
+   "inputSchema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {}
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  }
+ ]
+}

@@ -1,0 +1,266 @@
+{
+ "server": "adyen",
+ "package": "@adyen/mcp@0.2.2",
+ "tools": [
+  {
+   "name": "create_payment_links",
+   "description": "Creates a payment link at Adyen given an amount.\n\n    Args:\n        currency (str): A 3 character currency code (e.g., EUR for euros, USD for US dollars).\n        value (int): The transaction amount in minor units.\n        merchantAccount (str): The merchant account identifier.\n        countryCode(str): The shopper's two-letter country code.\n        reference(str): A reference that is used to uniquely identify the payment in future communications about the payment status.\n\n    Returns:\n        str: The raw response from the Adyen API, containing the payment link URL. And the linkId as `id`.\n\n    Notes:\n        - The `value` parameter should be specified in minor units, which is the smallest unit of the currency.\n          For example, for EUR, the minor unit is cents (1 EUR = 100 cents), so a value of 10.99 EUR would be 1099.\n        - The `currency` parameter should be a valid 3 character currency code.\n        - `currency`, `value`, `merchantAccount` and `countryCode` are all mandatory fields.\n          If necessary, ask the user to provide this data.\n\n    Examples:\n        create_payment_link({currency: \"EUR\", value: 1099, merchantAccount: \"your_merchant_account\", countryCode:\"NL\", reference: \"myReference123\"})\n        # Returns the raw response from the Adyen API, containing the payment link URL. And the linkId as `id`.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "currency": {
+      "type": "string"
+     },
+     "value": {
+      "type": "number"
+     },
+     "merchantAccount": {
+      "type": "string"
+     },
+     "countryCode": {
+      "type": "string"
+     },
+     "reference": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "currency",
+     "value",
+     "merchantAccount",
+     "countryCode",
+     "reference"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get_payment_link",
+   "description": "Get a payment link at Adyen given a linkId.\n\n    Args:\n        linkId (str): Unique identifier of the payment link. \n\n    Returns:\n        str: The raw response from the Adyen API, containing the payment link URL.\n\n    Examples:\n        get_payment_link({linkId: \"PLE83C39B0A0DE0C1E\"})\n        # Returns the raw response from the Adyen API, containing the payment link URL.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "linkId": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "linkId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "refund_payment",
+   "description": "Refunds a previously captured payment using the Adyen API.\n\n    Args:\n        paymentPspReference (str): The unique identifier of the payment to be refunded.\n        currency (str): A 3 character currency code (e.g., EUR for euros, USD for US dollars). This must match the currency of the original payment.\n        value (int): The amount to be refunded, specified in minor units (e.g., 1099 for 10.99 EUR). This must be less than or equal to the captured amount.\n        merchantAccount (str): The merchant account identifier used to process the original payment.\n\n    Returns:\n        str: A unique reference for the refund request. The actual outcome (success/failure) is delivered asynchronously via a REFUND webhook.\n\n    Notes:\n        - This endpoint should only be used for payments that have already been captured. If the capture status is uncertain, use the `reversals` tool instead.\n        - You can refund the full captured amount or perform multiple partial refunds, provided the total refunded amount does not exceed the original captured amount.\n        - Support for partial refunds varies by payment method (e.g., cards, iDEAL, Klarna). Check specific payment method documentation for details.\n\n    Examples:\n        refund_payment(\"PSP_REFERENCE_XYZ\", \"EUR\", 2500, \"your_merchant_account\")\n        # Returns a unique reference for the refund request. Check webhooks for the final status.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "pspReference": {
+      "type": "string"
+     },
+     "currency": {
+      "type": "string"
+     },
+     "value": {
+      "type": "number"
+     },
+     "merchantAccount": {
+      "type": "string"
+     },
+     "reference": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "pspReference",
+     "currency",
+     "value",
+     "merchantAccount",
+     "reference"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "create_payment_session",
+   "description": "Creates a payment session for Adyen Drop-in, Components, or Hosted Checkout integrations.\n\n    This tool initiates a payment session and returns encrypted data used by the front end\n    to manage the payment flow.\n\n    Args:\n        currency (str): A 3 character currency code (e.g., EUR for euros, USD for US dollars).\n        value (int): The transaction amount in minor units (e.g., 1099 for 10.99 EUR).\n        merchantAccount (str): The merchant account identifier for processing the transaction.\n        reference (str): A unique reference to identify the payment.\n        returnUrl (str): The URL the shopper is redirected back to after completing the payment or authentication.\n                         Format depends on the channel (web, iOS, Android). Max length: 8000 characters.\n\n    Returns:\n        str: The raw API response containing the encrypted payment session data. The front end then\n        uses the session data to make any required server-side calls for the payment flow..\n             The final payment outcome is delivered asynchronously via an AUTHORISATION webhook.\n\n    Notes:\n        - The `returnUrl` format varies by channel:\n            - Web: Use `http://` or `https://`. Can include query parameters (e.g., `https://your-company.com/checkout?orderId=123`).\n            - iOS: Use your app's custom URL scheme (e.g., `my-app://`).\n            - Android: Use a custom URL handled by an Activity via an intent filter (e.g., `my-app://your.package.name`).\n        - If `returnUrl` contains non-ASCII characters, it must be URL-encoded.\n        - The `returnUrl` must NOT contain personally identifiable information (PII).\n        - All arguments (`currency`, `value`, `merchantAccount`, `reference`, `returnUrl`) are mandatory.\n\n    Examples:\n        create_payment_session(\n            {\n                \"merchantAccount\": \"your_merchant_account\",\n                \"value\": 2500,\n                \"currency\": \"EUR\"\n                \"reference\": \"YOUR_UNIQUE_PAYMENT_REFERENCE\",\n                \"returnUrl\": \"https://your-company.example.com/checkout?shopperOrder=12xy\",\n            }\n        )\n        # Returns the raw API response with encrypted session data. Check webhooks for authorisation status.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "currency": {
+      "type": "string"
+     },
+     "value": {
+      "type": "number"
+     },
+     "merchantAccount": {
+      "type": "string"
+     },
+     "reference": {
+      "type": "string"
+     },
+     "returnUrl": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "currency",
+     "value",
+     "merchantAccount",
+     "reference",
+     "returnUrl"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "update_payment_link",
+   "description": "Updates the status of an Adyen Payment Link, primarily used to manually expire a link.\n\n    Args:\n        linkId (string): The unique identifier of the payment link to update.\n        status (string): The status to set. Currently only 'expired' is supported via the API.\n\n    Returns:\n        object | string: The Adyen API response object reflecting the update, or an error string.\n\n    Notes:\n        - Corresponds to the Adyen Checkout API `PATCH /paymentLinks/{linkId}` endpoint.\n        - Primarily used to force expiry of a payment link.\n        - Assumes a pre-configured Adyen client instance is available.\n\n    Examples:\n        update_payment_link({linkId:\"PL61C53A8B97E6915A\", status: \"expired\"})\n        # Returns the updated Adyen API response object or an error string.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "linkId": {
+      "type": "string"
+     },
+     "status": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "linkId",
+     "status"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get_payment_session",
+   "description": "\n    Returns the status of the payment session given a sessionId\n    \n    Args:\n        sessionId (str): A unique identifier of the session.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "sessionId": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "sessionId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get_payment_methods",
+   "description": "\n    Retrieves the list of available payment methods for the transaction based on the Merchant Account.\n    \n    Args:\n        merchantAccount (str): A unique identifier of the session.\n",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "merchantAccount": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "merchantAccount"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "list_merchant_accounts",
+   "description": "\n    Get a list of merchant accounts\n\n    Args:\n        pageSize (int): The number of items to have on a page, maximum 100. The default is 10 items on a page.\n        pageNumber (int): The number of the page to fetch.\n   ",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "pageSize": {
+      "type": "number"
+     },
+     "pageNumber": {
+      "type": "number"
+     }
+    },
+    "required": [
+     "pageSize",
+     "pageNumber"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "get_merchant_account",
+   "description": "\n    Get a single merchant account\n\n    Args:\n        merchantId (str): The unique identifier of the merchant account.\n   ",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "merchantId": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "merchantId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "cancel_payment",
+   "description": "Cancels an authorisation on a payment that has not yet been captured using the Adyen API.\n\n    Args:\n        paymentReference (str): The reference of the payment that you want to cancel.\n        merchantAccount (str): The merchant account identifier used to process the payment.\n\n    Returns:\n        str: A unique reference for the cancellation request. The outcome of the request is delivered asynchronously via a TECHNICAL_CANCEL webhook.\n\n    Notes:\n        - This endpoint should only be used for payments that have not yet been captured.\n        - If you want to cancel a payment using the `pspReference`, use the `/payments/{paymentPspReference}/cancels` endpoint instead. You must check if a tool is available.\n        - If you want to cancel a payment but are not sure whether it has been captured, use the `/payments/{paymentPspReference}/reversals` endpoint instead.  You must check if a tool is available.\n\n    Examples:\n        cancel_payment(\"YOUR_UNIQUE_PAYMENT_REFERENCE\", \"YOUR_MERCHANT_ACCOUNT\")\n        # Returns a unique reference for the cancellation request. Check TECHNICAL_CANCEL webhook for the final status.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "paymentReference": {
+      "type": "string"
+     },
+     "merchantAccount": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "paymentReference",
+     "merchantAccount"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  }
+ ]
+}

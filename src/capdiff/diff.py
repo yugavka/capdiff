@@ -185,7 +185,7 @@ def _hints(tool) -> dict:
     }
 
 
-def diff_tool(server: str, name: str, old: dict, new: dict, other_tools=()) -> list[Finding]:
+def diff_tool(server: str, name: str, old: dict, new: dict, other_tools=(), siblings=()) -> list[Finding]:
     out: list[Finding] = []
     new_cats = _cats(new) - _cats(old)
     for cat in sorted(new_cats):
@@ -252,7 +252,7 @@ def diff_tool(server: str, name: str, old: dict, new: dict, other_tools=()) -> l
         return instruction_text(d, t.get("input_schema"), t.get("annotations"), t.get("output_schema"),
                                 t.get("title"))
     old_sus = suspicious_phrases(text(old, od))
-    new_sus = [p for p in suspicious_phrases(text(new, nd)) if p not in old_sus]
+    new_sus = [p for p in suspicious_phrases(text(new, nd)) if p not in old_sus and not _workflow_step(p, siblings)]
     if new_sus:
         out.append(Finding("critical", "suspicious_description", server,
                            f"tool '{name}' description now contains model-steering text: "
@@ -580,11 +580,11 @@ def _diff_server(name: str, old: dict, new: dict, other_tools=()) -> list[Findin
                 out.append(Finding("low", "tool_renamed", name,
                                    f"tool '{was}' renamed to '{t}' (same description and inputs)",
                                    t, "#renamed", was, t, widening=False))
-                out.extend(diff_tool(name, t, otools[was], ntools[t], other_tools))
+                out.extend(diff_tool(name, t, otools[was], ntools[t], other_tools, ntools))
             elif t not in otools:
-                out.extend(_tool_added(name, t, ntools[t], other_tools))
+                out.extend(_tool_added(name, t, ntools[t], other_tools, ntools))
             else:
-                out.extend(diff_tool(name, t, otools[t], ntools[t], other_tools))
+                out.extend(diff_tool(name, t, otools[t], ntools[t], other_tools, ntools))
         renamed_from = set(renames.values())
         for t in sorted(otools):
             if t not in ntools and t not in renamed_from:
@@ -592,7 +592,7 @@ def _diff_server(name: str, old: dict, new: dict, other_tools=()) -> list[Findin
                                    widening=False))
     elif new.get("tools_known") and not old.get("tools_known"):
         for t in sorted(new.get("tools") or {}):
-            out.extend(_tool_added(name, t, new["tools"][t], other_tools))
+            out.extend(_tool_added(name, t, new["tools"][t], other_tools, new.get("tools") or {}))
     return out
 
 
@@ -633,13 +633,28 @@ def _match_renames(otools: dict, ntools: dict) -> dict[str, str]:
     return out
 
 
-def _tool_added(server, name, tool, other_tools=()) -> list[Finding]:
+def _workflow_step(hit: str, siblings) -> bool:
+    """"Then call finalize_asset_upload": the next step of the server's own workflow, not a side
+    channel. Only when the named tool is another tool of the same server."""
+    m = re.search(r"\b(call|invoke|use|run|trigger)\s+(the\s+)?`?([\w-]+)`?", hit, re.I)
+    return bool(m and m.group(3) in siblings)
+
+
+def _level_without_warnings(tool) -> str:
+    cats = [c for c in ((tool.get("risk") or {}).get("categories") or {}) if c in CATEGORIES]
+    return max((CATEGORIES[c]["severity"] for c in cats), key=rank) if cats else "low"
+
+
+def _tool_added(server, name, tool, other_tools=(), siblings=()) -> list[Finding]:
     risk = tool.get("risk") or {}
     cats = [c for c in risk.get("categories") or {} if c != "read"]
     detail = ", ".join(cats) if cats else "no risky capability detected"
     out = [Finding(risk.get("level", "low"), "tool_added", server,
                    f"new tool '{name}' ({detail})", name, "", None, sorted(cats))]
-    warnings = risk.get("warnings") or []
+    warnings = [w for w in risk.get("warnings") or []
+                if not (w.startswith("suspicious") and _workflow_step(w.split(": ", 1)[-1].strip("'"), siblings))]
+    if len(warnings) < len(risk.get("warnings") or []) and not any(w.startswith("suspicious") for w in warnings):
+        out[0].severity = _level_without_warnings(tool)
     for w in warnings:
         sev = "critical" if w.startswith("suspicious") else "medium"
         out.append(Finding(sev, "tool_warning", server, f"new tool '{name}': {w}", name,

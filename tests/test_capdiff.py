@@ -392,7 +392,8 @@ def test_enum_and_type_severity(tmp_path):
         "mode": {"type": "string", "enum": ["read", "delete"]},
         "n": {"type": "integer"}})])
     sev = {f.id: f.severity for f in diff_inventories(old, new)}
-    assert sev == {"enum_widened:srv/t.fmt": "low", "enum_widened:srv/t.mode": "high"}
+    assert sev == {"enum_widened:srv/t.fmt": "low", "enum_widened:srv/t.mode": "high",
+                   "capability_added:srv/t#delete": "high"}  # a "mode" enum that gains delete
 
 
 def test_code_params_need_a_run_hint():
