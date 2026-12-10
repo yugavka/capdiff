@@ -19,7 +19,8 @@ ids under them?
   git history and labeled "capability change: yes / no / unsure" from the config diff
   alone, committed before capdiff was run on them (83 yes, 10 no, 7 unsure; 97 of them
   are replayed, 3 delete the config).
-* Repositories are identified by a hash only. Clones lived in /tmp and were deleted.
+* Repositories were identified by a salted hash during the run; nothing committed here
+  identifies a repository or commit. Clones lived in /tmp and were deleted.
 
 ## rc1 thresholds
 

@@ -4,8 +4,8 @@
 
 Stratified by client (proportional to the candidates, at least 20 per client where that
 many exist; seed 20261210). Clones are partial (``--filter=blob:none``): git fetches the
-file versions the replay asks for. Writes /tmp/adoption-sim/sample.json with a hashed id per
-repository; only that id leaves /tmp.
+file versions the replay asks for. Writes /tmp/adoption-sim/sample.json with a salted hash per
+repository (the salt is random per run and never stored).
 """
 
 from __future__ import annotations
@@ -20,6 +20,9 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 WORK = Path("/tmp/adoption-sim")
+# A random salt per run, never written down: a hashed id cannot be matched to a repository by
+# hashing the (reproducible) code-search results.
+SALT = os.urandom(16)
 SKIP_SUFFIXES = (".bak", ".html", ".example", ".md", ".sample", ".template")
 
 
@@ -43,7 +46,7 @@ def client_of(path: str) -> str:
 
 
 def repo_id(repo: str) -> str:
-    return hashlib.sha256(repo.lower().encode()).hexdigest()[:12]
+    return hashlib.sha256(SALT + repo.lower().encode()).hexdigest()[:12]
 
 
 def stratified(cand: dict[str, list[str]], n: int, seed: int = 20261210) -> list[dict]:

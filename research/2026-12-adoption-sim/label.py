@@ -1,7 +1,8 @@
 """Pick 100 replayed commits for hand labels, before any capdiff output is looked at.
 
     label.py show   > /tmp/adoption-sim/to-label.txt   # config diffs only, no findings
-    (write labels.csv: repo,commit,capability_change[yes|no],note)
+    (write /tmp/adoption-sim/labels.csv: repo,commit,capability_change[yes|no|unsure],note;
+     the committed labels.csv keeps only the pick order, label and note)
 
 The commits are enumerated from git history the same way sim.replay does (every commit
 after the first that touches a config, at most 40 per repository), independently of the

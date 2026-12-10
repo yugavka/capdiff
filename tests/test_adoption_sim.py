@@ -82,3 +82,22 @@ def test_summarize():
     assert s["median_high_on_no_capability_change"] == 0
     assert s["runtime_p50"] == 2.0
     assert s["by_client"]["cursor"]["prs"] == 2
+
+
+def test_repo_ids_cannot_be_recomputed_from_public_names(monkeypatch):
+    import hashlib
+    harvest = _mod("harvest")
+    monkeypatch.setattr(harvest, "SALT", b"secret-1")
+    a = harvest.repo_id("Owner/Repo")
+    assert a == harvest.repo_id("owner/repo")
+    assert a != hashlib.sha256(b"owner/repo").hexdigest()[:12]
+    monkeypatch.setattr(harvest, "SALT", b"secret-2")
+    assert harvest.repo_id("owner/repo") != a
+
+
+def test_published_labels_hold_no_repository_or_commit_ids():
+    import csv
+    with (SIM / "labels.csv").open() as fh:
+        rows = list(csv.DictReader(fh))
+    assert len(rows) == 100
+    assert set(rows[0]) == {"n", "capability_change", "note"}

@@ -104,7 +104,8 @@ def _git_toplevel() -> Path | None:
 SUBFOLDER_FILES = (".mcp.json", ".cursor/mcp.json", ".vscode/mcp.json", ".claude/settings.json",
                    ".gemini/settings.json", ".codex/config.toml", "claude_desktop_config.json")
 _SUB_SKIP = {".git", "node_modules", ".venv", "venv", "__pycache__", "site-packages", ".tox", "dist",
-             "build", "vendor", "target"}
+             "build", "vendor", "target", "test", "tests", "testdata", "fixtures", "__fixtures__",
+             "__tests__", "spec"}
 _SUB_MAX_DEPTH = 4
 
 
@@ -135,7 +136,20 @@ def _subfolder_configs(root: Path) -> list[str]:
         if depth == 0 or rel.parts[0].startswith("."):
             continue
         out += [(rel / name).as_posix() for name in SUBFOLDER_FILES if (Path(dirpath) / name).is_file()]
-    return sorted(set(out))
+    return [p for p in sorted(set(out)) if not _empty_file(root / p)]
+
+
+def _empty_file(path: Path) -> bool:
+    """A subfolder file that is unreadable or holds nothing to check (a docs example with a theme)."""
+    try:
+        return _empty(load([str(path)]))
+    except LoadError:
+        return False  # reported as "skipped" by the caller
+
+
+def _empty(inv: dict) -> bool:
+    agent = {k: v for k, v in (inv.get("agent") or {}).items() if k != "host"}
+    return not inv.get("servers") and not any(v not in (None, "", [], {}) for v in agent.values())
 
 
 def _readable(paths: list[str], out) -> list[str]:
@@ -208,8 +222,10 @@ def cmd_init(args) -> int:
         os.chdir(root)
         if not args.paths:  # a detected file that holds no agent config (e.g. editor-only settings)
             readable = _readable(paths, out)
-            if not readable and any(p in CONFIG_CANDIDATES for p in paths):
-                readable = _readable(_subfolder_configs(root), out)  # root files were not agent configs
+            if any(p in CONFIG_CANDIDATES for p in paths) and (not readable or _empty(load(readable))):
+                # the root files are not agent configs, or hold nothing to check yet (a theme)
+                sub = _readable(_subfolder_configs(root), out)
+                readable += [p for p in sub if p not in readable]
             if not readable:
                 raise InitError("none of the detected files is an agent config capdiff can read; "
                                 "pass the files or folders to check")

@@ -263,3 +263,41 @@ def test_workflow_uses_an_action_tag_that_exists(version, ref):
 def test_init_marks_snapshot_step_optional(repo, capsys):
     main(["init", "--dry-run"])
     assert "Optional:" in capsys.readouterr().out
+
+
+# --------------------------------------------------------------------------- final review fixes
+
+@pytest.mark.parametrize("rel", [".mcp.json", ".cursor/mcp.json", ".vscode/mcp.json"])
+def test_typo_in_an_mcp_only_file_is_still_an_error(tmp_path, rel):
+    p = tmp_path / rel
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps({"mcpservers": GH["mcpServers"]}))
+    from capdiff.loader import LoadError, load
+    with pytest.raises(LoadError):
+        load([str(p)])
+
+
+def test_typo_in_a_settings_file_is_still_an_error(tmp_path):
+    p = tmp_path / "claude_desktop_config.json"
+    p.write_text(json.dumps({"MCPservers": GH["mcpServers"]}))
+    from capdiff.loader import LoadError, load
+    with pytest.raises(LoadError):
+        load([str(p)])
+
+
+def test_init_looks_in_subfolders_when_root_configs_are_empty(plugin_repo, capsys):
+    (plugin_repo / ".gemini").mkdir()
+    (plugin_repo / ".gemini/settings.json").write_text(json.dumps({"theme": "dark"}))
+    assert main(["init", "--dry-run"]) == 0
+    assert "plugins/notes/.mcp.json" in capsys.readouterr().out
+
+
+def test_init_subfolder_search_skips_test_fixtures_and_empty_files(plugin_repo, capsys):
+    for rel, data in (("tests/fixtures/bad/.mcp.json", FS), ("testdata/.mcp.json", FS),
+                      ("docs/claude_desktop_config.json", {"theme": "dark"})):
+        (plugin_repo / rel).parent.mkdir(parents=True, exist_ok=True)
+        (plugin_repo / rel).write_text(json.dumps(data))
+    assert main(["init", "--dry-run"]) == 0
+    out = capsys.readouterr().out
+    assert "plugins/notes/.mcp.json" in out
+    assert "tests/fixtures" not in out and "testdata" not in out and "docs/claude_desktop_config.json" not in out
