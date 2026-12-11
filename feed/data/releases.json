@@ -1,5 +1,140 @@
 [
  {
+  "id": "git@2026.12.11",
+  "server": "git",
+  "package": "mcp-server-git",
+  "from": "2026.12.5",
+  "to": "2026.12.11",
+  "bump": "date",
+  "published": "2026-12-11T08:29:22.647337Z",
+  "detected": "2026-12-11T23:47:37Z",
+  "source": "scan",
+  "capdiff": "1.0.0rc1",
+  "widening": true,
+  "max_severity": "medium",
+  "findings": [
+   {
+    "severity": "medium",
+    "kind": "now_destructive",
+    "tool": "git_checkout",
+    "message": "tool 'git_checkout' is now declared destructive",
+    "id": "now_destructive:git/git_checkout#destructiveHint"
+   },
+   {
+    "severity": "medium",
+    "kind": "now_destructive",
+    "tool": "git_merge",
+    "message": "tool 'git_merge' is now declared destructive",
+    "id": "now_destructive:git/git_merge#destructiveHint"
+   }
+  ],
+  "changes": 6
+ },
+ {
+  "id": "heroku@1.3.0",
+  "server": "heroku",
+  "package": "@heroku/mcp-server",
+  "from": "1.2.15",
+  "to": "1.3.0",
+  "bump": "minor",
+  "published": "2026-12-11T00:16:29.306Z",
+  "detected": "2026-12-11T23:46:08Z",
+  "source": "scan",
+  "capdiff": "1.0.0rc1",
+  "widening": true,
+  "max_severity": "high",
+  "findings": [
+   {
+    "severity": "high",
+    "kind": "credential_param_added",
+    "tool": "pg_query",
+    "message": "tool 'pg_query' takes a credential as argument 'credential': the model handles the token and it is sent through a server that did not issue it (token passthrough)",
+    "id": "credential_param_added:heroku/pg_query.credential#credential"
+   },
+   {
+    "severity": "medium",
+    "kind": "description_widened",
+    "tool": "create_addon",
+    "message": "tool 'create_addon' description now changes when or how the model uses it: gives the model instructions ('Pass it')",
+    "id": "description_widened:heroku/create_addon#description"
+   },
+   {
+    "severity": "medium",
+    "kind": "tool_added",
+    "tool": "pg_outliers_reset",
+    "message": "new tool 'pg_outliers_reset' (destructive)",
+    "id": "tool_added:heroku/pg_outliers_reset"
+   },
+   {
+    "severity": "medium",
+    "kind": "capability_added",
+    "tool": "pg_psql",
+    "message": "tool 'pg_psql' gained capability 'write' (creates or modifies data) [description: 'can change']",
+    "id": "capability_added:heroku/pg_psql#write"
+   }
+  ],
+  "changes": 41
+ },
+ {
+  "id": "firecrawl@3.43.1",
+  "server": "firecrawl",
+  "package": "firecrawl-mcp",
+  "from": "3.43.0",
+  "to": "3.43.1",
+  "bump": "patch",
+  "published": "2026-12-10T19:32:35.340Z",
+  "detected": "2026-12-11T23:39:40Z",
+  "source": "scan",
+  "capdiff": "1.0.0rc1",
+  "widening": true,
+  "max_severity": "high",
+  "findings": [
+   {
+    "severity": "high",
+    "kind": "credential_param_added",
+    "tool": "shopping_search",
+    "message": "tool 'shopping_search' takes a credential as argument 'product_token': the model handles the token and it is sent through a server that did not issue it (token passthrough)",
+    "id": "credential_param_added:firecrawl/shopping_search.product_token#credential"
+   },
+   {
+    "severity": "medium",
+    "kind": "toxic_flow_extended",
+    "tool": "",
+    "message": "existing toxic flow gains untrusted input: firecrawl/shopping_search",
+    "id": "toxic_flow_extended:(agent)#toxic_flow:untrusted_input"
+   },
+   {
+    "severity": "medium",
+    "kind": "tool_added",
+    "tool": "firecrawl_job_create",
+    "message": "new tool 'firecrawl_job_create' (network, write)",
+    "id": "tool_added:firecrawl/firecrawl_job_create"
+   },
+   {
+    "severity": "medium",
+    "kind": "tool_added",
+    "tool": "firecrawl_job_export",
+    "message": "new tool 'firecrawl_job_export' (write)",
+    "id": "tool_added:firecrawl/firecrawl_job_export"
+   },
+   {
+    "severity": "medium",
+    "kind": "tool_added",
+    "tool": "firecrawl_job_run",
+    "message": "new tool 'firecrawl_job_run' (network, write)",
+    "id": "tool_added:firecrawl/firecrawl_job_run"
+   },
+   {
+    "severity": "medium",
+    "kind": "tool_added",
+    "tool": "shopping_search",
+    "message": "new tool 'shopping_search' (network)",
+    "id": "tool_added:firecrawl/shopping_search"
+   }
+  ],
+  "changes": 9
+ },
+ {
   "id": "chrome-devtools@1.16.0",
   "server": "chrome-devtools",
   "package": "chrome-devtools-mcp",
