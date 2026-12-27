@@ -1,5 +1,29 @@
 [
  {
+  "id": "atlassian@0.25.2",
+  "server": "atlassian",
+  "package": "mcp-atlassian",
+  "from": "0.25.1",
+  "to": "0.25.2",
+  "bump": "patch",
+  "published": "2026-12-27T09:23:51.574469Z",
+  "detected": "2026-12-27T13:35:01Z",
+  "source": "scan",
+  "capdiff": "1.0.0rc1",
+  "widening": true,
+  "max_severity": "high",
+  "findings": [
+   {
+    "severity": "high",
+    "kind": "capability_added",
+    "tool": "jira_edit_comment",
+    "message": "tool 'jira_edit_comment' gained capability 'delete' (deletes or destroys data) [param: action=delete]",
+    "id": "capability_added:atlassian/jira_edit_comment#delete"
+   }
+  ],
+  "changes": 8
+ },
+ {
   "id": "firecrawl@3.46.0",
   "server": "firecrawl",
   "package": "firecrawl-mcp",
